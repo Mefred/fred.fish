@@ -5,5 +5,5 @@ interface Props {
 const { content } = Astro.props;
 ---
 <div class="command-block" data-lesson-command-block>
-  <Fragment set:html={content} />
+  <Fragment set:html={content.replaceAll('<pre>', '<pre tabindex="0">')} />
 </div>

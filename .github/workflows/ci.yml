@@ -48,7 +48,10 @@ jobs:
             }
           '
       - name: Type-check and build
-        run: npm run build
+        run: |
+          npm run check
+          npm run build
+          npm run validate:links
       - name: Test desktop, mobile, and accessibility behavior
         run: npm run test:browser
       - name: Verify preserved routes and Cisco curriculum

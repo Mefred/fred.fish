@@ -1,0 +1,26 @@
+---
+import Icon from "./Icon.astro";
+
+interface Props { kind: "reef" | "network" | "terminal"; }
+const { kind } = Astro.props;
+---
+<div class:list={["work-graphic", `graphic-${kind}`]} aria-hidden="true">
+  {kind === "reef" && <img src="/images/reef-switch.webp" width="1200" height="600" alt="" loading="lazy" />}
+  {kind === "network" && (
+    <div class="topology">
+      <span class="topology-core"><Icon name="network" size={26} /></span>
+      <span class="topology-wire"></span>
+      <span class="topology-node"></span>
+      <span class="topology-node"></span>
+      <span class="topology-node"></span>
+    </div>
+  )}
+  {kind === "terminal" && (
+    <div class="terminal-preview">
+      <div class="terminal-bar"><span></span><span></span><span></span></div>
+      <code><b>Switch#</b> show interfaces status</code>
+      <code class="terminal-output">Gi1/0/1&nbsp;&nbsp; <strong>connected</strong>&nbsp; 10</code>
+      <code class="terminal-output">Gi1/0/2&nbsp;&nbsp; <span>notconnect</span>&nbsp; 20</code>
+    </div>
+  )}
+</div>

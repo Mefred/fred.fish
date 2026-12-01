@@ -1,0 +1,35 @@
+---
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import Icon from "../../components/Icon.astro";
+
+const steps = [
+  { icon: "network", title: "Connect", description: "Start by connecting to a Cisco IOS XE device." },
+  { icon: "layers", title: "Inspect", description: "Surface device details and make supported capabilities easy to find." },
+  { icon: "terminal", title: "Configure", description: "Keep settings and available operations organized around the connected device." },
+] as const;
+---
+<SiteLayout title="Reef — fred.fish" description="Reef is a device management project in development, starting with Cisco IOS XE." active="reef">
+  <header class="page-intro split-intro container">
+    <div>
+      <p class="eyebrow">Software project · In development</p>
+      <h1>Reef</h1>
+      <p class="hero-lede">A workspace for connecting to Cisco network devices, understanding what’s available, and getting to the right settings.</p>
+      <p class="platform-note">Initial platform · Cisco IOS XE</p>
+    </div>
+    <div class="hero-art">
+      <img src="/images/reef-switch.webp" width="1200" height="600" alt="Seafoam Ethernet cable plugged into a network switch" fetchpriority="high" />
+    </div>
+  </header>
+  <section class="subpage-section container" aria-labelledby="reef-workflow">
+    <h2 id="reef-workflow" class="subpage-heading">Planned workflow</h2>
+    <div class="detail-grid">
+      {steps.map(({ icon, title, description }) => (
+        <article class="detail-card">
+          <Icon name={icon} />
+          <h3>{title}</h3>
+          <p>{description}</p>
+        </article>
+      ))}
+    </div>
+  </section>
+</SiteLayout>

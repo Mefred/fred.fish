@@ -11,7 +11,8 @@ interface Props {
   heading: string;
   content: string;
 }
-const { id, heading, content } = Astro.props;
+const { id, heading, content: source } = Astro.props;
+const content = source.replaceAll('<div class="lesson-table-wrap">', '<div class="lesson-table-wrap" tabindex="0">');
 
 type SectionSegment =
   | { type: "html"; content: string }
