@@ -1,22 +1,28 @@
 ---
-/** Shared navigation shell for Cisco lesson pages. Keep the class hooks stable for site.js. */
+import Icon from "./Icon.astro";
+
+const links = [
+  { href: "/cisco/", label: "Cisco overview", icon: "network" },
+  { href: "/cisco/learning/", label: "Curriculum", icon: "book", active: true },
+  { href: "/cisco/practice/", label: "Practice", icon: "pulse" },
+  { href: "/cisco/progress/", label: "Progress", icon: "chart" },
+  { href: "/cisco/reference/", label: "IOS XE reference", icon: "terminal" },
+] as const;
 ---
-<button class="mobile-menu" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">☰</button>
+<button class="mobile-menu" type="button" aria-label="Lesson navigation" aria-expanded="false" aria-controls="sidebar">☰</button>
 <aside class="sidebar" id="sidebar">
-  <a class="wordmark" href="/"><span class="wordmark-icon">f.</span><span>fred.fish</span></a>
-  <div class="tree-label">WORKSPACE</div>
-  <nav class="file-tree" aria-label="Site navigation">
-    <a class="tree-row" href="/"><span class="file-icon">⌂</span><span>home</span></a>
-    <button class="tree-row folder-toggle" type="button" aria-expanded="true" aria-controls="cisco-links"><span class="chevron">▾</span><span class="folder-icon">▰</span><span class="folder-name">cisco/</span></button>
-    <div class="tree-children" id="cisco-links">
-      <a class="tree-row child" href="/cisco/"><span class="file-icon">◫</span><span>overview</span></a>
-      <a class="tree-row child active" href="/cisco/learning/" aria-current="page"><span class="file-icon">◫</span><span>learning</span></a>
-      <a class="tree-row child" href="/cisco/reference/"><span class="file-icon">◫</span><span>reference</span></a>
-    </div>
-    <button class="tree-row folder-toggle" type="button" aria-expanded="true" aria-controls="reef-links"><span class="chevron">▾</span><span class="folder-icon">▰</span><span class="folder-name">reef/</span></button>
-    <div class="tree-children" id="reef-links"><a class="tree-row child" href="/reef/"><span class="file-icon">◫</span><span>overview</span></a></div>
+  <a class="wordmark" href="/" aria-label="fred.fish home">
+    <span class="wordmark-icon"><Icon name="fish" size={22} /></span><span>fred.fish</span>
+  </a>
+  <nav class="file-tree" aria-label="Cisco workspace">
+    {links.map((link) => (
+      <a class:list={["tree-row", { active: "active" in link }]} href={link.href} aria-label={link.label}>
+        <span class="file-icon"><Icon name={link.icon} size={17} /></span><span>{link.label}</span>
+      </a>
+    ))}
   </nav>
-  <div class="sidebar-bottom"><span class="status-dot"></span><span>A little corner of the internet</span></div>
-  <button class="sidebar-collapse" type="button" aria-expanded="true"><span class="collapse-icon">⇤</span><span class="collapse-label">Collapse sidebar</span></button>
+  <button class="sidebar-collapse" type="button" aria-label="Collapse sidebar" aria-expanded="true" aria-controls="sidebar">
+    <span class="collapse-icon" aria-hidden="true">⇤</span><span class="collapse-label">Collapse sidebar</span>
+  </button>
 </aside>
 <div class="sidebar-backdrop" hidden></div>

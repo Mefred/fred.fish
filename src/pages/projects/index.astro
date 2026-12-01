@@ -1,13 +1,21 @@
 ---
 import SiteLayout from "../../layouts/SiteLayout.astro";
+import WorkGraphic from "../../components/WorkGraphic.astro";
 ---
 <SiteLayout title="Projects — fred.fish" description="Software projects and technical experiments from Fred." active="projects">
-  <section class="page-intro">
-    <div class="eyebrow">PROJECT INDEX</div>
-    <h1>Things made<br /><span>to solve problems.</span></h1>
-    <p>A home for software, experiments, and tools. Project pages will grow to include architecture, screenshots, documentation, and development notes.</p>
-  </section>
-  <section class="project-list">
-    <a class="project-row" href="/reef/"><span class="project-symbol">⌁</span><span class="project-info"><strong>Reef</strong><small>Cisco device connectivity and management project</small></span><span class="project-type">SOFTWARE</span><span class="project-arrow">↗</span></a>
+  <header class="page-intro container">
+    <h1>Projects</h1>
+    <p>Software and experiments for understanding and working with technical systems.</p>
+  </header>
+  <section class="subpage-section container" aria-label="Software projects">
+    <article class="project-feature">
+      <WorkGraphic kind="reef" />
+      <div class="project-details">
+        <p class="eyebrow">Device management · In development</p>
+        <h2>Reef</h2>
+        <p>A workspace for connecting to Cisco network devices, inspecting their details, and finding the right configuration tools.</p>
+        <a class="button button-primary" href="/reef/">Explore Reef</a>
+      </div>
+    </article>
   </section>
 </SiteLayout>

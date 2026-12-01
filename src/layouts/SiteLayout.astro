@@ -1,4 +1,5 @@
 ---
+import Icon from "../components/Icon.astro";
 import "../styles/global.css";
 
 interface Props {
@@ -7,6 +8,7 @@ interface Props {
   active?: string;
 }
 const { title, description, active = "" } = Astro.props;
+const pathname = Astro.url.pathname;
 const nav = [
   { href: "/", label: "Home", key: "home" },
   { href: "/projects/", label: "Projects", key: "projects" },
@@ -14,45 +16,62 @@ const nav = [
   { href: "/reef/", label: "Reef", key: "reef" },
   { href: "/about/", label: "About", key: "about" },
 ];
+const ciscoNav = [
+  { href: "/cisco/learning/", label: "Curriculum" },
+  { href: "/cisco/practice/", label: "Practice" },
+  { href: "/cisco/progress/", label: "Progress" },
+  { href: "/cisco/reference/", label: "IOS XE reference" },
+];
 ---
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#080e14" />
+    <meta name="theme-color" content="#141312" />
     <meta name="description" content={description} />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="fred.fish" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+    <link rel="canonical" href={new URL(pathname, Astro.site)} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>{title}</title>
   </head>
-  <body>
+  <body class:list={{ "cisco-page": active === "cisco" }}>
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
-      <a class="brand" href="/">
-        <span class="brand-mark" aria-hidden="true">f<span>.</span></span>
-        <span>fred<span class="brand-dot">.</span>fish</span>
-      </a>
-      <nav class="main-nav" aria-label="Main navigation">
-        {nav.map((item) => (
-          <a href={item.href} class:list={{ active: active === item.key }} aria-current={active === item.key ? "page" : undefined}>{item.label}</a>
-        ))}
-      </nav>
-      <a class="header-status" href="https://github.com/Mefred" target="_blank" rel="noreferrer">
-        <span class="status-pulse"></span> On GitHub <span aria-hidden="true">↗</span>
-      </a>
+      <div class="site-header-inner container">
+        <a class="brand" href="/">
+          <span class="brand-mark"><Icon name="fish" size={22} /></span>
+          <span>fred<span class="brand-dot">.</span>fish</span>
+        </a>
+        <nav class="main-nav" aria-label="Main navigation">
+          {nav.map(({ href, key, label }) => (
+            <a href={href} class:list={{ active: active === key }} aria-current={pathname === href ? "page" : undefined}>{label}</a>
+          ))}
+        </nav>
+        <a class="header-profile" href="https://github.com/Mefred">GitHub</a>
+      </div>
     </header>
-    <main id="main">
+    {active === "cisco" && (
+      <div class="subnav">
+        <nav class="container" aria-label="Cisco workspace">
+          {ciscoNav.map(({ href, label }) => (
+            <a href={href} class:list={{ active: pathname.startsWith(href) }} aria-current={pathname === href ? "page" : undefined}>{label}</a>
+          ))}
+        </nav>
+      </div>
+    )}
+    <main id="main" tabindex="-1">
       <slot />
     </main>
     <footer class="site-footer">
-      <a class="footer-brand" href="/">fred.fish</a>
-      <span>A personal workspace for building, learning, and figuring things out.</span>
-      <span>© {new Date().getFullYear()}</span>
+      <div class="container footer-inner">
+        <a class="footer-brand" href="/"><Icon name="fish" size={20} /> fred.fish</a>
+        <span>© {new Date().getFullYear()} Fred</span>
+        <a href="https://github.com/Mefred">GitHub</a>
+      </div>
     </footer>
   </body>
 </html>

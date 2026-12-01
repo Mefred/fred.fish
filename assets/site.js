@@ -14,10 +14,14 @@
     const open = body.classList.toggle("nav-open");
     menuButton.setAttribute("aria-expanded", String(open));
     if (backdrop) backdrop.hidden = !open;
+    if (open) document.querySelector(".sidebar a")?.focus();
   });
   backdrop?.addEventListener("click", closeMobileMenu);
   document.addEventListener("keydown", event => {
-    if (event.key === "Escape") closeMobileMenu();
+    if (event.key === "Escape" && body.classList.contains("nav-open")) {
+      closeMobileMenu();
+      menuButton?.focus();
+    }
   });
   document.querySelectorAll(".sidebar a").forEach(link => link.addEventListener("click", closeMobileMenu));
 
@@ -34,6 +38,7 @@
     if (localStorage.getItem("fred-sidebar-collapsed") === "true" && window.innerWidth > 760) {
       body.classList.add("sidebar-collapsed");
       collapseButton?.setAttribute("aria-expanded", "false");
+      collapseButton?.setAttribute("aria-label", "Expand sidebar");
       const label = collapseButton?.querySelector(".collapse-label");
       if (label) label.textContent = "Expand sidebar";
       const icon = collapseButton?.querySelector(".collapse-icon");
@@ -44,7 +49,9 @@
   collapseButton?.addEventListener("click", () => {
     const collapsed = body.classList.toggle("sidebar-collapsed");
     collapseButton.setAttribute("aria-expanded", String(!collapsed));
-    collapseButton.querySelector(".collapse-label").textContent = collapsed ? "Expand sidebar" : "Collapse sidebar";
+    const label = collapsed ? "Expand sidebar" : "Collapse sidebar";
+    collapseButton.setAttribute("aria-label", label);
+    collapseButton.querySelector(".collapse-label").textContent = label;
     collapseButton.querySelector(".collapse-icon").textContent = collapsed ? "⇥" : "⇤";
     try { localStorage.setItem("fred-sidebar-collapsed", String(collapsed)); } catch (_) {}
   });

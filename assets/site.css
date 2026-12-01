@@ -132,3 +132,35 @@ footer { margin-top: 68px; padding-top: 17px; border-top: 1px solid var(--line);
 }
 @media (max-width: 420px) { .topic { grid-template-columns: 25px minmax(0,1fr); } .topic .status-tag { grid-column: 2; justify-self: start; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+
+/* Published Cisco articles share the site identity and keep cool accents for diagrams. */
+.course-lesson {
+  --bg: #141312;
+  --sidebar: #1a1817;
+  --panel: #211e1b;
+  --panel-raised: #2b2520;
+  --line: #423932;
+  --line-strong: #715c50;
+  --text: #fcf4e9;
+  --muted: #c7bbb0;
+  --subtle: #b6a89d;
+  --teal: #8be2cb;
+  --teal-soft: #22352e;
+  --accent: #ff9b75;
+  font-size: 1rem;
+  line-height: 1.65;
+}
+.course-lesson :focus-visible { outline-color: var(--accent); }
+.course-lesson .skip-link { position: fixed; z-index: 100; top: 12px; left: 12px; transform: translateY(-150%); padding: 9px 14px; border-radius: 8px; background: var(--accent); color: #211713; }
+.course-lesson .skip-link:focus { transform: none; }
+.course-lesson .wordmark { font-size: 1.2rem; }
+.course-lesson .wordmark-icon { border: 0; background: var(--accent); color: #211713; }
+.course-lesson .tree-row { min-height: 43px; font-size: .9rem; }
+.course-lesson .sidebar-collapse { min-height: 42px; margin-top: auto; font-size: .875rem; }
+.course-lesson .mobile-menu { width: 44px; height: 44px; color: var(--accent); }
+.course-lesson .breadcrumb, .course-lesson footer { font-size: .8125rem; }
+.course-lesson pre { font-size: .875rem; }
+@media (max-width: 760px) {
+  .course-lesson .sidebar { visibility: hidden; }
+  .course-lesson.nav-open .sidebar { visibility: visible; }
+}

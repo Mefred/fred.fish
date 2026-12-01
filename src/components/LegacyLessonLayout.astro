@@ -1,4 +1,6 @@
 ---
+import "../../assets/site.css";
+import "../../assets/learning.css";
 import CiscoSidebar from "./CiscoSidebar.astro";
 import LessonHeader from "./LessonHeader.astro";
 import LessonSection from "./LessonSection.astro";
@@ -19,7 +21,7 @@ if (!headerMatch || headerMatch.index === undefined) {
   throw new Error("Cisco lesson source is missing the expected lesson header.");
 }
 const metadata = [...(headerMatch[4] ?? "").matchAll(/<span>([\s\S]*?)<\/span>/g)].map((item) => item[1]);
-const beforeHeader = lessonContent.slice(0, headerMatch.index);
+const beforeHeader = lessonContent.slice(0, headerMatch.index).replace('<main class="main">', '<main class="main" id="main" tabindex="-1">');
 const afterHeader = lessonContent.slice(headerMatch.index + headerMatch[0].length);
 const sectionPattern = /<section class="lesson-section" id="([^"]+)">([\s\S]*?)<\/section>/g;
 const sections = [...afterHeader.matchAll(sectionPattern)];
@@ -60,13 +62,14 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta property="og:description" content={description} />
     <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="stylesheet" href="/assets/site.css" />
-    <link rel="stylesheet" href="/assets/learning.css" />
     <title>{title}</title>
-    <script src="/assets/site.js" defer></script>
-    <script src="/assets/learning.js" defer></script>
+    <script>
+      import "../../assets/site.js";
+      import "../../assets/learning.js";
+    </script>
   </head>
-  <body>
+  <body class="course-lesson">
+    <a class="skip-link" href="#main">Skip to content</a>
     <CiscoSidebar />
     <Fragment set:html={beforeHeader} />
     <LessonHeader eyebrow={headerMatch[1]} title={headerMatch[2]} lead={headerMatch[3]} metadata={metadata} />
