@@ -80,12 +80,13 @@ try {
     assert.ok(prompt, "the study round should display a question");
     await page.getByRole("button", { name: "Reveal answer" }).click();
     assert.ok(await page.locator("#feedback").isVisible(), "revealing an answer should show feedback");
-    await page.locator("#rate-3").click();
+    await page.getByRole("button", { name: "Recalled it" }).click();
     await page.reload();
     assert.equal(await page.locator("#seen").innerText(), "1 / 55", "study progress should persist after reload");
 
     const siteBackground = await page.locator("body").evaluate((body) => getComputedStyle(body).backgroundColor);
     await page.locator("#preferences-open").click();
+    await page.locator("#pref-fit").check();
     await page.locator("#preferences-dialog").getByText("Appearance", { exact: true }).click();
     const theme = await page.locator("#recall-lab").getAttribute("data-theme");
     const alternateTheme = theme === "dark" ? "light" : "dark";
@@ -97,8 +98,21 @@ try {
 
     await page.locator("#toggle-expanded").click();
     assert.equal(await page.locator("#study").evaluate((study) => getComputedStyle(study).position), "fixed", "full quiz should fill the viewport");
+    const bounds = await page.locator("#study").boundingBox();
+    assert.ok(bounds && Math.abs(bounds.height - viewport.height) < 2 && Math.abs(bounds.width - viewport.width) < 2, "fit mode should use the entire viewport when expanded");
+    assert.equal(await page.locator("#quiz-stage").evaluate((stage) => getComputedStyle(stage).overflowY), "auto", "long fitted questions should be scrollable");
     await page.locator("#toggle-expanded").click();
     assert.notEqual(await page.locator("#study").evaluate((study) => getComputedStyle(study).position), "fixed", "exiting full quiz should restore the page layout");
+
+    if (await roundSettings.getAttribute("open") === null) await roundSettings.locator("summary").click();
+    await page.locator("#mode").selectOption("quiz");
+    await page.locator("#shuffle-questions").uncheck();
+    await page.locator("#shuffle-answers").uncheck();
+    await page.getByRole("button", { name: "Start new round" }).click();
+    await page.locator("#answers .answer").first().click();
+    await page.getByRole("button", { name: "Check answer" }).click();
+    assert.ok(await page.locator("#feedback").isVisible(), "checking a choice should show immediate feedback");
+    assert.match(await page.locator("#primary").innerText(), /Next question/, "checking a choice should advance directly to the next-question control");
 
     assert.equal(pageErrors.length, 0, `${viewport.name} browser errors: ${pageErrors.join("; ")}`);
     await context.close();

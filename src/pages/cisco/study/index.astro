@@ -84,7 +84,7 @@ import "../../../styles/recall-lab.css";
         </div>
       </div>
       <progress id="progress" aria-label="Questions checked in this round"></progress>
-      <div class="quiz-stage" id="quiz-stage">
+      <div class="quiz-stage" id="quiz-stage" role="region" aria-label="Question and answers" tabindex="0">
       <div class="quiz-content" id="quiz-content">
       <div id="card">
         <div class="metadata"><strong id="source-number"></strong><span id="source-topic"></span></div>
@@ -114,16 +114,8 @@ Group  Port-channel  Protocol  Ports
         </div>
         <div class="question-response">
           <div class="answers" id="answers"></div>
-          <div id="feedback" class="feedback" hidden></div>
+          <div id="feedback" class="feedback" tabindex="-1" hidden></div>
         </div>
-        </div>
-        <div class="ratings" id="ratings" hidden>
-          <p id="rating-label" tabindex="-1"></p>
-          <div class="action-group" role="group" aria-labelledby="rating-label">
-            <button type="button" id="rate-1" aria-keyshortcuts="1"></button>
-            <button type="button" id="rate-2" aria-keyshortcuts="2"></button>
-            <button type="button" id="rate-3" aria-keyshortcuts="3"></button>
-          </div>
         </div>
         <div class="actions">
           <div class="action-group">
@@ -132,6 +124,10 @@ Group  Port-channel  Protocol  Ports
           </div>
           <div class="action-group">
             <button type="button" id="show-choices" hidden>Show choices</button>
+            <div id="recall-result" class="action-group" role="group" aria-label="Recall result" hidden>
+              <button type="button" id="recall-missed">Missed it</button>
+              <button type="button" class="primary" id="recall-correct">Recalled it</button>
+            </div>
             <button type="button" class="primary" id="primary">Check answer</button>
           </div>
         </div>
@@ -142,7 +138,7 @@ Group  Port-channel  Protocol  Ports
         <p id="result-summary"></p>
         <p id="result-next" class="muted" hidden></p>
         <div class="action-group">
-          <button class="primary" type="button" id="retry">Retry missed and uncertain</button>
+          <button class="primary" type="button" id="retry">Retry missed or assisted questions</button>
           <button type="button" id="review">Review round</button>
         </div>
       </div>
@@ -156,7 +152,7 @@ Group  Port-channel  Protocol  Ports
 <dialog id="help-dialog" aria-labelledby="help-title">
   <div class="dialog-header"><h2 id="help-title">Keyboard help</h2><button type="button" data-close>Close</button></div>
   <dl class="key-list" id="help-keys"></dl>
-  <p class="hint">Adaptive study starts with choices and moves to recall. Mastery needs at least two due, confident recalls after a day or more, including one after at least seven days. A miss resets that question’s mastery. Cram and exam rounds award no mastery credit.</p>
+  <p class="hint">Adaptive study starts with choices and moves to recall. Mastery needs at least two due, correct recalls after a day or more, including one after at least seven days. A miss resets that question’s mastery. Cram and exam rounds award no mastery credit.</p>
 </dialog>
 <dialog id="jump-dialog" aria-labelledby="jump-title">
   <div class="dialog-header"><h2 id="jump-title">Questions in this round</h2><button type="button" data-close>Close</button></div>
@@ -218,7 +214,7 @@ Group  Port-channel  Protocol  Ports
     </div>
     <label class="toggle"><input type="checkbox" id="pref-expand"> Maximize the quiz while studying</label>
     <label class="toggle"><input type="checkbox" id="pref-fit"> Fit the question, exhibit, and answers on screen</label>
-    <p class="hint">Fit view shrinks long content when space is limited. Exhibits still open at a larger size.</p>
+    <p class="hint">Fit view uses the available space for each question. Long questions and explanations can scroll. Select an exhibit to enlarge it.</p>
   </details>
   <details class="dialog-section settings-section">
     <summary>Appearance</summary>

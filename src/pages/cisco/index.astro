@@ -3,9 +3,9 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
 import WorkGraphic from "../../components/WorkGraphic.astro";
 
 const modes = [
-  ["Adaptive study", "Starts with due or unseen questions and moves from choices to recall. Missed and uncertain answers reappear after a gap."],
-  ["Quiz with choices", "Select or match answers, lock your response, and rate your confidence to see feedback."],
-  ["Recall before reveal", "Answer from memory or write optional notes. Reveal the key, compare your answer, and rate how much you recalled."],
+  ["Adaptive study", "Starts with due or unseen questions and moves from choices to recall. Missed answers reappear after a gap."],
+  ["Quiz with choices", "Select or match answers, then select Check answer for immediate feedback."],
+  ["Recall before reveal", "Answer from memory or write optional notes. Reveal the key, compare your answer, then mark whether you recalled it."],
   ["Cram", "Review weak questions first, with shorter gaps before retries."],
   ["Exam simulation", "Work with a timer set to one minute per question. Save answers as you go, then submit to see results and review the key."],
 ];
@@ -14,7 +14,7 @@ const settings = [
   ["Round settings", "Choose all, due, missed, or bookmarked questions and filter by module. Use the entire pool or choose 10, 20, or 33 questions. Shuffle questions and answers independently or display answers in two columns."],
   ["Quiz display", "Show explanations always, only after a wrong answer, or never. Maximize the quiz automatically or fit the prompt, exhibit, and answers on screen. Exhibits can still open at a larger size."],
   ["Appearance", "Use your system theme, light mode, or dark mode. Set accent, page, and panel colors, restore theme colors, or upload a background image and adjust its dimming."],
-  ["Keyboard shortcuts", "Open Keyboard help to see the current keys for navigation, answers, matching, ratings, zoom, and other controls. In Settings, rebind or clear individual shortcuts or restore all defaults."],
+  ["Keyboard shortcuts", "Open Keyboard help to see the current keys for navigation, answers, matching, zoom, and other controls. In Settings, rebind or clear individual shortcuts or restore all defaults."],
   ["Reset", "Review and confirm a reset of settings only, study data only, or both."],
 ];
 ---
@@ -49,7 +49,7 @@ const settings = [
 
   <section class="subpage-section container guide" aria-labelledby="progress-heading">
     <h2 id="progress-heading" class="subpage-heading">Progress and backups</h2>
-    <p>Use Progress to see questions seen, mastered, or due by concept, and filter attempt history by question. Mastery takes at least two confident recalls when the question is due, including one after a gap of at least seven days. A miss resets mastery for that question. Cram and exam rounds award no mastery credit.</p>
+    <p>Use Progress to see questions seen, mastered, or due by concept, and filter attempt history by question. Mastery takes at least two correct recalls when the question is due, including one after a gap of at least seven days. A miss resets mastery for that question. Cram and exam rounds award no mastery credit.</p>
     <p>Your round, history, bookmarks, and preferences are saved in this browser. Export a JSON backup from Progress to move to another device or keep a copy. Import a backup, review it, then confirm to replace saved progress.</p>
   </section>
 
