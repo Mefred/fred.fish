@@ -28,10 +28,10 @@ const concepts = [
 ];
 const conceptFor = new Map(concepts.flatMap(([name, ids]) => ids.map(id => [id, name])));
 const modeHints = {
-  adaptive: 'Starts with due or new questions. Missed answers return after a gap.',
+  adaptive: 'Starts with due or new questions. Missed answers return after a few other questions, or next if none are available.',
   quiz: 'Check your choices to see immediate feedback.',
   recall: 'Answer from memory, then compare with the key and mark whether you recalled it.',
-  cram: 'Review weak questions first, with shorter gaps between retries.',
+  cram: 'Review weak questions first, with fewer intervening questions before retries.',
   exam: 'One minute per question. Review answers after submitting.',
 };
 
@@ -117,13 +117,15 @@ function normalizeSession(value) {
     }),
     retries: {}, position: Math.min(countValue(value.position), Math.max(0, value.cards.length - 1)),
     closed: value.closed === true || value.finished === true,
-    finished: value.finished === true, waiting: value.waiting === true && isContinuous(mode) && value.finished !== true,
+    finished: value.finished === true,
     deadline: countValue(value.deadline), submitted: value.submitted === true, timedOut: value.timedOut === true,
   };
   for (const id of deck) {
     const retry = value.retries?.[id];
-    if (isObject(retry) && countValue(retry.fallback) && countValue(retry.readyAt) && session.cards[retry.from]?.id === id) {
-      session.retries[id] = { from: retry.from, readyAt: retry.readyAt, fallback: retry.fallback };
+    if (isObject(retry) && session.cards[retry.from]?.id === id) {
+      // Older saves used timestamps. Assign those queued retries a question gap on restore.
+      const gap = countValue(retry.gap, 4) || randomRetryGap(mode);
+      session.retries[id] = { from: retry.from, gap };
     }
   }
   if (session.mode === 'exam' && !session.deadline) return null;
@@ -319,7 +321,7 @@ function startRound(settings, retryIds) {
   layoutOverride = null;
   session = {
     mode: settings.mode, deck: ids, grid: settings.grid, shuffleAnswers: settings['shuffle-answers'],
-    cards: [], position: 0, retries: {}, finished: false, waiting: false, closed: false,
+    cards: [], position: 0, retries: {}, finished: false, closed: false,
     deadline: settings.mode === 'exam' ? now + ids.length * MINUTE : 0, submitted: false, timedOut: false,
   };
   if (isContinuous(settings.mode)) advanceAdaptive(now);
@@ -329,27 +331,25 @@ function startRound(settings, retryIds) {
   }
 }
 
-function queueRetry(card, now) {
-  if (!isContinuous(session.mode)) return;
-  const cram = session.mode === 'cram';
-  session.retries[card.id] = {
-    from: session.position,
-    readyAt: now + (cram ? 5000 : 15000),
-    fallback: now + (cram ? 25000 : 90000),
-  };
+function randomRetryGap(mode) {
+  return (mode === 'cram' ? 1 : 2) + Math.floor(Math.random() * 3);
 }
 
-function retryAt(id, retry) {
-  const distinct = new Set(session.cards.slice(retry.from + 1)
-    .filter(card => card.id !== id && card.result).map(card => card.id)).size;
-  return distinct >= (session.mode === 'cram' ? 2 : 3) ? retry.readyAt : retry.fallback;
+function queueRetry(card) {
+  if (!isContinuous(session.mode)) return;
+  session.retries[card.id] = { from: session.position, gap: randomRetryGap(session.mode) };
 }
 
 function nextAdaptive(now) {
-  const ready = Object.entries(session.retries)
-    .map(([id, retry]) => ({ id: Number(id), ready: retryAt(Number(id), retry) }))
-    .filter(item => item.ready <= now).sort((a, b) => a.ready - b.ready);
-  if (ready.length) return { id: ready[0].id, retry: true };
+  const retries = Object.entries(session.retries)
+    .map(([id, retry]) => ({ id: Number(id), ...retry }))
+    .sort((a, b) => a.from - b.from);
+  const ready = retries.find(({ id, from, gap }) => {
+    const intervening = new Set(session.cards.slice(from + 1)
+      .filter(card => card.id !== id && card.result).map(card => card.id));
+    return intervening.size >= gap;
+  });
+  if (ready) return { id: ready.id, retry: true };
 
   const previousIds = new Set(session.cards.map(card => card.id));
   const previousConcept = conceptFor.get(session.cards.at(-1)?.id);
@@ -358,7 +358,8 @@ function nextAdaptive(now) {
   candidates.sort((a, b) => priority(a, session.mode, now) - priority(b, session.mode, now)
     || Number(conceptFor.get(a) === previousConcept) - Number(conceptFor.get(b) === previousConcept)
     || (dueAt(records[a]) === dueAt(records[b]) ? 0 : dueAt(records[a]) - dueAt(records[b])));
-  return candidates.length ? { id: candidates[0], retry: false } : null;
+  if (candidates.length) return { id: candidates[0], retry: false };
+  return retries.length ? { id: retries[0].id, retry: true } : null;
 }
 
 function advanceAdaptive(now = Date.now()) {
@@ -366,10 +367,6 @@ function advanceAdaptive(now = Date.now()) {
   if (next) {
     delete session.retries[next.id];
     session.position = session.cards.push(newCard(next.id, next.retry)) - 1;
-    session.waiting = false;
-    renderRound(true);
-  } else if (Object.keys(session.retries).length) {
-    session.waiting = true;
     renderRound(true);
   } else {
     finishRound();
@@ -380,14 +377,12 @@ function goTo(position) {
   if (!session || position < 0 || position >= session.cards.length) return;
   session.position = position;
   session.finished = false;
-  session.waiting = false;
   renderRound(true);
 }
 
 function finishRound() {
   if (!session) return;
   session.finished = session.closed = true;
-  session.waiting = false;
   renderRound(true);
 }
 
@@ -465,13 +460,12 @@ function updateRoundCounts() {
 }
 
 function showResults() {
-  const { cards, deck, waiting, mode, timedOut } = session;
+  const { cards, deck, mode, timedOut } = session;
   const correct = cards.filter(card => card.result === 'correct').length;
   const wrong = cards.filter(card => card.result === 'wrong').length;
   const unfinished = cards.length - correct - wrong;
   const isExam = mode === 'exam';
-  byId('result-heading').textContent = waiting ? 'Next review is queued'
-    : isExam ? (timedOut ? 'Time is up' : 'Exam results') : 'Round complete';
+  byId('result-heading').textContent = isExam ? (timedOut ? 'Time is up' : 'Exam results') : 'Round complete';
   byId('result-summary').textContent = isExam
     ? correct + ' / ' + cards.length + ' correct (' + Math.round(correct / cards.length * 100) + '%) · '
       + wrong + ' missed · ' + unfinished + ' unanswered'
@@ -480,16 +474,15 @@ function showResults() {
       : 'No questions are ready in this pool.';
   const upcoming = Math.min(...deck.map(id => dueAt(records[id])).filter(time => time > Date.now()));
   const nextMessage = byId('result-next');
-  nextMessage.hidden = !waiting && (isExam || !Number.isFinite(upcoming));
-  if (waiting) updateWaitMessage();
-  else if (!nextMessage.hidden) nextMessage.textContent = 'Next scheduled review ' + timeLabel(upcoming);
-  byId('retry').hidden = waiting || !resultRetryIds().length;
+  nextMessage.hidden = isExam || !Number.isFinite(upcoming);
+  if (!nextMessage.hidden) nextMessage.textContent = 'Next scheduled review ' + timeLabel(upcoming);
+  byId('retry').hidden = !resultRetryIds().length;
   byId('retry').textContent = 'Retry missed or assisted questions';
-  byId('review').hidden = waiting || cards.length === 0;
+  byId('review').hidden = cards.length === 0;
 }
 
 function renderRound(focus = false) {
-  const showCard = Boolean(current() && !session.finished && !session.waiting);
+  const showCard = Boolean(current() && !session.finished);
   byId('card').hidden = !showCard;
   byId('results').hidden = showCard;
   byId('bookmark').hidden = !showCard;
@@ -902,7 +895,7 @@ function recordAnswer(correct) {
   const card = current();
   if (!card || isLocked(card) || isExamOpen()) return;
   const now = Date.now();
-  if (!correct || card.assisted) queueRetry(card, now);
+  if (!correct || card.assisted) queueRetry(card);
   logAttempt(card, correct ? 'correct' : 'wrong', now);
   renderAnswerArea();
   byId('message').textContent = session.retries[card.id] ? 'A retry is queued.' : '';
@@ -957,7 +950,7 @@ function skip() {
     card.result = 'skipped';
   } else {
     logAttempt(card, 'skipped');
-    queueRetry(card, Date.now());
+    queueRetry(card);
   }
   next();
 }
@@ -1004,19 +997,10 @@ function updateExamClock(now = Date.now()) {
   byId('timer').textContent = '· ' + remainingLabel(session.deadline - now) + ' left';
 }
 
-function updateWaitMessage(now = Date.now()) {
-  const nextTime = Math.min(...Object.entries(session.retries).map(([id, retry]) => retryAt(Number(id), retry)));
-  if (Number.isFinite(nextTime)) byId('result-next').textContent = 'Retry ready in ' + remainingLabel(nextTime - now);
-}
-
 function tick() {
   const now = Date.now();
   if (checkExamExpired(now)) return;
   if (isExamOpen()) updateExamClock(now);
-  if (session?.waiting) {
-    if (nextAdaptive(now)) advanceAdaptive(now);
-    else updateWaitMessage(now);
-  }
   if (now - lastStatsUpdate >= 15000) updateStats(now);
 }
 
@@ -1035,7 +1019,7 @@ function openIndex() {
     });
     button.dataset.result = result ?? '';
     button.setAttribute('aria-label', 'Source question ' + card.id + ', ' + (result ?? 'unanswered') + (card.retry ? ', retry' : ''));
-    if (!session.finished && !session.waiting && position === session.position) button.setAttribute('aria-current', 'step');
+    if (!session.finished && position === session.position) button.setAttribute('aria-current', 'step');
     index.append(button);
   });
   byId('jump-dialog').showModal();
@@ -1061,7 +1045,7 @@ function onKey(event) {
   if (target.closest('input, select, textarea, [contenteditable]')) return;
 
   const card = current();
-  const active = card && !session.finished && !session.waiting;
+  const active = card && !session.finished;
   const question = active ? questions.get(card.id) : null;
   const choice = active && !isLocked(card) && card.format === 'choice';
   const scopes = new Set(['any']);
@@ -1368,7 +1352,7 @@ function updateFitScale() {
 }
 
 function applyQuizLayout(keepVisible = false) {
-  const active = Boolean(current() && !session.finished && !session.waiting);
+  const active = Boolean(current() && !session.finished);
   const expanded = active && (layoutOverride ?? preferences.expand);
   const fitted = active && preferences.fit;
   const button = byId('toggle-expanded');
@@ -1391,7 +1375,7 @@ function applyQuizLayout(keepVisible = false) {
 }
 
 function toggleExpanded(exit = false) {
-  if (!current() || session.finished || session.waiting) return;
+  if (!current() || session.finished) return;
   const active = lab.classList.contains('quiz-expanded');
   if (exit && !active) return;
   layoutOverride = !exit && !active;
@@ -1441,7 +1425,7 @@ function updateShortcut(id, key) {
 function refreshQuizShortcuts() {
   byId('help-key').textContent = shortcutText('help');
   byId('help-key').hidden = !preferences.bindings.help;
-  if (current() && !session.finished && !session.waiting) renderAnswerArea();
+  if (current() && !session.finished) renderAnswerArea();
 }
 
 function renderShortcutFields() {

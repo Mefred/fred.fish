@@ -124,6 +124,21 @@ try {
     assert.notEqual(await nextPrompt.innerText(), firstPrompt, "Enter should advance to the next question");
     assert.equal(await nextPrompt.evaluate((prompt) => getComputedStyle(prompt).outlineStyle), "none", "the new prompt should not draw a focus ring");
 
+    await page.locator("#previous").click();
+    await page.locator("#bookmark").click();
+    if (await roundSettings.getAttribute("open") === null) await roundSettings.locator("summary").click();
+    await page.locator("#pool").selectOption("bookmarked");
+    await page.locator("#mode").selectOption("cram");
+    await page.getByRole("button", { name: "Start new round" }).click();
+    assert.equal(await page.locator("#prompt").innerText(), firstPrompt);
+    await page.keyboard.press("1");
+    await page.keyboard.press("Enter");
+    await page.reload();
+    await page.getByRole("button", { name: /Next question/ }).click();
+    assert.equal(await page.locator("#prompt").innerText(), firstPrompt, "a queued retry should appear immediately when there are no other questions");
+    assert.match(await page.locator("#source-topic").innerText(), /Retry/);
+
+
     assert.equal(pageErrors.length, 0, `${viewport.name} browser errors: ${pageErrors.join("; ")}`);
     await context.close();
   }
