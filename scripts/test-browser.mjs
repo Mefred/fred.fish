@@ -109,10 +109,20 @@ try {
     await page.locator("#shuffle-questions").uncheck();
     await page.locator("#shuffle-answers").uncheck();
     await page.getByRole("button", { name: "Start new round" }).click();
-    await page.locator("#answers .answer").first().click();
-    await page.getByRole("button", { name: "Check answer" }).click();
+    const firstAnswer = page.locator("#answers .answer").first();
+    const restingBorder = await firstAnswer.evaluate((answer) => getComputedStyle(answer).borderColor);
+    const firstPrompt = await page.locator("#prompt").innerText();
+    await page.keyboard.press("1");
+    assert.equal(await firstAnswer.getAttribute("aria-pressed"), "true", "the numeric shortcut should select the answer");
+    assert.equal(await firstAnswer.evaluate((answer) => getComputedStyle(answer).borderColor), restingBorder, "the shortcut should leave the original border color");
+    assert.equal(await firstAnswer.evaluate((answer) => getComputedStyle(answer).outlineStyle), "none", "answer focus should not draw a ring");
+    await page.keyboard.press("Enter");
     assert.ok(await page.locator("#feedback").isVisible(), "checking a choice should show immediate feedback");
     assert.match(await page.locator("#primary").innerText(), /Next question/, "checking a choice should advance directly to the next-question control");
+    await page.keyboard.press("Enter");
+    const nextPrompt = page.locator("#prompt");
+    assert.notEqual(await nextPrompt.innerText(), firstPrompt, "Enter should advance to the next question");
+    assert.equal(await nextPrompt.evaluate((prompt) => getComputedStyle(prompt).outlineStyle), "none", "the new prompt should not draw a focus ring");
 
     assert.equal(pageErrors.length, 0, `${viewport.name} browser errors: ${pageErrors.join("; ")}`);
     await context.close();

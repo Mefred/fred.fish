@@ -58,6 +58,12 @@ button { cursor: pointer; }
 button:disabled { opacity: .52; cursor: default; }
 button:hover:not(:disabled), select:hover { border-color: var(--accent); }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+:is(#prompt, #feedback, #result-heading):focus { outline: none; }
+:is(.answer, .match-option, .match-slot):focus-visible { outline: none; }
+:is(.answer, .match-option, .match-slot):focus-visible > span:not(.shortcut) {
+  text-decoration: underline;
+  text-underline-offset: .16em;
+}
 a { color: var(--accent); text-underline-offset: .15em; }
 h1, h2, h3, p { margin: 0; }
 h1, h2, h3 { line-height: 1.2; }
@@ -109,7 +115,10 @@ figcaption { margin-top: .28rem; font-size: .8rem; color: var(--muted); }
   overflow-wrap: anywhere; padding: .62rem .72rem;
 }
 .answer .shortcut, .match .shortcut { max-width: 45%; overflow: hidden; }
-.answer[aria-pressed="true"], .match-option[aria-pressed="true"], .match-slot[aria-pressed="true"] { border-color: var(--accent); background: var(--wash); }
+:is(.answer, .match-option, .match-slot)[aria-pressed="true"]:not(.good, .bad) {
+  border-color: var(--line);
+  background: var(--wash);
+}
 .answer[aria-disabled="true"], .match-slot[aria-disabled="true"] { cursor: default; }
 .shortcut {
   display: inline-grid; place-items: center; white-space: nowrap; min-width: 1.5rem; height: 1.5rem;
