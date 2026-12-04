@@ -54,36 +54,22 @@ jobs:
           npm run validate:links
       - name: Test desktop, mobile, and accessibility behavior
         run: npm run test:browser
-      - name: Verify preserved routes and Cisco curriculum
-        shell: bash
+      - name: Verify project and reference routes
         run: |
-          set -euo pipefail
-
           test -f dist/index.html
           test -f dist/about/index.html
           test -f dist/projects/index.html
           test -f dist/cisco/index.html
-          grep -q 'Understand the network' dist/cisco/index.html
-          test -f dist/cisco/learning/index.html
-          grep -q 'All modules' dist/cisco/learning/index.html
-          grep -q 'module-search' dist/cisco/learning/index.html
-          test ! -e dist/cisco/labs/index.html
+          grep -q 'Current version · v2' dist/cisco/index.html
+          test -f dist/ccna-recall-lab-modules-5-6.html
+          test -f dist/images/koi.jpg
           test -f dist/cisco/reference/index.html
           grep -q 'reference-search' dist/cisco/reference/index.html
           grep -q 'data-command-row' dist/cisco/reference/index.html
           grep -q 'copy-group' dist/cisco/reference/index.html
-          test -f dist/reef/index.html
+          test ! -e dist/cisco/learning
+          test ! -e dist/cisco/practice
+          test ! -e dist/cisco/progress
+          test ! -e dist/cisco/labs
+          test ! -e dist/reef
           test -f dist/CNAME
-
-          lesson_dir="dist/cisco/learning/modules"
-          lesson_count="$(find "$lesson_dir" -mindepth 2 -maxdepth 2 -name index.html | wc -l)"
-          test "$lesson_count" -eq 30
-
-          # Every published lesson must retain its completion control and quiz.
-          for lesson in "$lesson_dir"/*/index.html; do
-            grep -q 'data-completion="[0-9][0-9]"' "$lesson"
-            grep -q 'data-lesson-quiz' "$lesson"
-          done
-
-          question_count="$(grep -roh 'class="quiz-question"' "$lesson_dir" | wc -l)"
-          test "$question_count" -eq 95

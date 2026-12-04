@@ -12,15 +12,8 @@ const pathname = Astro.url.pathname;
 const nav = [
   { href: "/", label: "Home", key: "home" },
   { href: "/projects/", label: "Projects", key: "projects" },
-  { href: "/cisco/", label: "Cisco", key: "cisco" },
-  { href: "/reef/", label: "Reef", key: "reef" },
+  { href: "/cisco/reference/", label: "Command Reference", key: "cisco" },
   { href: "/about/", label: "About", key: "about" },
-];
-const ciscoNav = [
-  { href: "/cisco/learning/", label: "Curriculum" },
-  { href: "/cisco/practice/", label: "Practice" },
-  { href: "/cisco/progress/", label: "Progress" },
-  { href: "/cisco/reference/", label: "IOS XE reference" },
 ];
 ---
 <!doctype html>
@@ -54,22 +47,13 @@ const ciscoNav = [
         <a class="header-profile" href="https://github.com/Mefred">GitHub</a>
       </div>
     </header>
-    {active === "cisco" && (
-      <div class="subnav">
-        <nav class="container" aria-label="Cisco workspace">
-          {ciscoNav.map(({ href, label }) => (
-            <a href={href} class:list={{ active: pathname.startsWith(href) }} aria-current={pathname === href ? "page" : undefined}>{label}</a>
-          ))}
-        </nav>
-      </div>
-    )}
     <main id="main" tabindex="-1">
       <slot />
     </main>
     <footer class="site-footer">
       <div class="container footer-inner">
         <a class="footer-brand" href="/"><Icon name="fish" size={20} /> fred.fish</a>
-        <span>© {new Date().getFullYear()} Fred</span>
+        <span>© {new Date().getFullYear()} fred.fish</span>
         <a href="https://github.com/Mefred">GitHub</a>
       </div>
     </footer>

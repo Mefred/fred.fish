@@ -3,19 +3,19 @@ import SiteLayout from "../layouts/SiteLayout.astro";
 import Icon from "../components/Icon.astro";
 
 const links = [
-  { icon: "layers", title: "Projects", description: "See the software I’m building and the problems it’s meant to solve.", href: "/projects/", label: "Browse projects" },
-  { icon: "network", title: "Cisco workspace", description: "Work through networking lessons, practice what you learned, and look up IOS XE commands.", href: "/cisco/", label: "Explore Cisco" },
-  { icon: "terminal", title: "GitHub", description: "Follow my code and public repositories.", href: "https://github.com/Mefred", label: "View GitHub profile" },
+  { icon: "layers", title: "Projects", description: "Explore software projects and study tools.", href: "/projects/", label: "Browse projects" },
+  { icon: "network", title: "CCNA Recall Lab", description: "Practice Spanning Tree and EtherChannel with the interactive study lab.", href: "/cisco/", label: "View study project" },
+  { icon: "terminal", title: "GitHub", description: "Browse the public repositories behind fred.fish.", href: "https://github.com/Mefred", label: "View GitHub profile" },
 ] as const;
 ---
-<SiteLayout title="About — fred.fish" description="About Fred and this personal site for software, networking, and experiments." active="about">
+<SiteLayout title="About — fred.fish" description="About the software projects and networking resources on fred.fish." active="about">
   <header class="page-intro split-intro container">
     <div>
-      <h1>Hi, I’m <em>Fred.</em></h1>
-      <p class="hero-lede">This is where I share what I’m building and what I learn along the way. A lot of it comes back to the same question: how do the pieces fit together?</p>
+      <h1>About <em>fred.fish.</em></h1>
+      <p class="hero-lede">Explore networking study tools and a searchable Cisco IOS XE command reference.</p>
     </div>
     <div class="hero-art">
-      <img src="/images/fiber-koi.webp" width="1320" height="990" alt="" />
+      <img src="/images/koi.jpg" width="4898" height="3265" alt="" />
     </div>
   </header>
   <section class="subpage-section container" aria-labelledby="about-links">

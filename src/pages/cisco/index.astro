@@ -3,33 +3,33 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
 import Icon from "../../components/Icon.astro";
 import WorkGraphic from "../../components/WorkGraphic.astro";
 
-const resources = [
-  { icon: "pulse", title: "Adaptive practice", description: "Take a ten-question session that revisits concepts you need to review.", href: "/cisco/practice/" },
-  { icon: "chart", title: "Learning progress", description: "Review your accuracy, concept mastery, and recent sessions.", href: "/cisco/progress/" },
-  { icon: "terminal", title: "IOS XE reference", description: "Look up and copy configuration, verification, and troubleshooting commands.", href: "/cisco/reference/" },
+const features = [
+  { icon: "network", title: "55 questions across two modules", description: "Review Spanning Tree and EtherChannel in CCNA 2 Modules 5–6. Choose either topic or mix them in one round." },
+  { icon: "layers", title: "Five study modes", description: "Choose adaptive study, a quiz with choices, recall before reveal, cram, or exam simulation." },
+  { icon: "terminal", title: "Targeted review", description: "Build rounds from questions due for review, answers missed last time, or bookmarks. Track mastery and answer history in your browser." },
 ] as const;
 ---
-<SiteLayout title="Cisco Networking — fred.fish" description="A practical Cisco networking workspace with a structured CCNA curriculum, adaptive practice, and IOS XE references." active="cisco">
+<SiteLayout title="CCNA Recall Lab v2 — fred.fish" description="Study Spanning Tree and EtherChannel with 55 questions, five study modes, and browser-local progress." active="projects">
   <header class="page-intro split-intro container">
     <div>
-      <p class="eyebrow">Study workspace</p>
-      <h1>Cisco<br /><em>Networking</em></h1>
-      <p class="hero-lede">Understand the network from the cable up, practice what you’ve learned, and keep Cisco IOS XE commands within reach.</p>
-      <div class="intro-actions">
-        <a class="button button-primary" href="/cisco/learning/"><Icon name="book" size={19} /> Browse the curriculum</a>
+      <p class="eyebrow">Current version · v2</p>
+      <h1>CCNA Recall Lab</h1>
+      <p class="hero-lede">Practice redundant networks for CCNA 2. Work through Spanning Tree and EtherChannel at your own pace or test yourself in an exam simulation.</p>
+      <div class="hero-actions">
+        <a class="button button-primary" href="/ccna-recall-lab-modules-5-6.html">Launch study lab</a>
       </div>
     </div>
     <WorkGraphic kind="network" />
   </header>
-  <section class="subpage-section container" aria-labelledby="cisco-tools">
-    <h2 id="cisco-tools" class="subpage-heading">Study tools</h2>
+  <section class="subpage-section container" aria-labelledby="features-heading">
+    <h2 id="features-heading" class="subpage-heading">Features</h2>
     <div class="detail-grid">
-      {resources.map(({ icon, title, description, href }) => (
-        <a class="detail-card detail-link" href={href}>
+      {features.map(({ icon, title, description }) => (
+        <article class="detail-card">
           <Icon name={icon} />
           <h3>{title}</h3>
           <p>{description}</p>
-        </a>
+        </article>
       ))}
     </div>
   </section>

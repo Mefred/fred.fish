@@ -10,10 +10,7 @@ const externalUrl = process.env.BROWSER_TEST_URL;
 const corePages = [
   "/",
   "/cisco/",
-  "/cisco/learning/",
-  "/cisco/learning/semester-1/",
-  "/cisco/practice/",
-  "/cisco/progress/",
+  "/ccna-recall-lab-modules-5-6.html",
   "/cisco/reference/",
 ];
 const collectHtml = (directory) => readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -68,52 +65,19 @@ try {
       }
     }
 
-    {
-      await page.goto(new URL("/cisco/practice/", baseUrl).href, { waitUntil: "networkidle" });
-      await page.evaluate(() => localStorage.removeItem("fredfish.learning.progress.v1"));
-      await page.reload({ waitUntil: "networkidle" });
-      const initialAnswers = await page.evaluate(() => JSON.parse(localStorage.getItem("fredfish.learning.progress.v1") || "{}").totalAnswers || 0);
-      assert.equal(initialAnswers, 0, "browser practice should start with a clean learner profile");
-      await page.getByRole("button", { name: /Start 10-question practice/i }).click();
-      assert.equal(await page.locator(".quiz-prompt").count(), 1, "starting practice should render a question");
-      for (let questionIndex = 0; questionIndex < 10; questionIndex++) {
-        assert.equal(await page.locator(".quiz-prompt").count(), 1, `question ${questionIndex + 1} should render`);
-        if (await page.locator("[data-choice]").count()) {
-          if (viewport.name === "mobile") await page.locator("[data-choice]").first().tap();
-          else {
-            await page.locator("[data-choice]").first().focus();
-            await page.keyboard.press("Enter");
-          }
-        } else if (await page.locator("#fill-answer").count()) {
-          await page.locator("#fill-answer").fill("test response");
-        } else if (await page.locator("[data-pair]").count()) {
-          const selects = page.locator("[data-pair]");
-          for (let i = 0; i < await selects.count(); i++) await selects.nth(i).selectOption({ index: i + 1 });
-        } else if (await page.locator("#ordering-list").count()) {
-          const moveDown = page.locator('[data-move="1"]').first();
-          if (await moveDown.count()) await moveDown.click();
-        } else {
-          throw new Error(`Question ${questionIndex + 1} has no recognized response control`);
-        }
-        await page.locator("#submit-answer").click();
-        assert.equal(await page.locator("#answer-feedback[hidden]").count(), 0, "submitting an answer should show feedback");
-        assert.ok(await page.locator("#answer-feedback").innerText(), "answer feedback should include an explanation");
-        if (questionIndex < 9) await page.locator("#submit-answer").click();
-      }
-      await page.locator("#submit-answer").click();
-      assert.equal(await page.locator(".session-complete").count(), 1, "finishing ten answers should complete the session");
-      const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("fredfish.learning.progress.v1") || "null"));
-      assert.ok(saved, "answering should persist learning progress in local storage");
-      assert.equal(saved.totalAnswers, 10, "a complete session should record ten answers");
-      assert.equal(saved.totalSessions, 1, "a complete session should increment the session count");
-      await page.goto(new URL("/cisco/progress/", baseUrl).href, { waitUntil: "networkidle" });
-      assert.match(await page.locator("#learning-dashboard").innerText(), /10/);
-      assert.match(await page.locator("#learning-dashboard").innerText(), /Sessions/);
-      await page.reload({ waitUntil: "networkidle" });
-      assert.match(await page.locator("#learning-dashboard").innerText(), /10/);
-      assert.match(await page.locator("#learning-dashboard").innerText(), /Sessions/);
-
-    }
+    await page.goto(new URL("/cisco/", baseUrl).href);
+    await page.getByRole("link", { name: "Launch study lab" }).click();
+    const roundSettings = page.locator("#settings");
+    if (await roundSettings.getAttribute("open") === null) await roundSettings.locator("summary").click();
+    await page.locator("#mode").selectOption("recall");
+    await page.getByRole("button", { name: "Start new round" }).click();
+    const prompt = await page.locator("#prompt").innerText();
+    assert.ok(prompt, "the study round should display a question");
+    await page.getByRole("button", { name: "Reveal answer" }).click();
+    assert.ok(await page.locator("#feedback").isVisible(), "revealing an answer should show feedback");
+    await page.locator("#rate-3").click();
+    await page.reload();
+    assert.equal(await page.locator("#seen").innerText(), "1 / 55", "study progress should persist after reload");
 
     assert.equal(pageErrors.length, 0, `${viewport.name} browser errors: ${pageErrors.join("; ")}`);
     await context.close();
@@ -124,7 +88,7 @@ try {
     viewports: ["1440x900 desktop", "390x844 mobile"],
     routesTested: pages.length,
     routes: pages,
-    practiceInteraction: "complete ten-question session at both desktop and mobile viewports, keyboard answer selection, per-answer feedback, local persistence, and dashboard update",
+    studyInteraction: "launch the lab, reveal and rate an answer, and verify saved progress",
     axeViolations,
   }, null, 2));
   assert.equal(axeViolations.length, 0, `Accessibility violations: ${JSON.stringify(axeViolations)}`);

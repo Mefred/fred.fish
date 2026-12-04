@@ -4,31 +4,28 @@ import Icon from "../components/Icon.astro";
 import WorkGraphic from "../components/WorkGraphic.astro";
 
 const work = [
-  { kind: "reef", href: "/reef/", category: "Software project", title: "Reef", description: "A device management project starting with Cisco IOS XE.", icon: "layers" },
-  { kind: "network", href: "/cisco/learning/", category: "Cisco learning", title: "Networking curriculum", description: "Thirty lessons, diagrams, and knowledge checks from cabling to routing.", icon: "network" },
+  { kind: "network", href: "/cisco/", category: "Study tool · v2", title: "CCNA Recall Lab", description: "Practice Spanning Tree and EtherChannel with adaptive review and exam simulation.", icon: "network" },
   { kind: "terminal", href: "/cisco/reference/", category: "Technical reference", title: "IOS XE command reference", description: "Search commands for configuration, verification, and troubleshooting.", icon: "terminal" },
 ] as const;
 ---
-<SiteLayout title="fred.fish — Software projects and networking" description="Fred’s personal site for software projects, practical networking lessons, and Cisco IOS XE references." active="home">
+<SiteLayout title="fred.fish — Software projects and networking" description="Software projects, interactive networking practice, and Cisco IOS XE commands." active="home">
   <section class="home-hero container" aria-labelledby="home-heading">
     <div class="hero-copy">
-      <p class="eyebrow"><span class="eyebrow-line"></span> Fred’s personal workspace</p>
-      <h1 id="home-heading">Curiosity,<br /><em>put to work.</em></h1>
-      <p class="hero-lede">I’m Fred. I build software, take networks apart to see how they work, and write down what I learn along the way.</p>
+      <h1 id="home-heading">Networking<br /><em>tools &amp; projects.</em></h1>
+      <p class="hero-lede">Practice CCNA topics and find IOS XE commands for configuration, verification, and troubleshooting.</p>
       <div class="hero-actions">
         <a class="button button-primary" href="/projects/"><Icon name="layers" size={18} /> Explore projects</a>
-        <a class="button" href="/cisco/"><Icon name="network" size={18} /> Cisco workspace</a>
+        <a class="button" href="/cisco/"><Icon name="network" size={18} /> CCNA Recall Lab</a>
       </div>
     </div>
     <div class="hero-art">
-      <img src="/images/fiber-koi.webp" width="1320" height="990" alt="An orange koi shaped from luminous fiber-optic strands above a circuit board" fetchpriority="high" />
+      <img src="/images/koi.jpg" width="4898" height="3265" alt="Koi fish" fetchpriority="high" />
     </div>
   </section>
 
   <section class="home-work container" aria-labelledby="work-heading">
     <div class="section-heading">
       <h2 id="work-heading">Projects &amp; resources</h2>
-      <p>Software, structured lessons, and notes to keep handy.</p>
     </div>
     <div class="work-grid">
       {work.map(({ kind, href, category, title, description, icon }) => (
@@ -44,14 +41,4 @@ const work = [
     </div>
   </section>
 
-  <section class="home-about container" aria-labelledby="about-heading">
-    <div class="about-note">
-      <span class="about-mark"><Icon name="fish" size={32} /></span>
-      <div>
-        <h2 id="about-heading">A little more about fred.fish</h2>
-        <p>Project notes, networking lessons, and experiments from my corner of the internet.</p>
-      </div>
-      <a class="button" href="/about/">About the site</a>
-    </div>
-  </section>
 </SiteLayout>

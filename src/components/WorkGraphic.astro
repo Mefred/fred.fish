@@ -1,11 +1,10 @@
 ---
 import Icon from "./Icon.astro";
 
-interface Props { kind: "reef" | "network" | "terminal"; }
+interface Props { kind: "network" | "terminal"; }
 const { kind } = Astro.props;
 ---
 <div class:list={["work-graphic", `graphic-${kind}`]} aria-hidden="true">
-  {kind === "reef" && <img src="/images/reef-switch.webp" width="1200" height="600" alt="" loading="lazy" />}
   {kind === "network" && (
     <div class="topology">
       <span class="topology-core"><Icon name="network" size={26} /></span>

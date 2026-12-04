@@ -1,6 +1,6 @@
 # fred.fish
 
-Personal website, project index, and Cisco networking learning reference.
+Networking study tools, software projects, and a Cisco IOS XE command reference.
 
 ## Stack
 
@@ -27,22 +27,17 @@ Useful commands:
 | `npm run build` | Check and build the static site into `dist/` |
 | `npm run preview` | Preview the generated production build |
 | `npm run validate:links` | Check generated local links and in-page fragment targets (after building) |
-| `npm run test:learning` | Run adaptive-engine regression tests |
-| `npm run test:browser` | Run desktop/mobile Chromium, practice-session, persistence, and axe accessibility smoke tests (requires Playwright and axe-core) |
+| `npm run test:browser` | Run desktop/mobile Chromium, study-lab, persistence, and axe accessibility smoke tests (requires Playwright and axe-core) |
 
 ## Project structure
 
 - `src/pages/` contains Astro routes and page composition.
 - `src/layouts/` contains shared site layouts.
-- `src/components/` contains reusable navigation and Cisco lesson components.
+- `src/components/` contains shared site components.
 - `src/styles/` contains the site-wide design system.
-- `assets/` contains shared client-side scripts and legacy lesson styles.
-- `cisco/learning/modules/` contains the original instructional lesson sources.
-- `reef/` contains the preserved Reef project pages and assets.
+- `public/` contains static assets and the standalone CCNA Recall Lab.
 
-The 30 Cisco lesson URLs are generated through Astro. Their existing instructional source remains intact while repeated structures such as sections, figures, definition grids, tables, command blocks, quizzes, and code examples are rendered through reusable components. Browser-local completion keys and quiz hooks are preserved.
-
-The IOS XE reference is available at `/cisco/reference/` with category filtering, search, and copy controls. Cisco Labs are temporarily unpublished; their source remains in the repository.
+The CCNA Recall Lab v2 project page is at `/cisco/`. The lab covers Spanning Tree and EtherChannel across 55 questions and stores study progress in the browser. The IOS XE command reference remains at `/cisco/reference/` with search and copy controls.
 
 ## Validation and deployment
 
@@ -51,12 +46,8 @@ Pull requests and pushes to the redesign branches run GitHub Actions checks for:
 - Astro diagnostics and static build
 - npm audit, with high and critical findings blocking CI
 - Local links, generated assets, and in-page fragment targets across every generated HTML page
-- Chromium browser checks at desktop and mobile viewport sizes across all generated HTML routes
-- A complete ten-question practice-session interaction, keyboard selection, answer feedback, local-storage persistence, and progress-dashboard update
+- Chromium browser checks at desktop and mobile viewport sizes, including launching the lab and saving a recall answer
 - Automated axe accessibility checks against WCAG 2.1 A/AA and best-practice rules, failing on serious or critical violations
-- 30 Cisco lesson routes and all 95 quiz questions
-- Quiz prompts, correct answers, options, radio names, and explanations
-- Lesson component/source parity and required published routes
 - GitHub Pages output and custom-domain file preservation
 
 Pushing to `main` builds and deploys `dist/` to GitHub Pages. The custom domain is configured through `public/CNAME`.
