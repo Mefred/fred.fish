@@ -10,7 +10,7 @@ const externalUrl = process.env.BROWSER_TEST_URL;
 const corePages = [
   "/",
   "/cisco/",
-  "/ccna-recall-lab-modules-5-6.html",
+  "/cisco/study/",
   "/cisco/reference/",
 ];
 const collectHtml = (directory) => readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -45,6 +45,11 @@ try {
       const response = await page.goto(new URL(route, baseUrl).href, { waitUntil: "load" });
       assert.ok(response?.ok(), `${viewport.name}: ${route} returned ${response?.status()}`);
       assert.equal(pageErrors.length, 0, `${viewport.name}: ${route} raised page errors: ${pageErrors.join("; ")}`);
+      if (route === "/ccna-recall-lab-modules-5-6.html") {
+        await page.waitForURL("**/cisco/study/");
+        await page.getByRole("heading", { name: "Redundant Networks" }).waitFor();
+        continue;
+      }
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
       assert.equal(overflow, false, `${viewport.name}: ${route} has horizontal overflow`);
 
@@ -66,7 +71,7 @@ try {
     }
 
     await page.goto(new URL("/cisco/", baseUrl).href);
-    await page.getByRole("link", { name: "Launch study lab" }).click();
+    await page.getByRole("link", { name: "Launch study lab" }).first().click();
     const roundSettings = page.locator("#settings");
     if (await roundSettings.getAttribute("open") === null) await roundSettings.locator("summary").click();
     await page.locator("#mode").selectOption("recall");
@@ -79,6 +84,22 @@ try {
     await page.reload();
     assert.equal(await page.locator("#seen").innerText(), "1 / 55", "study progress should persist after reload");
 
+    const siteBackground = await page.locator("body").evaluate((body) => getComputedStyle(body).backgroundColor);
+    await page.locator("#preferences-open").click();
+    await page.locator("#preferences-dialog").getByText("Appearance", { exact: true }).click();
+    const theme = await page.locator("#recall-lab").getAttribute("data-theme");
+    const alternateTheme = theme === "dark" ? "light" : "dark";
+    await page.locator("#pref-theme").selectOption(alternateTheme);
+    await page.locator("#preferences-dialog").getByRole("button", { name: "Close" }).click();
+    await page.reload();
+    assert.equal(await page.locator("#recall-lab").getAttribute("data-theme"), alternateTheme, "lab theme should persist");
+    assert.equal(await page.locator("body").evaluate((body) => getComputedStyle(body).backgroundColor), siteBackground, "lab theme should leave site chrome readable");
+
+    await page.locator("#toggle-expanded").click();
+    assert.equal(await page.locator("#study").evaluate((study) => getComputedStyle(study).position), "fixed", "full quiz should fill the viewport");
+    await page.locator("#toggle-expanded").click();
+    assert.notEqual(await page.locator("#study").evaluate((study) => getComputedStyle(study).position), "fixed", "exiting full quiz should restore the page layout");
+
     assert.equal(pageErrors.length, 0, `${viewport.name} browser errors: ${pageErrors.join("; ")}`);
     await context.close();
   }
@@ -88,7 +109,7 @@ try {
     viewports: ["1440x900 desktop", "390x844 mobile"],
     routesTested: pages.length,
     routes: pages,
-    studyInteraction: "launch the lab, reveal and rate an answer, and verify saved progress",
+    studyInteraction: "launch the lab, save a recall answer, change theme, and toggle full quiz",
     axeViolations,
   }, null, 2));
   assert.equal(axeViolations.length, 0, `Accessibility violations: ${JSON.stringify(axeViolations)}`);

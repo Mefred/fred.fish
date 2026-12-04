@@ -1,18 +1,10 @@
 ---
-import Icon from "./Icon.astro";
-
 interface Props { kind: "network" | "terminal"; }
 const { kind } = Astro.props;
 ---
 <div class:list={["work-graphic", `graphic-${kind}`]} aria-hidden="true">
   {kind === "network" && (
-    <div class="topology">
-      <span class="topology-core"><Icon name="network" size={26} /></span>
-      <span class="topology-wire"></span>
-      <span class="topology-node"></span>
-      <span class="topology-node"></span>
-      <span class="topology-node"></span>
-    </div>
+    <img class="recall-project-mark" src="/images/recall-lab.svg" width="88" height="88" alt="" />
   )}
   {kind === "terminal" && (
     <div class="terminal-preview">

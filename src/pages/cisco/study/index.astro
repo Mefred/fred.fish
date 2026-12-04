@@ -1,0 +1,270 @@
+---
+import SiteLayout from "../../../layouts/SiteLayout.astro";
+import "../../../styles/recall-lab.css";
+---
+<SiteLayout title="Study · CCNA Recall Lab v2 — fred.fish" description="Practice Spanning Tree and EtherChannel in the CCNA Recall Lab." active="projects" favicon="/images/recall-lab.svg">
+<div class="recall-lab" id="recall-lab">
+<div class="shell">
+  <header class="masthead">
+    <a class="recall-brand" href="/cisco/"><img class="recall-mark" src="/images/recall-lab.svg" width="36" height="36" alt="" /> CCNA Recall Lab v2</a>
+    <div class="action-group">
+      <button type="button" id="progress-open">Progress</button>
+      <button type="button" id="preferences-open">Settings</button>
+      <button type="button" id="help-open">Keyboard help <span class="shortcut" id="help-key" aria-hidden="true">?</span></button>
+    </div>
+  </header>
+  <div class="hero">
+    <h1>Redundant Networks</h1>
+    <p class="muted">CCNA 2 · Modules 5–6 · 55 questions</p>
+  </div>
+  <div class="workspace">
+    <aside class="panel side" aria-label="Round settings and progress">
+      <details class="settings" id="settings">
+        <summary>Round settings</summary>
+        <form id="round-form">
+          <h2>Round settings</h2>
+          <div class="side-fields">
+            <label>Question pool
+              <select id="pool">
+                <option value="all">All questions</option>
+                <option value="due">Due for review</option>
+                <option value="missed">Missed last time</option>
+                <option value="bookmarked">Bookmarked</option>
+              </select>
+            </label>
+            <label>Topic
+              <select id="topic">
+                <option value="all">Both modules</option>
+                <option value="5">5 · Spanning Tree</option>
+                <option value="6">6 · EtherChannel</option>
+              </select>
+            </label>
+            <label>Study mode
+              <select id="mode">
+                <option value="adaptive">Adaptive study</option>
+                <option value="quiz">Quiz with choices</option>
+                <option value="recall">Recall before reveal</option>
+                <option value="cram">Cram</option>
+                <option value="exam">Exam simulation</option>
+              </select>
+            </label>
+            <label>Round size
+              <select id="size">
+                <option value="0">Entire pool</option>
+                <option value="10">10 questions</option>
+                <option value="20">20 questions</option>
+                <option value="33">33 questions</option>
+              </select>
+            </label>
+          </div>
+          <label class="toggle"><input type="checkbox" id="shuffle-questions" checked> Shuffle questions</label>
+          <label class="toggle"><input type="checkbox" id="shuffle-answers" checked> Shuffle answers</label>
+          <label class="toggle"><input type="checkbox" id="grid"> Two-column answers</label>
+          <button class="primary" type="submit">Start new round</button>
+          <p class="hint" id="pool-count"></p>
+          <small id="mode-hint"></small>
+        </form>
+      </details>
+      <dl class="summary-grid" aria-label="Saved progress">
+        <div><dt>Seen</dt><dd id="seen">–</dd></div>
+        <div><dt>Mastered</dt><dd id="mastered">–</dd></div>
+        <div><dt>Due</dt><dd id="due">–</dd></div>
+        <div><dt>Bookmarked</dt><dd id="bookmarks">–</dd></div>
+      </dl>
+    </aside>
+    <section class="panel study" id="study" aria-label="Study round">
+      <div class="topline" id="round-header">
+        <div class="round-counter"><strong id="position"></strong><span id="round-score"></span><span id="timer" hidden></span></div>
+        <div class="action-group">
+          <button type="button" id="jump-open">Question list</button>
+          <button type="button" id="toggle-expanded" aria-pressed="false" hidden>Full quiz</button>
+          <button type="button" id="expanded-settings" hidden>Settings</button>
+          <button type="button" id="stop" hidden>End study</button>
+          <button type="button" id="bookmark" aria-pressed="false"><span id="bookmark-icon" aria-hidden="true">☆</span> Bookmark</button>
+        </div>
+      </div>
+      <progress id="progress" aria-label="Questions checked in this round"></progress>
+      <div class="quiz-stage" id="quiz-stage">
+      <div class="quiz-content" id="quiz-content">
+      <div id="card">
+        <div class="metadata"><strong id="source-number"></strong><span id="source-topic"></span></div>
+        <h2 id="prompt" tabindex="-1"></h2>
+        <p class="hint" id="instruction"></p>
+        <div class="question-body" id="question-body">
+        <div class="question-context" id="question-context">
+        <figure class="exhibit" id="exhibit" hidden>
+          <button id="zoom" type="button" aria-label="Enlarge exhibit"><img id="exhibit-img" alt=""></button>
+          <figcaption>Source exhibit · click to enlarge</figcaption>
+        </figure>
+        <p class="hint" id="exhibit-pending" hidden>Original exhibit pending. See the source page for the image.</p>
+        <p class="hint" id="packet-tracer" hidden><a href="https://itexamanswers.net/download/modules-5-6-redundant-networks" target="_blank" rel="noopener noreferrer">Source Packet Tracer activity</a></p>
+        <details class="hint" id="lab-context" hidden>
+          <summary>Read the SW1 output offline</summary>
+          <pre class="lab-output" tabindex="0">SW1# show running-config
+interface GigabitEthernet0/1
+ switchport mode trunk
+interface GigabitEthernet0/2
+ switchport mode trunk
+ channel-group 1 mode desirable
+
+SW1# show etherchannel summary
+Group  Port-channel  Protocol  Ports
+1      Po1(SU)       PAgP      Gig0/2(P)</pre>
+        </details>
+        </div>
+        <div class="question-response">
+          <div class="answers" id="answers"></div>
+          <div id="feedback" class="feedback" hidden></div>
+        </div>
+        </div>
+        <div class="ratings" id="ratings" hidden>
+          <p id="rating-label" tabindex="-1"></p>
+          <div class="action-group" role="group" aria-labelledby="rating-label">
+            <button type="button" id="rate-1" aria-keyshortcuts="1"></button>
+            <button type="button" id="rate-2" aria-keyshortcuts="2"></button>
+            <button type="button" id="rate-3" aria-keyshortcuts="3"></button>
+          </div>
+        </div>
+        <div class="actions">
+          <div class="action-group">
+            <button type="button" id="previous">← Previous</button>
+            <button type="button" id="skip">Skip</button>
+          </div>
+          <div class="action-group">
+            <button type="button" id="show-choices" hidden>Show choices</button>
+            <button type="button" class="primary" id="primary">Check answer</button>
+          </div>
+        </div>
+        <div class="messages" id="message" role="status"></div>
+      </div>
+      <div class="results" id="results" hidden>
+        <h2 id="result-heading" tabindex="-1">Round complete</h2>
+        <p id="result-summary"></p>
+        <p id="result-next" class="muted" hidden></p>
+        <div class="action-group">
+          <button class="primary" type="button" id="retry">Retry missed and uncertain</button>
+          <button type="button" id="review">Review round</button>
+        </div>
+      </div>
+      <noscript><p>Enable JavaScript in your browser to use this quiz.</p></noscript>
+      </div>
+      </div>
+    </section>
+  </div>
+  <p class="storage-note" id="storage-status" role="status">Progress is saved in this browser.</p>
+</div>
+<dialog id="help-dialog" aria-labelledby="help-title">
+  <div class="dialog-header"><h2 id="help-title">Keyboard help</h2><button type="button" data-close>Close</button></div>
+  <dl class="key-list" id="help-keys"></dl>
+  <p class="hint">Adaptive study starts with choices and moves to recall. Mastery needs at least two due, confident recalls after a day or more, including one after at least seven days. A miss resets that question’s mastery. Cram and exam rounds award no mastery credit.</p>
+</dialog>
+<dialog id="jump-dialog" aria-labelledby="jump-title">
+  <div class="dialog-header"><h2 id="jump-title">Questions in this round</h2><button type="button" data-close>Close</button></div>
+  <p class="hint" id="index-hint">Numbers match the source.</p>
+  <div class="index-list" id="question-index"></div>
+</dialog>
+<dialog id="exhibit-dialog" aria-labelledby="exhibit-title">
+  <div class="dialog-header"><h2 id="exhibit-title">Exhibit</h2><button type="button" data-close>Close</button></div>
+  <div class="zoom-scroll" tabindex="0" aria-label="Scrollable exhibit"><img id="zoom-img" alt=""></div>
+</dialog>
+<dialog id="exam-dialog" aria-labelledby="exam-title">
+  <div class="dialog-header"><h2 id="exam-title">Submit exam</h2><button type="button" data-close>Back</button></div>
+  <p id="exam-summary"></p>
+  <button type="button" class="primary" id="exam-submit">Submit exam</button>
+</dialog>
+<dialog id="progress-dialog" aria-labelledby="progress-title">
+  <div class="dialog-header"><h2 id="progress-title">Study progress</h2><button type="button" data-close>Close</button></div>
+  <p id="retention-summary"></p>
+  <details class="dialog-section" open>
+    <summary>Concept mastery</summary>
+    <div class="table-wrap">
+      <table class="progress-table">
+        <thead><tr><th scope="col">Concept</th><th scope="col">Seen</th><th scope="col">Mastered</th><th scope="col">Due</th></tr></thead>
+        <tbody id="concept-progress"></tbody>
+      </table>
+    </div>
+  </details>
+  <details class="dialog-section">
+    <summary>Attempt history</summary>
+    <div class="history-controls">
+      <label>Question <select id="history-filter"><option value="all">All questions</option></select></label>
+    </div>
+    <p class="hint" id="history-note"></p>
+    <div id="attempt-history"></div>
+    <button type="button" id="history-more" hidden>Show 25 more</button>
+  </details>
+  <details class="dialog-section">
+    <summary>Export or import progress</summary>
+    <div class="action-group history-controls">
+      <button type="button" id="export-progress">Export JSON</button>
+      <label class="file-label">Import JSON <input id="import-file" type="file" accept=".json,application/json"></label>
+    </div>
+    <p class="hint" id="import-status" role="status"></p>
+    <button type="button" id="apply-import" hidden>Replace saved progress</button>
+  </details>
+</dialog>
+<dialog id="preferences-dialog" aria-labelledby="preferences-title">
+  <div class="dialog-header"><h2 id="preferences-title">Settings</h2><button type="button" data-close>Close</button></div>
+  <details class="dialog-section settings-section" open>
+    <summary>Quiz display</summary>
+    <div class="preference-grid">
+      <label>Show explanations
+        <select id="pref-explanation">
+          <option value="always">Yes</option>
+          <option value="wrong">Only if wrong</option>
+          <option value="never">No</option>
+        </select>
+      </label>
+    </div>
+    <label class="toggle"><input type="checkbox" id="pref-expand"> Maximize the quiz while studying</label>
+    <label class="toggle"><input type="checkbox" id="pref-fit"> Fit the question, exhibit, and answers on screen</label>
+    <p class="hint">Fit view shrinks long content when space is limited. Exhibits still open at a larger size.</p>
+  </details>
+  <details class="dialog-section settings-section">
+    <summary>Appearance</summary>
+    <div class="preference-grid">
+      <label>Theme
+        <select id="pref-theme">
+          <option value="auto">System</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </label>
+      <label>Accent <input id="pref-accent" type="color"></label>
+      <label>Page <input id="pref-page" type="color"></label>
+      <label>Panels <input id="pref-paper" type="color"></label>
+    </div>
+    <div class="action-group preference-actions">
+      <button type="button" id="reset-colors">Use theme colors</button>
+      <label class="file-label">Background image <input id="pref-image" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif"></label>
+      <button type="button" id="remove-image" hidden>Remove image</button>
+    </div>
+    <label class="file-label" id="dim-control" hidden>Background dimming <input id="pref-dim" type="range" min="0" max="95" step="5"><output id="dim-value" for="pref-dim"></output></label>
+    <p class="hint" role="status" id="appearance-status"></p>
+  </details>
+  <details class="dialog-section settings-section">
+    <summary>Keyboard shortcuts</summary>
+    <p class="hint">Focus a field and press a key or combination. Clear turns off that shortcut. Tab moves between controls.</p>
+    <div id="shortcut-form" class="shortcut-form"></div>
+    <p class="hint" role="status" id="shortcut-status"></p>
+    <button type="button" id="restore-keys">Restore default shortcuts</button>
+  </details>
+  <details class="dialog-section settings-section">
+    <summary>Reset</summary>
+    <div class="action-group preference-actions">
+      <label>Reset <select id="reset-scope">
+        <option value="settings">Settings only</option>
+        <option value="data">Study data only</option>
+        <option value="all">Settings and study data</option>
+      </select></label>
+      <button type="button" id="reset-review">Review reset</button>
+    </div>
+    <p id="reset-status" class="hint" role="status"></p>
+    <button type="button" id="reset-apply" hidden>Confirm reset</button>
+  </details>
+</dialog>
+</div>
+<script>
+  import "../../../lib/recall-lab/study.js";
+</script>
+</SiteLayout>

@@ -62,6 +62,8 @@ jobs:
           test -f dist/cisco/index.html
           grep -q 'Current version · v2' dist/cisco/index.html
           test -f dist/ccna-recall-lab-modules-5-6.html
+          test -f dist/cisco/study/index.html
+          test -f dist/images/recall-lab.svg
           test -f dist/images/koi.jpg
           test -f dist/cisco/reference/index.html
           grep -q 'reference-search' dist/cisco/reference/index.html

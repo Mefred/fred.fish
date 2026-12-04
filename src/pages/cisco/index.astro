@@ -1,36 +1,76 @@
 ---
 import SiteLayout from "../../layouts/SiteLayout.astro";
-import Icon from "../../components/Icon.astro";
 import WorkGraphic from "../../components/WorkGraphic.astro";
 
-const features = [
-  { icon: "network", title: "55 questions across two modules", description: "Review Spanning Tree and EtherChannel in CCNA 2 Modules 5–6. Choose either topic or mix them in one round." },
-  { icon: "layers", title: "Five study modes", description: "Choose adaptive study, a quiz with choices, recall before reveal, cram, or exam simulation." },
-  { icon: "terminal", title: "Targeted review", description: "Build rounds from questions due for review, answers missed last time, or bookmarks. Track mastery and answer history in your browser." },
-] as const;
+const modes = [
+  ["Adaptive study", "Starts with due or unseen questions and moves from choices to recall. Missed and uncertain answers reappear after a gap."],
+  ["Quiz with choices", "Select or match answers, lock your response, and rate your confidence to see feedback."],
+  ["Recall before reveal", "Answer from memory or write optional notes. Reveal the key, compare your answer, and rate how much you recalled."],
+  ["Cram", "Review weak questions first, with shorter gaps before retries."],
+  ["Exam simulation", "Work with a timer set to one minute per question. Save answers as you go, then submit to see results and review the key."],
+];
+
+const settings = [
+  ["Round settings", "Choose all, due, missed, or bookmarked questions and filter by module. Use the entire pool or choose 10, 20, or 33 questions. Shuffle questions and answers independently or display answers in two columns."],
+  ["Quiz display", "Show explanations always, only after a wrong answer, or never. Maximize the quiz automatically or fit the prompt, exhibit, and answers on screen. Exhibits can still open at a larger size."],
+  ["Appearance", "Use your system theme, light mode, or dark mode. Set accent, page, and panel colors, restore theme colors, or upload a background image and adjust its dimming."],
+  ["Keyboard shortcuts", "Open Keyboard help to see the current keys for navigation, answers, matching, ratings, zoom, and other controls. In Settings, rebind or clear individual shortcuts or restore all defaults."],
+  ["Reset", "Review and confirm a reset of settings only, study data only, or both."],
+];
 ---
-<SiteLayout title="CCNA Recall Lab v2 — fred.fish" description="Study Spanning Tree and EtherChannel with 55 questions, five study modes, and browser-local progress." active="projects">
+<SiteLayout title="CCNA Recall Lab v2 — fred.fish" description="Learn how to use CCNA Recall Lab v2 for Spanning Tree and EtherChannel practice." active="projects" favicon="/images/recall-lab.svg">
   <header class="page-intro split-intro container">
     <div>
       <p class="eyebrow">Current version · v2</p>
       <h1>CCNA Recall Lab</h1>
-      <p class="hero-lede">Practice redundant networks for CCNA 2. Work through Spanning Tree and EtherChannel at your own pace or test yourself in an exam simulation.</p>
+      <p class="hero-lede">Study Spanning Tree and EtherChannel with 55 questions from CCNA 2 Modules 5–6. Practice with adaptive review, check what you can recall, or sit a timed exam.</p>
       <div class="hero-actions">
-        <a class="button button-primary" href="/ccna-recall-lab-modules-5-6.html">Launch study lab</a>
+        <a class="button button-primary" href="/cisco/study/">Launch study lab</a>
       </div>
     </div>
     <WorkGraphic kind="network" />
   </header>
-  <section class="subpage-section container" aria-labelledby="features-heading">
-    <h2 id="features-heading" class="subpage-heading">Features</h2>
-    <div class="detail-grid">
-      {features.map(({ icon, title, description }) => (
-        <article class="detail-card">
-          <Icon name={icon} />
-          <h3>{title}</h3>
-          <p>{description}</p>
-        </article>
-      ))}
-    </div>
+
+  <section class="subpage-section container guide" aria-labelledby="start-heading">
+    <h2 id="start-heading" class="subpage-heading">How to use the lab</h2>
+    <ol>
+      <li><strong>Set up a round.</strong> Open Round settings, choose a pool, module, mode, and round size, then select Start new round. The lab opens with an adaptive round ready to use.</li>
+      <li><strong>Work through the questions.</strong> Choose one or more answers, match choices to prompts, or recall an answer before revealing it. Enlarge diagrams when a question includes an exhibit. The EtherChannel activity also includes switch output you can read in the lab.</li>
+      <li><strong>Review and retry.</strong> Use Question list to jump to a question, bookmark items to revisit, and review your results after a round. Use the missed, due, or bookmarked pool to focus your next session.</li>
+    </ol>
+  </section>
+
+  <section class="subpage-section container guide" aria-labelledby="modes-heading">
+    <h2 id="modes-heading" class="subpage-heading">Study modes</h2>
+    <dl class="guide-list">
+      {modes.map(([name, detail]) => <div><dt>{name}</dt><dd>{detail}</dd></div>)}
+    </dl>
+  </section>
+
+  <section class="subpage-section container guide" aria-labelledby="progress-heading">
+    <h2 id="progress-heading" class="subpage-heading">Progress and backups</h2>
+    <p>Use Progress to see questions seen, mastered, or due by concept, and filter attempt history by question. Mastery takes at least two confident recalls when the question is due, including one after a gap of at least seven days. A miss resets mastery for that question. Cram and exam rounds award no mastery credit.</p>
+    <p>Your round, history, bookmarks, and preferences are saved in this browser. Export a JSON backup from Progress to move to another device or keep a copy. Import a backup, review it, then confirm to replace saved progress.</p>
+  </section>
+
+  <section class="subpage-section container guide" aria-labelledby="settings-heading">
+    <h2 id="settings-heading" class="subpage-heading">Settings</h2>
+    <dl class="guide-list">
+      {settings.map(([name, detail]) => <div><dt>{name}</dt><dd>{detail}</dd></div>)}
+    </dl>
+    <p>Question numbers follow the <a class="text-link" href="https://itexamanswers.net/ccna-2-v7-modules-5-6-redundant-networks-exam-answers.html">ITExamAnswers source</a>, which skips question 41.</p>
+    <a class="button button-primary" href="/cisco/study/">Launch study lab</a>
   </section>
 </SiteLayout>
+
+<style>
+  .guide { max-width: 920px; }
+  .guide p, .guide li, .guide dd { color: var(--muted); }
+  .guide strong, .guide dt { color: var(--text); font-weight: 700; }
+  .guide ol { padding-inline-start: 1.5rem; }
+  .guide li + li { margin-top: .65rem; }
+  .guide-list { margin: 0 0 1rem; border-top: 1px solid var(--line); }
+  .guide-list > div { display: grid; grid-template-columns: minmax(10rem, 1fr) 3fr; gap: .85rem; padding: .85rem 0; border-bottom: 1px solid var(--line); }
+  .guide dd { margin: 0; }
+  @media (max-width: 600px) { .guide-list > div { grid-template-columns: 1fr; gap: .2rem; } }
+</style>

@@ -35,9 +35,10 @@ Useful commands:
 - `src/layouts/` contains shared site layouts.
 - `src/components/` contains shared site components.
 - `src/styles/` contains the site-wide design system.
-- `public/` contains static assets and the standalone CCNA Recall Lab.
+- `src/lib/recall-lab/` contains the study engine and question bank.
+- `public/` contains static assets and the redirect from the original lab URL.
 
-The CCNA Recall Lab v2 project page is at `/cisco/`. The lab covers Spanning Tree and EtherChannel across 55 questions and stores study progress in the browser. The IOS XE command reference remains at `/cisco/reference/` with search and copy controls.
+The CCNA Recall Lab v2 project page is at `/cisco/`. The integrated lab at `/cisco/study/` covers Spanning Tree and EtherChannel across 55 questions and stores study progress in the browser. The IOS XE command reference remains at `/cisco/reference/` with search and copy controls.
 
 ## Validation and deployment
 
