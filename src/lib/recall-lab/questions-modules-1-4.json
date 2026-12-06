@@ -1,0 +1,1285 @@
+[
+  {
+    "id": 1,
+    "topic": "1.5.7",
+    "prompt": "Which tasks can be accomplished by using the command history feature? (Choose two.)",
+    "explanation": "The history buffer holds commands from the current session. You can change its size and recall commands you already entered.",
+    "options": [
+      "View a list of commands entered in a previous session.",
+      "Recall up to 15 command lines by default.",
+      "Set the command history buffer size.",
+      "Recall previously entered commands.",
+      "Save command lines in a log file for future reference."
+    ],
+    "correct": [
+      2,
+      3
+    ]
+  },
+  {
+    "id": 2,
+    "topic": "1.1.1",
+    "prompt": "What is the first action in the boot sequence when a switch is powered on?",
+    "explanation": "The power-on self-test (POST) checks hardware such as the CPU, memory, and flash before the boot loader runs.",
+    "options": [
+      "Load the default Cisco IOS software.",
+      "Load boot loader software.",
+      "Perform low-level CPU initialization.",
+      "Load a power-on self-test program."
+    ],
+    "correct": [
+      3
+    ]
+  },
+  {
+    "id": 3,
+    "topic": "1.1.4",
+    "prompt": "What must an administrator have in order to reset a lost password on a router?",
+    "explanation": "The standard recovery procedure assumes physical access and a console session so the administrator can interact with the device during startup.",
+    "options": [
+      "A TFTP server",
+      "A crossover cable",
+      "Access to another router",
+      "Physical access to the router"
+    ],
+    "correct": [
+      3
+    ]
+  },
+  {
+    "id": 4,
+    "topic": "1.3.4",
+    "prompt": "When enabling SSH access with login local, what other command is needed on the switch?",
+    "explanation": "The login local command authenticates users against the switch’s local username database.",
+    "options": [
+      "enable secret <password>",
+      "password <password>",
+      "username <username> secret <secret>",
+      "login block-for <seconds> attempts <number> within <seconds>"
+    ],
+    "correct": [
+      2
+    ]
+  },
+  {
+    "id": 5,
+    "topic": "1.2.3",
+    "prompt": "Which command displays information about the auto-MDIX setting for a specific interface?",
+    "explanation": "On the switches covered here, use show controllers ethernet-controller with the interface and phy keyword to inspect the setting.",
+    "options": [
+      "show interfaces",
+      "show controllers",
+      "show processes",
+      "show running-config"
+    ],
+    "correct": [
+      1
+    ]
+  },
+  {
+    "id": 6,
+    "topic": "1.2.7",
+    "prompt": "If one end of an Ethernet link is full duplex and the other is half duplex, where would late collisions be observed?",
+    "explanation": "The half-duplex interface uses collision detection. The full-duplex interface may transmit while the other end is transmitting.",
+    "options": [
+      "At both ends",
+      "At the full-duplex end",
+      "Only on serial interfaces",
+      "At the half-duplex end"
+    ],
+    "correct": [
+      3
+    ]
+  },
+  {
+    "id": 7,
+    "topic": "1.1.2",
+    "prompt": "Which command sets the BOOT environment variable on a switch?",
+    "explanation": "The boot system command sets the path the switch uses to locate its IOS image at startup.",
+    "options": [
+      "config-register",
+      "boot system",
+      "boot loader",
+      "confreg"
+    ],
+    "correct": [
+      1
+    ]
+  },
+  {
+    "id": 8,
+    "topic": "1.1.2",
+    "prompt": "What does a switch consult to locate and load the configured IOS image?",
+    "explanation": "The BOOT environment variable points to the IOS image to load.",
+    "options": [
+      "BOOT environment variable",
+      "IOS image file",
+      "POST",
+      "startup-config",
+      "NVRAM"
+    ],
+    "correct": [
+      0
+    ]
+  },
+  {
+    "id": 9,
+    "topic": "1.3.1",
+    "prompt": "Which protocol adds security to remote connections?",
+    "explanation": "SSH encrypts remote administrative sessions.",
+    "options": [
+      "FTP",
+      "HTTP",
+      "NetBEUI",
+      "POP",
+      "SSH"
+    ],
+    "correct": [
+      4
+    ]
+  },
+  {
+    "id": 10,
+    "topic": "1.4.6",
+    "prompt": "What is a characteristic of an IPv4 loopback interface on a Cisco IOS router?",
+    "explanation": "A loopback is a software interface. It normally comes up when created and can operate independently of physical links.",
+    "options": [
+      "It requires no shutdown to become active when created.",
+      "It is a logical interface internal to the router.",
+      "Only one loopback can be configured.",
+      "It is assigned to a physical port."
+    ],
+    "correct": [
+      1
+    ]
+  },
+  {
+    "id": 11,
+    "topic": "1.2.6",
+    "prompt": "What is the minimum Ethernet frame size that is accepted as a valid frame length?",
+    "explanation": "A standard Ethernet frame is at least 64 bytes from the destination MAC address through the frame check sequence. Smaller frames are runts.",
+    "options": [
+      "64 bytes",
+      "512 bytes",
+      "1024 bytes",
+      "1500 bytes"
+    ],
+    "correct": [
+      0
+    ]
+  },
+  {
+    "id": 12,
+    "topic": "1.1.1",
+    "prompt": "After which step of the switch boot sequence is the boot loader executed?",
+    "explanation": "The switch runs POST first. The boot loader then initializes the CPU and flash file system before loading IOS.",
+    "options": [
+      "CPU initialization",
+      "IOS image location",
+      "Flash file system initialization",
+      "POST execution"
+    ],
+    "correct": [
+      3
+    ]
+  },
+  {
+    "id": 13,
+    "topic": "2.2.2",
+    "prompt": "What happens when a Layer 2 switch adds more devices to an existing VLAN?",
+    "explanation": "With all added ports in the same VLAN, more hosts receive its broadcasts. Each switched link remains a separate collision domain.",
+    "options": [
+      "More frames are dropped.",
+      "The broadcast domain grows.",
+      "Network collisions increase.",
+      "Collision domains grow larger."
+    ],
+    "correct": [
+      1
+    ]
+  },
+  {
+    "id": 14,
+    "topic": "2.1.7",
+    "prompt": "Which characteristic describes fast-forward cut-through switching?",
+    "explanation": "The switch starts forwarding after reading the destination MAC address, before the frame check sequence arrives.",
+    "options": [
+      "It checks for error-free fragments before forwarding.",
+      "It forwards frames without checking the frame check sequence.",
+      "It checks errors on outgoing frames only.",
+      "It buffers full frames to support different Ethernet speeds."
+    ],
+    "correct": [
+      1
+    ]
+  },
+  {
+    "id": 15,
+    "topic": "2.2.1",
+    "prompt": "What is the significant difference between a hub and a Layer 2 LAN switch?",
+    "explanation": "A hub repeats bits across a shared segment. A switch forwards frames and separates collision domains by port.",
+    "options": [
+      "A hub extends a collision domain, and a switch divides collision domains.",
+      "A hub divides collision domains, and a switch divides broadcast domains.",
+      "Every hub port is a separate collision domain, and every switch port is a broadcast domain.",
+      "A hub forwards frames, and a switch forwards only packets."
+    ],
+    "correct": [
+      0
+    ]
+  },
+  {
+    "id": 16,
+    "topic": "2.1.2",
+    "prompt": "Which statement is correct about Ethernet switch forwarding decisions?",
+    "explanation": "A switch looks up the destination MAC address in the frame’s VLAN. It floods unknown unicast frames on eligible ports in that VLAN and filters frames whose destination is on the ingress port.",
+    "options": [
+      "The switch uses MAC address and port mappings in its CAM table.",
+      "Cut-through forwarding always drops invalid frames.",
+      "Only broadcasts are flooded.",
+      "The switch always forwards unicast frames regardless of destination."
+    ],
+    "correct": [
+      0
+    ]
+  },
+  {
+    "id": 17,
+    "topic": "2.2.3",
+    "prompt": "How do switch buffers affect network performance?",
+    "explanation": "Buffers absorb short bursts, especially when frames arrive faster than the egress port can send them. Sustained congestion can still fill a buffer.",
+    "options": [
+      "They perform error checking.",
+      "They store frames temporarily while an outgoing port is busy.",
+      "They provide extra memory when duplex negotiation fails.",
+      "They hold data after a collision so it can be resent."
+    ],
+    "correct": [
+      1
+    ]
+  },
+  {
+    "id": 18,
+    "topic": "2.2.3",
+    "prompt": "Which switch characteristic helps keep traffic local by connecting more devices to one switch?",
+    "explanation": "Connecting more hosts to one switch can keep their traffic off inter-switch links.",
+    "options": [
+      "High port density",
+      "Fast port speed",
+      "Large frame buffers",
+      "Fast internal switching"
+    ],
+    "correct": [
+      0
+    ]
+  },
+  {
+    "id": 19,
+    "topic": "2.1.5",
+    "prompt": "Which switch component reduces the amount of time spent handling packets inside the switch?",
+    "explanation": "An application-specific integrated circuit (ASIC) can perform forwarding decisions in hardware at high speed.",
+    "options": [
+      "ASIC",
+      "Dual processors",
+      "Large frame buffer",
+      "Store-and-forward RAM"
+    ],
+    "correct": [
+      0
+    ]
+  },
+  {
+    "id": 20,
+    "topic": "2.1.3",
+    "prompt": "A switch receives a VLAN 1 frame from 000b.a023.c501 destined for 0050.0fae.75aa. Use the exhibit to put its actions in order.",
+    "explanation": "The switch learns the source first. Since the destination lookup misses, it floods the frame within VLAN 1 except on the ingress port.",
+    "rows": [
+      "First action",
+      "Second action"
+    ],
+    "ordered": true,
+    "options": [
+      "Drop the frame.",
+      "Learn the source MAC address on the ingress port.",
+      "Add the destination MAC address to the table.",
+      "Flood the frame through the other forwarding ports in the VLAN because the destination is unknown.",
+      "Flood the frame because the source is unknown."
+    ],
+    "correct": [
+      1,
+      3
+    ],
+    "exhibit": "S1 MAC table. VLAN 1 lists 0050.0fae.7518 on Fa0/24, 000b.beea.c5d4 on Fa0/3, and 00d0.d3b6.c26b on Fa0/4. VLAN 2 lists 0000.0cd1.e501 on Fa0/3.",
+    "image": "/images/recall-lab/modules-1-4/question-20.png",
+    "solution": {
+      "image": "/images/recall-lab/modules-1-4/answer-20.jpg",
+      "alt": "First, learn the source MAC address. Second, flood the frame because the destination is unknown."
+    }
+  },
+  {
+    "id": 21,
+    "topic": "2.1.3",
+    "prompt": "What information does a switch learn from incoming frames?",
+    "explanation": "The switch builds its MAC table from incoming source addresses and makes forwarding decisions using destination addresses.",
+    "options": [
+      "Source MAC address and incoming port",
+      "Destination MAC address and incoming port",
+      "Source IP address and incoming port",
+      "Destination IP address and incoming port"
+    ],
+    "correct": [
+      0
+    ]
+  },
+  {
+    "id": 22,
+    "topic": "2.1.6",
+    "prompt": "Which switching method receives and checks the entire frame before forwarding it?",
+    "explanation": "Store-and-forward receives the entire frame and validates its frame check sequence before forwarding.",
+    "options": [
+      "Cut-through",
+      "FCS",
+      "Fragment-free",
+      "Store-and-forward"
+    ],
+    "correct": [
+      3
+    ]
+  },
+  {
+    "id": 23,
+    "topic": "2.2.2",
+    "prompt": "How many broadcast domains are shown in the exhibit, counting each routed link as a separate segment?",
+    "explanation": "The four LAN segments and four separate router-to-router links make eight domains in this topology.",
+    "options": [
+      "1",
+      "4",
+      "8",
+      "16",
+      "55"
+    ],
+    "correct": [
+      2
+    ],
+    "exhibit": "One central router connects to four routers on separate links. Each outer router connects to one LAN. The LANs have 15, 20, 8, and 12 hosts.",
+    "image": "/images/recall-lab/modules-1-4/question-23.png"
+  },
+  {
+    "id": 24,
+    "topic": "3.5.1",
+    "prompt": "When should an administrator disable DTP? (Choose two.)",
+    "explanation": "Configure links explicitly when trunking is unwanted or when the peer does not support Cisco’s Dynamic Trunking Protocol.",
+    "options": [
+      "When connecting a Cisco switch to a non-Cisco switch",
+      "When the neighbor uses dynamic auto",
+      "When the neighbor uses dynamic desirable",
+      "On links that should never trunk",
+      "On links that should negotiate trunking dynamically"
+    ],
+    "correct": [
+      0,
+      3
+    ]
+  },
+  {
+    "id": 25,
+    "topic": "3.2.5",
+    "prompt": "Which two characteristics describe the native VLAN on a typical 802.1Q trunk? (Choose two.)",
+    "explanation": "The receiving switch assigns untagged trunk traffic to its configured native VLAN. Matching IDs keep that classification consistent.",
+    "options": [
+      "It is the user-data VLAN and always the default VLAN.",
+      "Its frames are sent untagged by default.",
+      "It is required for remote switch management.",
+      "It is reserved for high-priority voice traffic.",
+      "Both ends should agree on its VLAN ID."
+    ],
+    "correct": [
+      1,
+      4
+    ]
+  },
+  {
+    "id": 26,
+    "topic": "3.3.10",
+    "prompt": "Which command deletes only VLAN 100 from a switch?",
+    "explanation": "Use no vlan 100 in global configuration to delete the VLAN. To remove it only from a trunk’s allow list, use switchport trunk allowed vlan remove 100 on the port.",
+    "options": [
+      "Switch# delete flash:vlan.dat",
+      "Switch(config-if)# no switchport access vlan 100",
+      "Switch(config-if)# no switchport trunk allowed vlan 100",
+      "Switch(config)# no vlan 100"
+    ],
+    "correct": [
+      3
+    ]
+  },
+  {
+    "id": 27,
+    "topic": "3.3.8",
+    "prompt": "In the exhibit, why are S2 interfaces Gi0/1 and Gi0/2 missing from show vlan brief?",
+    "explanation": "The ports column lists access VLAN membership. Check trunk ports with show interfaces trunk.",
+    "options": [
+      "The switches have a native VLAN mismatch.",
+      "The ports have no cables connected.",
+      "The ports are administratively shut down.",
+      "The ports are configured as trunks."
+    ],
+    "correct": [
+      3
+    ],
+    "exhibit": "S2 links to S1 on Gi0/1 and S3 on Gi0/2. Its show vlan brief output lists Fa0/1–20 under VLAN 1 and Fa0/21–24 under VLAN 20. Neither gigabit link is listed.",
+    "image": "/images/recall-lab/modules-1-4/question-27.jpg"
+  },
+  {
+    "id": 28,
+    "topic": "3.1.1",
+    "prompt": "A network has several VLANs spanning multiple switches. Who receives an Ethernet broadcast from VLAN 20?",
+    "explanation": "A VLAN is a Layer 2 broadcast domain. The switches forward the broadcast only along paths that carry VLAN 20.",
+    "options": [
+      "Devices in all VLANs",
+      "Devices in VLAN 20 and the management VLAN",
+      "Devices in VLAN 20 only",
+      "Devices on the local switch only"
+    ],
+    "correct": [
+      2
+    ]
+  },
+  {
+    "id": 29,
+    "topic": "3.4.1",
+    "prompt": "VLAN 20 workstations on SW1 cannot reach VLAN 20 workstations on SW2. What changes the behavior shown in the exhibit?",
+    "explanation": "The trunk is already operating, but its allowed ranges omit VLAN 20. Add VLAN 20 to the allowed list on each end that excludes it.",
+    "options": [
+      "Allow VLAN 20 on the trunk link.",
+      "Enable DTP at both ends.",
+      "Move all SW1 workstations to the default VLAN.",
+      "Move all SW2 workstations to the native VLAN."
+    ],
+    "correct": [
+      0
+    ],
+    "exhibit": "SW1 and SW2 connect on Gi0/1. Two VLAN 20 PCs attach to each switch. SW1 shows its Gi0/1 trunk is operating in dot1Q mode and enables VLANs 2–10 and 30–50.",
+    "image": "/images/recall-lab/modules-1-4/question-29.png"
+  },
+  {
+    "id": 30,
+    "topic": "3.3.10",
+    "prompt": "What happens to access ports after their assigned VLAN is deleted?",
+    "explanation": "The access assignment stays in the configuration, but forwarding resumes only when the VLAN is recreated or the ports are assigned to an active VLAN.",
+    "options": [
+      "The ports become administratively shut down.",
+      "The ports change to trunk mode.",
+      "The ports automatically return to VLAN 1.",
+      "The ports stop forwarding for the attached devices."
+    ],
+    "correct": [
+      3
+    ]
+  },
+  {
+    "id": 31,
+    "topic": "3.2.4",
+    "prompt": "Match each IEEE 802.1Q tag field to its purpose. One choice is unused.",
+    "explanation": "The four-byte tag includes the 16-bit TPID, 3-bit priority, 1-bit CFI (now DEI), and 12-bit VLAN ID.",
+    "rows": [
+      "Type",
+      "VLAN ID",
+      "User priority",
+      "Canonical Format Identifier (CFI)"
+    ],
+    "options": [
+      "Carries the frame’s priority.",
+      "Identifies the frame as 802.1Q-tagged.",
+      "Historically indicates the canonical format for bridging to networks such as Token Ring.",
+      "Identifies the higher-layer protocol carried by the frame.",
+      "Carries the VLAN number."
+    ],
+    "correct": [
+      1,
+      4,
+      0,
+      2
+    ],
+    "solution": {
+      "image": "/images/recall-lab/modules-1-4/answer-31.png",
+      "alt": "Type identifies the tag protocol, user priority carries priority, CFI indicates canonical format, and VLAN ID carries the VLAN number."
+    }
+  },
+  {
+    "id": 32,
+    "topic": "3.4.1",
+    "prompt": "Which mode should the switch use on G0/1 in the topology shown?",
+    "explanation": "The link to R1 carries multiple VLANs for router-on-a-stick, so the switch port should be configured as a trunk.",
+    "options": [
+      "Access",
+      "Trunk",
+      "Native",
+      "Auto"
+    ],
+    "correct": [
+      1
+    ],
+    "exhibit": "Switch G0/1 connects to router R1. Two hosts connect to Fa0/1 in VLAN 10 and Fa0/2 in VLAN 20. The switch management VLAN is 17.",
+    "image": "/images/recall-lab/modules-1-4/question-32.png"
+  },
+  {
+    "id": 33,
+    "topic": "3.5.2",
+    "prompt": "Match each trunk configuration to its behavior.",
+    "explanation": "Dynamic auto responds to negotiation and dynamic desirable initiates it. Trunk forces trunk mode. The nonegotiate modifier suppresses DTP.",
+    "rows": [
+      "Nonegotiate",
+      "Dynamic desirable",
+      "Trunk",
+      "Dynamic auto"
+    ],
+    "options": [
+      "Waits for the neighbor to initiate trunking.",
+      "Suppresses DTP and requires explicit port modes.",
+      "Forces the local port into trunk mode.",
+      "Actively tries to negotiate a trunk."
+    ],
+    "correct": [
+      1,
+      3,
+      2,
+      0
+    ],
+    "solution": {
+      "image": "/images/recall-lab/modules-1-4/answer-33.jpg",
+      "alt": "Nonegotiate suppresses DTP, dynamic desirable initiates negotiation, trunk forces trunking, and dynamic auto waits."
+    }
+  },
+  {
+    "id": 34,
+    "topic": "3.3.9",
+    "prompt": "Fa0/11 is assigned to VLAN 30. What happens if no switchport access vlan 30 is entered on the interface?",
+    "explanation": "Removing the access VLAN assignment returns the access port to its default VLAN. VLAN 30 remains in the switch’s VLAN database.",
+    "options": [
+      "Fa0/11 shuts down.",
+      "IOS displays an error.",
+      "Fa0/11 returns to VLAN 1.",
+      "VLAN 30 is deleted."
+    ],
+    "correct": [
+      2
+    ]
+  },
+  {
+    "id": 35,
+    "topic": "3.3.8",
+    "prompt": "Which command displays encapsulation, voice VLAN, and access VLAN for Fa0/1?",
+    "explanation": "The switchport view shows administrative and operational modes, encapsulation, DTP, and the access, native, and voice VLANs.",
+    "options": [
+      "show vlan brief",
+      "show interfaces Fa0/1 switchport",
+      "show mac address-table interface Fa0/1",
+      "show interfaces trunk"
+    ],
+    "correct": [
+      1
+    ]
+  },
+  {
+    "id": 36,
+    "topic": "3.3.6",
+    "prompt": "SW3 should carry voice and data through Fa0/20. What is wrong with the configuration in the exhibit?",
+    "explanation": "Configure switchport voice vlan 150 alongside switchport access vlan 35. A second access VLAN command would replace the data VLAN assignment.",
+    "options": [
+      "The configuration is correct.",
+      "Fa0/20 supports only one VLAN in this setup.",
+      "The mls qos trust cos command should reference VLAN 35.",
+      "The command used to assign the voice VLAN is incorrect."
+    ],
+    "correct": [
+      3
+    ],
+    "exhibit": "SW3 creates VLAN 35 (marketing) and VLAN 150 (voice). Fa0/20 has switchport mode access, switchport access vlan 35, mls qos trust cos, then switchport access vlan 150.",
+    "image": "/images/recall-lab/modules-1-4/question-36.png"
+  },
+  {
+    "id": 37,
+    "topic": "3.3.11",
+    "prompt": "For this Cisco IOS voice VLAN setup, which four steps are part of configuring an IP phone’s switch port? (Choose four.)",
+    "explanation": "Create the VLAN, configure the port as access, and use switchport voice vlan <id> to assign the voice VLAN. Apply the appropriate QoS trust policy for the platform.",
+    "options": [
+      "Configure the port as an 802.1Q trunk.",
+      "Assign the voice VLAN to the port.",
+      "Turn on Spanning Tree PortFast.",
+      "Trust and prioritize the voice traffic using CoS.",
+      "Create the voice VLAN.",
+      "Create subinterfaces on the switch port.",
+      "Assign a separate data VLAN to the port.",
+      "Set the switch port to access mode."
+    ],
+    "correct": [
+      1,
+      3,
+      4,
+      7
+    ]
+  },
+  {
+    "id": 38,
+    "topic": "4.4.4",
+    "prompt": "PC1 cannot reach Server 1. What does the show interfaces trunk output suggest about the links in the exhibit?",
+    "explanation": "Only Gi0/1 appears as trunking. Verify the mode and link status at both ends of the Gi0/2 connection.",
+    "options": [
+      "G0/2 is not operating as a trunk.",
+      "VLAN 20 has not been created.",
+      "G0/1 uses the wrong encapsulation.",
+      "Dynamic auto is incorrectly set on G0/1."
+    ],
+    "correct": [
+      0
+    ],
+    "exhibit": "PC1 in VLAN 10 reaches DLS1 Gi0/1 through ALS1. Server 1 in VLAN 20 reaches DLS1 Gi0/2 through ALS2. The trunk output lists only Gi0/1 in auto mode, trunking with dot1Q and native VLAN 1.",
+    "image": "/images/recall-lab/modules-1-4/question-38.jpg"
+  },
+  {
+    "id": 39,
+    "topic": "4.2.4",
+    "prompt": "What causes the router configuration error in the exhibit?",
+    "explanation": "On Gi0/0.20, configure encapsulation dot1Q 20 before assigning the IPv4 address.",
+    "options": [
+      "Gi0/0 cannot support inter-VLAN routing.",
+      "The no shutdown command is missing.",
+      "The CiscoVille IP address is incorrect.",
+      "The encapsulation dot1Q 20 command is missing."
+    ],
+    "correct": [
+      3
+    ],
+    "exhibit": "CiscoVille configures Gi0/0.10 with encapsulation dot1Q 10 and an IP address. Under Gi0/0.20 the next command assigns an IP address. IOS reports that IP routing requires VLAN encapsulation first.",
+    "image": "/images/recall-lab/modules-1-4/question-39.png"
+  },
+  {
+    "id": 40,
+    "topic": "4.2.2",
+    "prompt": "Which command is needed on the switch port connected to CiscoVille Gi0/0 for the configuration in the exhibit?",
+    "explanation": "The router expects tagged traffic for multiple VLANs on one physical link. Configure the switch port as a static trunk because the router does not negotiate trunking with DTP.",
+    "options": [
+      "switchport mode access",
+      "no switchport",
+      "switchport mode trunk",
+      "switchport mode dynamic desirable"
+    ],
+    "correct": [
+      2
+    ],
+    "exhibit": "CiscoVille Gi0/0 has no IP address and is enabled. Its .10 subinterface uses dot1Q 10 and 192.168.10.254/24. Its .20 subinterface uses dot1Q 20 and 192.168.20.254/24.",
+    "image": "/images/recall-lab/modules-1-4/question-40.png"
+  },
+  {
+    "id": 41,
+    "topic": "4.1.3",
+    "prompt": "A school uses VLAN 15 for the lab and VLAN 30 for faculty. What does a router-on-a-stick setup require?",
+    "explanation": "One router interface carries multiple VLANs using 802.1Q subinterfaces. The switch port facing it must carry those VLANs as a trunk.",
+    "options": [
+      "A multilayer switch to route the VLANs",
+      "Two physical LAN interfaces on the router",
+      "Separate groups of switches dedicated to each VLAN",
+      "A switch trunk port connected to the router"
+    ],
+    "correct": [
+      3
+    ]
+  },
+  {
+    "id": 42,
+    "topic": "4.1.3",
+    "prompt": "Compared with multilayer switch routing, what are two disadvantages of router-on-a-stick for a large number of VLANs? (Choose two.)",
+    "explanation": "All inter-VLAN traffic crosses the physical link to the router. A multilayer switch can route between its SVIs locally.",
+    "options": [
+      "It needs multiple switch virtual interfaces.",
+      "It requires a separate router to perform inter-VLAN routing.",
+      "All subinterfaces must share a subnet.",
+      "It requires several physical router interfaces.",
+      "The subinterfaces share one physical link, which can limit throughput."
+    ],
+    "correct": [
+      1,
+      4
+    ]
+  },
+  {
+    "id": 43,
+    "topic": "4.4.4",
+    "prompt": "With legacy inter-VLAN routing and the output shown, what two settings are incorrect on switch interface Gi1/1? (Choose two.)",
+    "explanation": "Gi1/1 connects to the router’s VLAN 20 interface. Change it to access mode and assign VLAN 20. The other physical link serves VLAN 10.",
+    "options": [
+      "Its configured access VLAN is VLAN 1.",
+      "Its voice VLAN is unassigned.",
+      "It is configured as a trunk.",
+      "DTP negotiation is on.",
+      "The trunk encapsulation is set incorrectly."
+    ],
+    "correct": [
+      0,
+      2
+    ],
+    "exhibit": "Switch Gi1/1 connects to the router’s 172.16.20.254/24 interface for VLAN 20. Gi1/2 serves VLAN 10. Gi1/1 is administratively and operationally trunking with dot1Q and lists access VLAN 1.",
+    "image": "/images/recall-lab/modules-1-4/question-43.png"
+  },
+  {
+    "id": 44,
+    "topic": "4.4.6",
+    "prompt": "PC2 cannot communicate with PC1. Based on the exhibit, what is the likely cause?",
+    "explanation": "PC1 is in VLAN 10, so its router subinterface must use encapsulation dot1Q 10. The .5 suffix can remain because the encapsulation command determines the VLAN.",
+    "options": [
+      "R1 Gi0/0 is not a Layer 2 trunk port.",
+      "The Gi0/0.5 subinterface number is invalid.",
+      "R1 Gi0/0 has no IP address.",
+      "Each subinterface is missing no shutdown.",
+      "The encapsulation dot1Q 5 command uses the wrong VLAN ID."
+    ],
+    "correct": [
+      4
+    ],
+    "exhibit": "PC1 uses VLAN 10 and PC2 uses VLAN 20. R1 Gi0/0.5 has dot1Q 5 and 172.16.10.254/24. Gi0/0.20 has dot1Q 20 and 172.16.20.254/24. Gi0/0 has no IP address.",
+    "image": "/images/recall-lab/modules-1-4/question-44.png"
+  },
+  {
+    "id": 45,
+    "topic": "4.2.2",
+    "prompt": "What type of switch port should connect to CiscoVille Gi0/0 for the configuration shown?",
+    "explanation": "The router’s two subinterfaces use different VLAN tags on the same physical link, so the switch port must be a trunk.",
+    "options": [
+      "Routed port",
+      "Access port",
+      "Trunk port",
+      "SVI"
+    ],
+    "correct": [
+      2
+    ],
+    "exhibit": "CiscoVille Gi0/0 has no IP address and is enabled. Its .10 subinterface uses dot1Q 10 and 192.168.10.254/24. Its .20 subinterface uses dot1Q 20 and 192.168.20.254/24.",
+    "image": "/images/recall-lab/modules-1-4/question-45.jpg"
+  },
+  {
+    "id": 46,
+    "topic": "4.4.6",
+    "prompt": "The switch works correctly, but the three hosts in the exhibit cannot all communicate. What is wrong with RT1’s router-on-a-stick configuration?",
+    "explanation": "The pictured hosts require gateway addresses in 172.18.1.0/27 for VLAN 20, 172.18.1.64/27 for VLAN 30, and 172.18.1.96/27 for VLAN 40. Only the first gateway address shown matches its subnet.",
+    "options": [
+      "The physical Fa0/0 interface lacks an IP address.",
+      "The subinterface IP addresses do not match their VLAN subnets.",
+      "Each subinterface needs its own no shutdown command.",
+      "Routers do not support dot1Q on subinterfaces."
+    ],
+    "correct": [
+      1
+    ],
+    "exhibit": "VLANs 20, 30, and 40 contain hosts 172.18.1.10/27, .74/27, and .106/27 respectively. RT1 tags its Fa0/0 subinterfaces for those VLANs but assigns 172.18.1.20/27, .30/27, and .40/27 respectively.",
+    "image": "/images/recall-lab/modules-1-4/question-46.png"
+  },
+  {
+    "id": 47,
+    "topic": "4.4.6",
+    "prompt": "PCs on 172.16.45.0/24 cannot reach PCs on 172.16.30.0/24. Which error in the exhibit is most likely responsible?",
+    "explanation": "Gi0/0.30 is configured with 172.16.3.254. Its address should be in the VLAN 30 subnet, such as 172.16.30.254/24.",
+    "options": [
+      "Gi0/0.45 uses the wrong VLAN tag.",
+      "Gi0/0.30 lacks no shutdown.",
+      "The physical Gi0/0 interface has no IP address.",
+      "Gi0/0.30 has the wrong IP address."
+    ],
+    "correct": [
+      3
+    ],
+    "exhibit": "Router subinterfaces Gi0/0.15, .30, and .45 use dot1Q tags 15, 30, and 45 respectively. Their IP addresses are 172.16.15.254/24, 172.16.3.254/24, and 172.16.45.254/24.",
+    "image": "/images/recall-lab/modules-1-4/question-47.png"
+  },
+  {
+    "id": 48,
+    "topic": "4.3.1",
+    "prompt": "What is a characteristic of a routed port on a Layer 3 switch?",
+    "explanation": "A routed port is a physical Layer 3 interface. It can have an IP address and commonly connects Layer 3 devices.",
+    "options": [
+      "It supports Layer 2 trunking.",
+      "It is not assigned to a VLAN.",
+      "It is primarily used as a WAN port.",
+      "It cannot be assigned an IP address."
+    ],
+    "correct": [
+      1
+    ]
+  },
+  {
+    "id": 49,
+    "topic": "4.2.4",
+    "prompt": "How many router subinterfaces are needed to route all networks in the exhibit if each VLAN has its own subinterface?",
+    "explanation": "The PC, printer, phone, and switch management network represent four VLANs.",
+    "options": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5"
+    ],
+    "correct": [
+      3
+    ],
+    "exhibit": "Router R1 connects to a switch with management VLAN 7 on 172.16.7.2/28. The switch connects to a printer at 10.1.4.3/29, a PC at 10.1.5.76/24, and a phone at 10.1.4.18/28.",
+    "image": "/images/recall-lab/modules-1-4/question-49.png"
+  },
+  {
+    "id": 50,
+    "topic": "1.2.3",
+    "prompt": "What does mdix auto do on a Catalyst 2960 switch interface?",
+    "explanation": "Auto-MDIX detects the required pin pairing for the copper Ethernet connection. On the 2960 setup covered here, use automatic speed and duplex.",
+    "options": [
+      "It automatically adapts to either a straight-through or crossover cable.",
+      "It configures an IPv4 address on an SVI.",
+      "It configures an IPv6 address on an SVI.",
+      "It allows assigning IPv6 to a physical switch port.",
+      "It updates the MAC address table."
+    ],
+    "correct": [
+      0
+    ]
+  },
+  {
+    "id": 51,
+    "topic": "1.1.6",
+    "prompt": "What does ip address 172.18.33.88 255.255.255.0 do in the relevant interface configuration mode on a Catalyst 2960?",
+    "explanation": "On a Layer 2 switch in this setup, assign an IPv4 address to an SVI for management.",
+    "options": [
+      "It assigns an IPv4 address to a virtual interface.",
+      "It assigns an IPv6 address to a virtual interface.",
+      "It activates the interface.",
+      "It allows IPv6 on a physical switch port.",
+      "It updates the MAC table."
+    ],
+    "correct": [
+      0
+    ]
+  },
+  {
+    "id": 52,
+    "topic": "1.1.6",
+    "prompt": "What is the effect of BranchSw# configure terminal?",
+    "explanation": "From privileged EXEC, configure terminal moves to global configuration and changes the prompt to BranchSw(config)#.",
+    "options": [
+      "It enters global configuration mode.",
+      "It enters switch virtual interface configuration mode.",
+      "It assigns an IPv4 address to an SVI.",
+      "It updates MAC address entries for a port.",
+      "It allows an IPv6 address on a physical switch port."
+    ],
+    "correct": [
+      0
+    ]
+  },
+  {
+    "id": 53,
+    "topic": "1.1.6",
+    "prompt": "What is the effect of BranchSw# configure terminal?",
+    "explanation": "Use configure terminal to start editing the running configuration from global configuration mode.",
+    "options": [
+      "It enters global configuration mode.",
+      "It saves the running configuration to NVRAM.",
+      "It disables an interface.",
+      "It updates MAC address entries for a port.",
+      "It copies the startup configuration to the running configuration."
+    ],
+    "correct": [
+      0
+    ]
+  },
+  {
+    "id": 54,
+    "topic": "1.2.6",
+    "prompt": "What is the effect of BranchSw(config-if)# shutdown?",
+    "explanation": "In interface configuration mode, shutdown takes the selected physical or logical interface administratively down. Use no shutdown to re-enable it.",
+    "options": [
+      "It administratively disables the current interface.",
+      "It saves the running configuration to NVRAM.",
+      "It activates the current interface.",
+      "It updates the MAC table for the port.",
+      "It copies the startup configuration to the running configuration."
+    ],
+    "correct": [
+      0
+    ]
+  },
+  {
+    "id": 55,
+    "topic": "1.2.6",
+    "prompt": "What is the effect of BranchSw(config-if)# shutdown?",
+    "explanation": "The running configuration marks the selected interface as administratively disabled until no shutdown is applied.",
+    "options": [
+      "It administratively disables the current interface.",
+      "It assigns an IPv6 address to the interface.",
+      "It assigns an IPv4 address to the interface.",
+      "It allows configuring IPv6 on a physical switch port.",
+      "It updates the MAC table for the port."
+    ],
+    "correct": [
+      0
+    ]
+  },
+  {
+    "id": 56,
+    "topic": "1.1.6",
+    "prompt": "What does ipv6 address 2001:db8:a2b4:88::1/64 do in the relevant interface configuration mode on a Catalyst 2960?",
+    "explanation": "The command assigns the IPv6 address and prefix length to an SVI in this Layer 2 switch setup.",
+    "options": [
+      "It assigns an IPv6 address to a virtual interface.",
+      "It activates a switch interface.",
+      "It assigns an IPv4 address to a virtual interface.",
+      "It allows IPv6 addressing on a physical Layer 2 switch port.",
+      "It updates MAC address entries."
+    ],
+    "correct": [
+      0
+    ]
+  },
+  {
+    "id": 57,
+    "topic": "1.4.1",
+    "prompt": "What is the effect of BranchSw(config-if)# exit?",
+    "explanation": "In an IOS configuration submode, exit moves up one level. Here it returns from interface to global configuration.",
+    "options": [
+      "It returns to global configuration mode.",
+      "It returns to privileged EXEC mode.",
+      "It configures the switch’s default gateway.",
+      "It enters user EXEC mode.",
+      "It copies the startup configuration to the running configuration."
+    ],
+    "correct": [
+      0
+    ]
+  },
+  {
+    "id": 58,
+    "topic": "1.1.6",
+    "prompt": "What is the effect of BranchSw> enable?",
+    "explanation": "The enable command changes the user EXEC prompt from > to the privileged EXEC prompt # after any required authentication.",
+    "options": [
+      "It enters privileged EXEC mode.",
+      "It enters global configuration mode.",
+      "It enters switch virtual interface configuration mode.",
+      "It updates the MAC table.",
+      "It enables IPv6 addressing on a physical switch port."
+    ],
+    "correct": [
+      0
+    ]
+  },
+  {
+    "id": 59,
+    "topic": "1.2.1",
+    "prompt": "What is the effect of BranchSw(config-if)# duplex full?",
+    "explanation": "A full-duplex Ethernet link supports simultaneous transmission and reception. Both ends should use compatible duplex settings.",
+    "options": [
+      "The interface can send and receive at the same time.",
+      "The interface can send in only one direction at a time.",
+      "The interface detects straight-through or crossover cabling.",
+      "The switch becomes the default gateway.",
+      "Remote passwords are encrypted."
+    ],
+    "correct": [
+      0
+    ]
+  },
+  {
+    "id": 60,
+    "topic": "3.1.3",
+    "prompt": "Which VLAN is intended for regular user traffic, with voice and management on their own VLANs?",
+    "explanation": "The data VLAN carries regular user traffic such as file transfers and browsing.",
+    "options": [
+      "Data VLAN",
+      "Voice VLAN",
+      "Management VLAN",
+      "Security VLAN"
+    ],
+    "correct": [
+      0
+    ]
+  },
+  {
+    "id": 62,
+    "topic": "3.2.6",
+    "prompt": "Which VLAN is designed to carry IP phone traffic so it can receive appropriate bandwidth and priority?",
+    "explanation": "The voice VLAN identifies VoIP traffic for policies such as QoS prioritization. The VLAN itself does not reserve bandwidth.",
+    "options": [
+      "Voice VLAN",
+      "Trunk VLAN",
+      "Security VLAN",
+      "Management VLAN"
+    ],
+    "correct": [
+      0
+    ]
+  },
+  {
+    "id": 63,
+    "topic": "3.1.3",
+    "prompt": "Which VLAN initially serves as the management VLAN on a Cisco switch in its default configuration?",
+    "explanation": "VLAN 1 is the default VLAN and initially serves as the management VLAN. Administrators can configure a dedicated management VLAN.",
+    "options": [
+      "Default VLAN",
+      "Native VLAN",
+      "Data VLAN",
+      "Management VLAN"
+    ],
+    "correct": [
+      0
+    ]
+  },
+  {
+    "id": 64,
+    "topic": "3.1.3",
+    "prompt": "Which VLAN carries traffic commonly designed around a one-way delay target of 150 ms or less?",
+    "explanation": "VoIP is sensitive to latency and jitter. A dedicated voice VLAN makes it easier to apply QoS policies to that traffic.",
+    "options": [
+      "Voice VLAN",
+      "Desirable VLAN",
+      "Trunk VLAN",
+      "Security VLAN"
+    ],
+    "correct": [
+      0
+    ]
+  },
+  {
+    "id": 65,
+    "topic": "3.1.3",
+    "prompt": "Which VLAN is used to group users or devices carrying regular application traffic?",
+    "explanation": "A data VLAN groups devices by role or function and carries their ordinary application traffic.",
+    "options": [
+      "Data VLAN",
+      "Management VLAN",
+      "Voice VLAN",
+      "Native VLAN"
+    ],
+    "correct": [
+      0
+    ]
+  },
+  {
+    "id": 66,
+    "topic": "3.1.3",
+    "prompt": "Which VLAN is configured for services used to administer and monitor network devices, such as SSH, HTTPS, and SNMP?",
+    "explanation": "A management VLAN carries administrative and monitoring traffic to network devices.",
+    "options": [
+      "Management VLAN",
+      "Security VLAN",
+      "Trunk VLAN",
+      "Voice VLAN"
+    ],
+    "correct": [
+      0
+    ]
+  },
+  {
+    "id": 68,
+    "topic": "3.2.5",
+    "prompt": "Which VLAN is associated with untagged traffic on a standard 802.1Q trunk?",
+    "explanation": "By default, the trunk sends native VLAN frames untagged and associates received untagged frames with its local native VLAN.",
+    "options": [
+      "Native VLAN",
+      "Voice VLAN",
+      "Security VLAN",
+      "Management VLAN"
+    ],
+    "correct": [
+      0
+    ]
+  },
+  {
+    "id": 69,
+    "topic": "3.2.5",
+    "prompt": "Which VLAN is associated with untagged traffic on a standard 802.1Q trunk?",
+    "explanation": "Unless native VLAN tagging is configured, an 802.1Q trunk sends native VLAN traffic untagged.",
+    "options": [
+      "Native VLAN",
+      "Desirable VLAN",
+      "Trunk VLAN",
+      "Security VLAN"
+    ],
+    "correct": [
+      0
+    ]
+  },
+  {
+    "id": 70,
+    "topic": "1.4.4",
+    "prompt": "R1’s serial interface is administratively down after the configuration shown. Which interface command enables it?",
+    "explanation": "The status administratively down indicates the interface has been disabled in configuration. Use no shutdown under the serial interface.",
+    "options": [
+      "ipv6 enable",
+      "clockrate 128000",
+      "end",
+      "no shutdown"
+    ],
+    "correct": [
+      3
+    ],
+    "exhibit": "R1 links to R2 over serial 0/0/0. The shown R1 configuration adds description Link to R2 and IP address 209.165.200.225/30, then exits interface mode.",
+    "image": "/images/recall-lab/modules-1-4/question-70.jpg"
+  },
+  {
+    "id": 71,
+    "topic": "1.3.4",
+    "prompt": "Which change to the Switch1 configuration shown allows SSH and blocks Telnet?",
+    "explanation": "Use transport input ssh on the VTY lines to permit SSH connections only.",
+    "options": [
+      "Use SSH version 1.",
+      "Regenerate the RSA key.",
+      "Configure SSH on another line.",
+      "Modify transport input."
+    ],
+    "correct": [
+      3
+    ],
+    "exhibit": "Switch1 configures SSH version 2, domain cisco.com, and RSA keys. Under line vty 0–15, it uses transport input all.",
+    "image": "/images/recall-lab/modules-1-4/question-71.jpg"
+  },
+  {
+    "id": 72,
+    "topic": "2.2.3",
+    "prompt": "Which device would help a college reduce Ethernet congestion caused by collisions on shared segments?",
+    "explanation": "A switch separates attached devices into individual links. Full-duplex switched links avoid collisions.",
+    "options": [
+      "A firewall connected to two ISPs",
+      "A high-port-density switch",
+      "A router with two Ethernet ports",
+      "A router with three Ethernet ports"
+    ],
+    "correct": [
+      1
+    ]
+  },
+  {
+    "id": 73,
+    "topic": "4.1.4",
+    "prompt": "Which statements describe SVI-based inter-VLAN routing on a multilayer switch? (Choose two.)",
+    "explanation": "A multilayer switch routes between local SVIs. Each host still uses the appropriate SVI IP address as its default gateway.",
+    "options": [
+      "Routing can use the switch’s hardware forwarding.",
+      "A separate router is unnecessary for routing between local VLANs.",
+      "Each SVI supports subinterfaces.",
+      "SVIs can be bundled into EtherChannels.",
+      "Hosts can reach other VLANs without default gateways."
+    ],
+    "correct": [
+      0,
+      1
+    ]
+  },
+  {
+    "id": 74,
+    "topic": "4.2.4",
+    "prompt": "What does the question mark in the router configuration shown stand for?",
+    "explanation": "Use encapsulation dot1q 7 to associate the subinterface with VLAN 7.",
+    "options": [
+      "The subinterface number",
+      "The VLAN ID",
+      "A value that makes the VLAN native",
+      "The encapsulation type",
+      "The number of allowed hosts"
+    ],
+    "correct": [
+      1
+    ],
+    "exhibit": "R1 Gi0/0.7 has encapsulation dot1q followed by a question mark and address 10.105.7.1/24. The PC at 10.105.7.76/24 connects to switch port Fa0/3 in VLAN 7.",
+    "image": "/images/recall-lab/modules-1-4/question-74.png"
+  },
+  {
+    "id": 75,
+    "topic": "3.2.5",
+    "prompt": "Which VLAN type determines which traffic crosses a normal 802.1Q trunk untagged?",
+    "explanation": "The native VLAN is the default classification for received untagged frames on a trunk.",
+    "options": [
+      "Data",
+      "Default",
+      "Native",
+      "Management"
+    ],
+    "correct": [
+      2
+    ]
+  },
+  {
+    "id": 76,
+    "topic": "3.3.8",
+    "prompt": "What information does show vlan brief display when troubleshooting VLAN membership on a switch?",
+    "explanation": "The output summarizes VLAN IDs, names, status, and associated access ports. Use show interfaces trunk to inspect operational trunks.",
+    "options": [
+      "VLAN membership by device MAC address",
+      "VLAN status and access port membership",
+      "VLAN membership and trunk encapsulation",
+      "VLAN membership and the native VLAN of each trunk"
+    ],
+    "correct": [
+      1
+    ]
+  },
+  {
+    "id": 77,
+    "topic": "4.2.2",
+    "prompt": "In the Packet Tracer activity, restore the link between VLAN 5 and VLAN 10. Which message does PC1’s browser display when it opens 10.10.10.1?",
+    "explanation": "Configure switchport mode trunk on SW1 Gi0/1 so R1 can route between VLANs 5 and 10. Both VLANs must be forwarding on the trunk. Once connectivity is restored, Server1 displays File Server.",
+    "options": [
+      "Local Server",
+      "Test Server",
+      "File Server",
+      "Cisco Server"
+    ],
+    "correct": [
+      2
+    ],
+    "exhibit": "PC1 connects to SW1 Fa0/5 in VLAN 5. Server1 connects to SW1 Fa0/10 in VLAN 10. R1 Gi0/0/0 connects to SW1 Gi0/1. The activity asks you to restore connectivity and open 10.10.10.1 from PC1.",
+    "image": "/images/recall-lab/modules-1-4/question-77.jpg",
+    "activity": {
+      "output": "SW1# show running-config\ninterface FastEthernet0/5\n switchport access vlan 5\ninterface FastEthernet0/10\n switchport access vlan 10\ninterface GigabitEthernet0/1\n!\n\nSW1# show interfaces trunk\nSW1#"
+    }
+  },
+  {
+    "id": 78,
+    "topic": "7.1.2",
+    "prompt": "Match each DHCPv4 exchange step to its message type. One choice is unused.",
+    "explanation": "Remember DORA. The client discovers servers, a server offers an address, the client requests the offered lease, and the server acknowledges it.",
+    "rows": [
+      "The client searches for DHCP servers.",
+      "A server offers an address.",
+      "The client requests the offered lease.",
+      "The server confirms the lease."
+    ],
+    "options": [
+      "DHCPACK",
+      "DHCPREQUEST",
+      "DHCPNAK",
+      "DHCPDISCOVER",
+      "DHCPOFFER"
+    ],
+    "correct": [
+      3,
+      4,
+      1,
+      0
+    ],
+    "solution": {
+      "image": "/images/recall-lab/modules-1-4/answer-78.jpg",
+      "alt": "DHCPDISCOVER finds servers, DHCPOFFER offers an address, DHCPREQUEST requests the lease, and DHCPACK confirms it."
+    }
+  },
+  {
+    "id": 79,
+    "topic": "3.1.3",
+    "prompt": "Which VLAN is designated for switch administration services such as SSH, Telnet, HTTPS, HTTP, and SNMP?",
+    "explanation": "The management VLAN provides a dedicated path to administer and monitor network devices. Use secure management protocols where available.",
+    "options": [
+      "Voice VLAN",
+      "Management VLAN",
+      "Native VLAN",
+      "Security VLAN"
+    ],
+    "correct": [
+      1
+    ]
+  }
+]

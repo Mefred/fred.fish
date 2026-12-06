@@ -1,8 +1,9 @@
 ---
 import SiteLayout from "../../../layouts/SiteLayout.astro";
+import { defaultQuiz, quizzes } from "../../../lib/recall-lab/quizzes.js";
 import "../../../styles/recall-lab.css";
 ---
-<SiteLayout title="Study · CCNA Recall Lab v2 — fred.fish" description="Practice Spanning Tree and EtherChannel in the CCNA Recall Lab." active="projects" favicon="/images/recall-lab.svg">
+<SiteLayout title="Study · CCNA Recall Lab v2 — fred.fish" description="Practice CCNA 2 switching, VLANs, inter-VLAN routing, Spanning Tree, and EtherChannel." active="projects" favicon="/images/recall-lab.svg">
 <div class="recall-lab" id="recall-lab">
 <div class="shell">
   <header class="masthead">
@@ -14,8 +15,15 @@ import "../../../styles/recall-lab.css";
     </div>
   </header>
   <div class="hero">
-    <h1>Redundant Networks</h1>
-    <p class="muted">CCNA 2 · Modules 5–6 · 55 questions</p>
+    <h1 id="quiz-title">{defaultQuiz.title}</h1>
+    <p class="muted" id="quiz-description">CCNA 2 · {defaultQuiz.range} · {defaultQuiz.bank.length} questions</p>
+    <form class="quiz-picker" action="/cisco/study/" method="get">
+      <label for="quiz-select">Quiz</label>
+      <select id="quiz-select" name="quiz">
+        {quizzes.map(quiz => <option value={quiz.id} selected={quiz === defaultQuiz}>{quiz.range} · {quiz.title}</option>)}
+      </select>
+      <button type="submit">Switch quiz</button>
+    </form>
   </div>
   <div class="workspace">
     <aside class="panel side" aria-label="Round settings and progress">
@@ -34,9 +42,8 @@ import "../../../styles/recall-lab.css";
             </label>
             <label>Topic
               <select id="topic">
-                <option value="all">Both modules</option>
-                <option value="5">5 · Spanning Tree</option>
-                <option value="6">6 · EtherChannel</option>
+                <option value="all">All topics</option>
+                {defaultQuiz.topics.map(([value, name]) => <option value={value}>{value} · {name}</option>)}
               </select>
             </label>
             <label>Study mode
@@ -96,20 +103,11 @@ import "../../../styles/recall-lab.css";
           <button id="zoom" type="button" aria-label="Enlarge exhibit"><img id="exhibit-img" alt=""></button>
           <figcaption>Source exhibit · click to enlarge</figcaption>
         </figure>
-        <p class="hint" id="exhibit-pending" hidden>Original exhibit pending. See the source page for the image.</p>
-        <p class="hint" id="packet-tracer" hidden><a href="https://itexamanswers.net/download/modules-5-6-redundant-networks" target="_blank" rel="noopener noreferrer">Source Packet Tracer activity</a></p>
+        <p class="hint" id="exhibit-pending" hidden>Original exhibit pending. See the <a id="exhibit-source" href={defaultQuiz.source}>source page</a> for the image.</p>
+        <p class="hint" id="packet-tracer" hidden><a target="_blank" rel="noopener noreferrer">Source Packet Tracer activity</a></p>
         <details class="hint" id="lab-context" hidden>
           <summary>Read the SW1 output offline</summary>
-          <pre class="lab-output" tabindex="0">SW1# show running-config
-interface GigabitEthernet0/1
- switchport mode trunk
-interface GigabitEthernet0/2
- switchport mode trunk
- channel-group 1 mode desirable
-
-SW1# show etherchannel summary
-Group  Port-channel  Protocol  Ports
-1      Po1(SU)       PAgP      Gig0/2(P)</pre>
+          <pre class="lab-output" tabindex="0"></pre>
         </details>
         </div>
         <div class="question-response">

@@ -38,7 +38,7 @@ Useful commands:
 - `src/lib/recall-lab/` contains the study engine and question bank.
 - `public/` contains static assets and the redirect from the original lab URL.
 
-The CCNA Recall Lab v2 project page is at `/cisco/`. The integrated lab at `/cisco/study/` covers Spanning Tree and EtherChannel across 55 questions and stores study progress in the browser. The IOS XE command reference remains at `/cisco/reference/` with search and copy controls.
+The CCNA Recall Lab v2 project page is at `/cisco/`. The lab at `/cisco/study/` has two quizzes for CCNA 2 Modules 1–4 and 5–6, with 132 questions total and browser-saved progress for each quiz. The IOS XE command reference is at `/cisco/reference/` with search and copy controls.
 
 ## Validation and deployment
 

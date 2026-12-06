@@ -1,6 +1,7 @@
 ---
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import WorkGraphic from "../../components/WorkGraphic.astro";
+import { defaultQuiz, quizzes } from "../../lib/recall-lab/quizzes.js";
 
 const modes = [
   ["Adaptive study", "Starts with due or unseen questions and moves from choices to recall. Missed questions return after two to four other questions, or immediately if nothing else is available."],
@@ -11,19 +12,19 @@ const modes = [
 ];
 
 const settings = [
-  ["Round settings", "Choose all, due, missed, or bookmarked questions and filter by module. Use the entire pool or choose 10, 20, or 33 questions. Shuffle questions and answers independently or display answers in two columns."],
+  ["Round settings", "Choose all, due, missed, or bookmarked questions and filter by topic. Use the entire pool or choose 10, 20, or 33 questions. Shuffle questions and answers independently or display answers in two columns."],
   ["Quiz display", "Show explanations always, only after a wrong answer, or never. Maximize the quiz automatically or fit the prompt, exhibit, and answers on screen. Exhibits can still open at a larger size."],
   ["Appearance", "Use your system theme, light mode, or dark mode. Set accent, page, and panel colors, restore theme colors, or upload a background image and adjust its dimming."],
   ["Keyboard shortcuts", "Open Keyboard help to see the current keys for navigation, answers, matching, zoom, and other controls. In Settings, rebind or clear individual shortcuts or restore all defaults."],
   ["Reset", "Review and confirm a reset of settings only, study data only, or both."],
 ];
 ---
-<SiteLayout title="CCNA Recall Lab v2 — fred.fish" description="Learn how to use CCNA Recall Lab v2 for Spanning Tree and EtherChannel practice." active="projects" favicon="/images/recall-lab.svg">
+<SiteLayout title="CCNA Recall Lab v2 — fred.fish" description="Study CCNA 2 switching, VLANs, inter-VLAN routing, Spanning Tree, and EtherChannel with interactive quizzes." active="projects" favicon="/images/recall-lab.svg">
   <header class="page-intro split-intro container">
     <div>
       <p class="eyebrow">Current version · v2</p>
       <h1>CCNA Recall Lab</h1>
-      <p class="hero-lede">Study Spanning Tree and EtherChannel with 55 questions from CCNA 2 Modules 5–6. Practice with adaptive review, check what you can recall, or sit a timed exam.</p>
+      <p class="hero-lede">Practice CCNA 2 Modules 1–6 with {quizzes.reduce((total, quiz) => total + quiz.bank.length, 0)} questions. Use adaptive review, test your recall, or take a timed practice exam.</p>
       <div class="hero-actions">
         <a class="button button-primary" href="/cisco/study/">Launch study lab</a>
       </div>
@@ -31,11 +32,30 @@ const settings = [
     <WorkGraphic kind="network" />
   </header>
 
+  <section class="subpage-section container guide" aria-labelledby="quizzes-heading">
+    <h2 id="quizzes-heading" class="subpage-heading">Quizzes</h2>
+    <dl class="guide-list">
+      {quizzes.map(quiz => (
+        <div>
+          <dt><a class="text-link" href={quiz.href}>{quiz.range}</a><br />{quiz.bank.length} questions</dt>
+          <dd>
+            <strong>{quiz.title}</strong>
+            <p>{quiz === defaultQuiz
+              ? "Spanning Tree, loop prevention, and EtherChannel configuration and troubleshooting."
+              : "Basic device configuration, Ethernet switching, VLANs and trunks, and inter-VLAN routing. Includes a bonus DHCPv4 question."}</p>
+            <a class="text-link" href={quiz.source}>ITExamAnswers source for {quiz.range}</a>
+          </dd>
+        </div>
+      ))}
+    </dl>
+    <p>The lab preserves source numbering. Modules 1–4 skip questions 61 and 67, and Modules 5–6 skip question 41.</p>
+  </section>
+
   <section class="subpage-section container guide" aria-labelledby="start-heading">
     <h2 id="start-heading" class="subpage-heading">How to use the lab</h2>
     <ol>
-      <li><strong>Set up a round.</strong> Open Round settings, choose a pool, module, mode, and round size, then select Start new round. The lab opens with an adaptive round ready to use.</li>
-      <li><strong>Work through the questions.</strong> Choose one or more answers, match choices to prompts, or recall an answer before revealing it. Enlarge diagrams when a question includes an exhibit. The EtherChannel activity also includes switch output you can read in the lab.</li>
+      <li><strong>Choose a quiz and set up a round.</strong> Use the Quiz picker and select Switch quiz. Open Round settings to choose a pool, topic, mode, and size. Each quiz opens with an adaptive round or resumes your saved round.</li>
+      <li><strong>Work through the questions.</strong> Choose one or more answers, match choices to prompts, or recall an answer before revealing it. You can enlarge exhibits and read switch output for the Packet Tracer questions.</li>
       <li><strong>Review and retry.</strong> Use Question list to jump to a question, bookmark items to revisit, and review your results after a round. Use the missed, due, or bookmarked pool to focus your next session.</li>
     </ol>
   </section>
@@ -50,7 +70,7 @@ const settings = [
   <section class="subpage-section container guide" aria-labelledby="progress-heading">
     <h2 id="progress-heading" class="subpage-heading">Progress and backups</h2>
     <p>Use Progress to see questions seen, mastered, or due by concept, and filter attempt history by question. Mastery takes at least two correct recalls when the question is due, including one after a gap of at least seven days. A miss resets mastery for that question. Cram and exam rounds award no mastery credit.</p>
-    <p>Your round, history, bookmarks, and preferences are saved in this browser. Export a JSON backup from Progress to move to another device or keep a copy. Import a backup, review it, then confirm to replace saved progress.</p>
+    <p>Each quiz saves its own round, history, bookmarks, and round settings in this browser. Both quizzes share display preferences and shortcuts. Export a JSON backup from Progress for each quiz you want to back up. Open the matching quiz to import a backup.</p>
   </section>
 
   <section class="subpage-section container guide" aria-labelledby="settings-heading">
@@ -58,7 +78,6 @@ const settings = [
     <dl class="guide-list">
       {settings.map(([name, detail]) => <div><dt>{name}</dt><dd>{detail}</dd></div>)}
     </dl>
-    <p>Question numbers follow the <a class="text-link" href="https://itexamanswers.net/ccna-2-v7-modules-5-6-redundant-networks-exam-answers.html">ITExamAnswers source</a>, which skips question 41.</p>
     <a class="button button-primary" href="/cisco/study/">Launch study lab</a>
   </section>
 </SiteLayout>

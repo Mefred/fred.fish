@@ -102,6 +102,10 @@
       2
     ],
     "note": "The matching pairs were cross-checked against a text reference. The additional distractor was reconstructed for practice.",
+    "noteSource": {
+      "label": "Matching reference",
+      "href": "https://www.answrit.net/questions/stp-protocol-with-the-correct-description-not-all-options-are-used/"
+    },
     "exhibit": "Spanning-tree protocols and their descriptions"
   },
   {
@@ -161,6 +165,10 @@
       4
     ],
     "note": "The source HTML table pairs several descriptions incorrectly. This item uses Cisco’s protocol definitions.",
+    "noteSource": {
+      "label": "Cisco spanning-tree configuration guide",
+      "href": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst2960/software/release/15-2_3_e/consolidated_guide/b_1523e_2960p_2960c_cg/b_1522e_2960_2960c_2960s_2960sf_2960p_cg_chapter_010000.html"
+    },
     "exhibit": "Spanning-tree features and protocol types"
   },
   {
@@ -590,6 +598,10 @@
     "topic": "6.2.2",
     "prompt": "Open the PT Activity. Perform the tasks in the activity instructions and then answer the question.\nWhich set of configuration commands issued on SW1 will successfully complete the EtherChannel link between SW1 and SW2?",
     "explanation": "Gi0/2 is already in Po1. Add Gi0/1 to the same group with the compatible PAgP mode. Afterward, show etherchannel summary should mark both members P.",
+    "activity": {
+      "href": "https://itexamanswers.net/download/modules-5-6-redundant-networks",
+      "output": "SW1# show running-config\ninterface GigabitEthernet0/1\n switchport mode trunk\ninterface GigabitEthernet0/2\n switchport mode trunk\n channel-group 1 mode desirable\n\nSW1# show etherchannel summary\nGroup  Port-channel  Protocol  Ports\n1      Po1(SU)       PAgP      Gig0/2(P)"
+    },
     "options": [
       "interface GigabitEthernet0/2,channel-group 2 mode desirable",
       "interface GigabitEthernet0/1,channel-group 1 mode desirable",

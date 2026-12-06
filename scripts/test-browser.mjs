@@ -11,6 +11,7 @@ const corePages = [
   "/",
   "/cisco/",
   "/cisco/study/",
+  "/cisco/study/?quiz=modules-1-4",
   "/cisco/reference/",
 ];
 const collectHtml = (directory) => readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -138,6 +139,60 @@ try {
     assert.equal(await page.locator("#prompt").innerText(), firstPrompt, "a queued retry should appear immediately when there are no other questions");
     assert.match(await page.locator("#source-topic").innerText(), /Retry/);
 
+    const redundancyProgress = await page.locator("#seen").innerText();
+    await page.getByLabel("Quiz", { exact: true }).selectOption("modules-1-4");
+    await page.getByRole("button", { name: "Switch quiz" }).click();
+    await page.waitForURL("**/cisco/study/?quiz=modules-1-4");
+    await page.getByRole("heading", { name: "Switching Concepts, VLANs, and Inter-VLAN Routing" }).waitFor();
+    assert.equal(await page.locator("#seen").innerText(), "0 / 77", "the new quiz should start with its own progress");
+    assert.equal(await page.locator("#recall-lab").getAttribute("data-theme"), alternateTheme, "the quizzes should share display preferences");
+
+    if (await roundSettings.getAttribute("open") === null) await roundSettings.locator("summary").click();
+    assert.equal(await page.locator('#topic option[value="7"]').innerText(), "7 · DHCPv4 (bonus)");
+    await page.locator("#mode").selectOption("quiz");
+    await page.locator("#shuffle-answers").uncheck();
+    await page.getByRole("button", { name: "Start new round" }).click();
+    await page.locator("#jump-open").click();
+    assert.equal(await page.locator("#question-index button").count(), 77);
+    await page.getByRole("button", { name: "Source question 20, unanswered" }).click();
+
+    const loadImage = locator => locator.evaluate(async image => {
+      await image.decode();
+      return image.naturalWidth;
+    });
+    assert.ok(await loadImage(page.locator("#exhibit-img")), "the source exhibit should load");
+    await page.locator("#zoom").click();
+    await page.getByRole("dialog", { name: "Exhibit", exact: true }).getByRole("button", { name: "Close" }).click();
+    assert.equal(await page.getByRole("button", { name: "View answer exhibit" }).count(), 0);
+    for (const [row, option] of [[0, 1], [1, 3]]) {
+      await page.locator(`[data-focus="option-${option}"]`).click();
+      await page.locator(`[data-focus="row-${row}"]`).click();
+    }
+    await page.getByRole("button", { name: "Check answer" }).click();
+    assert.equal(await page.locator("#feedback h3").innerText(), "Correct");
+    await page.getByRole("button", { name: "View answer exhibit" }).click();
+    const answerExhibit = page.getByRole("dialog", { name: "Answer exhibit" });
+    assert.ok(await loadImage(answerExhibit.getByRole("img")), "the answer exhibit should load after checking");
+    await answerExhibit.getByRole("button", { name: "Close" }).click();
+
+    await page.getByLabel("Quiz", { exact: true }).selectOption("modules-5-6");
+    await page.getByRole("button", { name: "Switch quiz" }).click();
+    await page.getByRole("heading", { name: "Redundant Networks" }).waitFor();
+    assert.equal(await page.locator("#seen").innerText(), redundancyProgress, "switching should restore the previous quiz’s progress");
+    assert.equal(await page.locator("#prompt").innerText(), firstPrompt, "switching should resume the previous round");
+
+    await page.goto(new URL("/cisco/", baseUrl).href);
+    await page.getByRole("link", { name: "Modules 1–4", exact: true }).click();
+    await page.getByRole("heading", { name: "Switching Concepts, VLANs, and Inter-VLAN Routing" }).waitFor();
+    assert.equal(await page.locator("#seen").innerText(), "1 / 77");
+    assert.equal(await page.locator("#source-number").innerText(), "Source #20");
+    await page.locator("#jump-open").click();
+    await page.getByRole("button", { name: "Source question 36, unanswered" }).click();
+    assert.equal(await page.locator("#lab-context").isVisible(), false, "question IDs must not share activity content across quizzes");
+    await page.locator("#jump-open").click();
+    await page.getByRole("button", { name: "Source question 77, unanswered" }).click();
+    await page.getByText("Read the SW1 output offline").click();
+    assert.match(await page.locator("#lab-context pre").innerText(), /show interfaces trunk/);
 
     assert.equal(pageErrors.length, 0, `${viewport.name} browser errors: ${pageErrors.join("; ")}`);
     await context.close();
@@ -148,7 +203,7 @@ try {
     viewports: ["1440x900 desktop", "390x844 mobile"],
     routesTested: pages.length,
     routes: pages,
-    studyInteraction: "launch the lab, save a recall answer, change theme, and toggle full quiz",
+    studyInteraction: "save recall progress, change theme, toggle full quiz, switch quizzes, and review exhibits",
     axeViolations,
   }, null, 2));
   assert.equal(axeViolations.length, 0, `Accessibility violations: ${JSON.stringify(axeViolations)}`);

@@ -1,12 +1,15 @@
-import bank from "./questions.json";
+import { defaultQuiz, quizzes } from "./quizzes.js";
 
 'use strict';
 
 const byId = id => document.getElementById(id);
 const lab = byId('recall-lab');
+const quizId = new URLSearchParams(window.location.search).get('quiz');
+const quiz = quizzes.find(item => item.id === quizId) ?? defaultQuiz;
+const { bank, concepts } = quiz;
 const questions = new Map(bank.map(question => [question.id, question]));
-const storageKey = 'ccna-recall-lab-modules-5-6-v1';
-const backupId = 'ccna-recall-lab-modules-5-6';
+const backupId = 'ccna-recall-lab-' + quiz.id;
+const storageKey = backupId + '-v1';
 const MINUTE = 60000;
 const DAY = 1440 * MINUTE;
 const intervals = [1, 3, 7, 14, 30, 60].map(days => days * DAY);
@@ -16,16 +19,6 @@ const defaultSettings = {
   'shuffle-questions': true, 'shuffle-answers': true, grid: false,
 };
 const settingsFields = Object.keys(defaultSettings);
-const concepts = [
-  ['Layer 2 loops and redundancy', [11, 14, 17, 54, 55]],
-  ['Bridge ID and root election', [1, 2, 5, 8, 16, 18, 37, 42, 43, 44]],
-  ['STP roles and port states', [3, 7, 10, 15, 31, 33, 38, 39, 40]],
-  ['STP variants and PortFast', [4, 6, 9, 12, 13, 53]],
-  ['EtherChannel and link failures', [19, 26, 32, 34, 47, 52, 56]],
-  ['PAgP, LACP and static modes', [20, 23, 24, 25, 27, 28, 30, 35, 48, 49, 51]],
-  ['Bundle and trunk configuration', [21, 29, 45, 50]],
-  ['Verification and troubleshooting', [22, 36, 46]],
-];
 const conceptFor = new Map(concepts.flatMap(([name, ids]) => ids.map(id => [id, name])));
 const modeHints = {
   adaptive: 'Starts with due or new questions. Missed answers return after a few other questions, or next if none are available.',
@@ -160,6 +153,14 @@ function normalizeState(data = {}) {
 let storageAvailable = true;
 let savedText;
 let savedData;
+
+byId('quiz-select').value = quiz.id;
+byId('quiz-title').textContent = quiz.title;
+byId('quiz-description').textContent = 'CCNA 2 · ' + quiz.range + ' · ' + bank.length + ' questions';
+byId('exhibit-source').href = quiz.source;
+const topic = byId('topic');
+topic.replaceChildren(topic.options[0], ...quiz.topics.map(([value, name]) => new Option(value + ' · ' + name, value)));
+
 try {
   savedText = localStorage.getItem(storageKey);
   savedData = JSON.parse(savedText);
@@ -289,7 +290,7 @@ function newCard(id, retry = false) {
   return {
     id, format: recall ? 'recall' : 'choice', retry,
     optionOrder: shuffledIndices(question.options, session.shuffleAnswers),
-    rowOrder: shuffledIndices(question.rows ?? [], session.shuffleAnswers),
+    rowOrder: shuffledIndices(question.rows ?? [], session.shuffleAnswers && !question.ordered),
     selections: question.rows ? question.rows.map(() => null) : [],
     notes: '', result: null, openedAt: 0,
     revealed: false, assisted: false, exposedAt: 0, previousExposure: 0,
@@ -521,11 +522,18 @@ function renderRound(focus = false) {
       byId('prompt').textContent = question.prompt;
       byId('exhibit').hidden = !question.image;
       byId('exhibit-pending').hidden = !question.exhibit || !!question.image;
-      byId('packet-tracer').hidden = question.id !== 36 || isExamOpen();
-      byId('lab-context').hidden = question.id !== 36;
-      byId('question-context').hidden = !question.exhibit && question.id !== 36;
+      const activity = question.activity;
+      const packetTracer = byId('packet-tracer');
+      packetTracer.hidden = !activity?.href || isExamOpen();
+      const activityLink = packetTracer.querySelector('a');
+      if (activity?.href) activityLink.href = activity.href;
+      else activityLink.removeAttribute('href');
+      const labContext = byId('lab-context');
+      labContext.hidden = !activity?.output;
+      labContext.open = false;
+      labContext.querySelector('pre').textContent = activity?.output ?? '';
+      byId('question-context').hidden = !question.exhibit && packetTracer.hidden && labContext.hidden;
       byId('question-body').classList.toggle('with-context', !byId('question-context').hidden);
-      byId('lab-context').open = false;
       const img = byId('exhibit-img');
       if (question.image) {
         img.src = question.image;
@@ -820,21 +828,18 @@ function renderFeedback(question, card) {
   if (showExplanation) feedback.append(make('p', '', question.explanation));
   if (showExplanation && question.note) {
     const note = make('p', 'muted', question.note);
-    if (question.id === 6) {
-      const source = make('a', '', ' Matching reference');
-      source.href = 'https://www.answrit.net/questions/stp-protocol-with-the-correct-description-not-all-options-are-used/';
+    if (question.noteSource) {
+      const source = make('a', '', question.noteSource.label);
+      source.href = question.noteSource.href;
       source.target = '_blank';
       source.rel = 'noopener noreferrer';
-      note.append(source);
-    }
-    if (question.id === 9) {
-      const source = make('a', '', ' Cisco spanning-tree configuration guide');
-      source.href = 'https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst2960/software/release/15-2_3_e/consolidated_guide/b_1523e_2960p_2960c_cg/b_1522e_2960_2960c_2960s_2960sf_2960p_cg_chapter_010000.html';
-      source.target = '_blank';
-      source.rel = 'noopener noreferrer';
-      note.append(source);
+      note.append(' ', source);
     }
     feedback.append(note);
+  }
+  if (question.solution) {
+    const { image, alt } = question.solution;
+    feedback.append(makeButton('answer-exhibit', 'View answer exhibit', () => openExhibit(image, alt, 'Answer exhibit')));
   }
   if (grade && !session.submitted) {
     const record = records[card.id];
@@ -1093,7 +1098,7 @@ function onKey(event) {
     case 'exitRound': if (isExamOpen()) offerExamSubmission(); else finishRound(); break;
   }
 }
-const preferenceKey = backupId + '-preferences-v1';
+const preferenceKey = 'ccna-recall-lab-modules-5-6-preferences-v1';
 const colorFields = ['accent', 'page', 'paper'];
 const shortcutGroups = [
   ['Navigation', [
@@ -1501,9 +1506,9 @@ function cancelReset() {
 function reviewReset() {
   resetScope = byId('reset-scope').value;
   const descriptions = {
-    settings: 'Restore the default appearance, shortcuts and round settings. Study progress stays saved.',
-    data: 'Delete attempt history, bookmarks, mastery and the current round. Settings stay saved.',
-    all: 'Restore the defaults and delete all study progress, including the current round.',
+    settings: 'Restore the shared appearance and shortcuts and this quiz’s round settings.',
+    data: 'Delete this quiz’s attempt history, bookmarks, mastery and current round.',
+    all: 'Restore shared preferences and reset this quiz’s settings and progress.',
   };
   byId('reset-status').textContent = descriptions[resetScope];
   byId('reset-apply').hidden = !descriptions[resetScope];
@@ -1609,6 +1614,7 @@ function setupPreferences() {
 }
 function openProgress() {
   const now = Date.now();
+  byId('progress-title').textContent = quiz.range + ' progress';
   const delayed = attempts.filter(attempt => attempt.delayed && isGraded(attempt));
   const correct = delayed.filter(attempt => attempt.result === 'correct').length;
   const credited = delayed.filter(attempt => attempt.credit === 'recall').length;
@@ -1676,7 +1682,7 @@ function exportProgress() {
   const url = URL.createObjectURL(new Blob([contents], { type: 'application/json' }));
   const download = make('a');
   download.href = url;
-  download.download = 'ccna-recall-progress-' + new Date().toISOString().slice(0, 10) + '.json';
+  download.download = 'ccna-recall-' + quiz.id + '-progress-' + new Date().toISOString().slice(0, 10) + '.json';
   download.click();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
@@ -1706,7 +1712,7 @@ async function readBackup() {
     status.textContent = 'Backup contains ' + normalized.attempts.length + ' logged entries. Export current progress before replacing it if you want to keep a copy.';
     byId('apply-import').hidden = false;
   } catch {
-    if (input.files[0] === file) status.textContent = 'Choose a valid Modules 5–6 progress backup.';
+    if (input.files[0] === file) status.textContent = 'Choose a valid ' + quiz.range + ' progress backup.';
   }
 }
 
@@ -1778,16 +1784,33 @@ byId('history-more').addEventListener('click', () => {
 byId('export-progress').addEventListener('click', exportProgress);
 byId('import-file').addEventListener('change', readBackup);
 byId('apply-import').addEventListener('click', applyBackup);
+function openExhibit(src, alt, title) {
+  const img = byId('zoom-img');
+  img.src = src;
+  img.alt = alt;
+  byId('exhibit-title').textContent = title;
+  byId('exhibit-dialog').showModal();
+  img.parentElement.scrollTo(0, 0);
+}
+
 byId('zoom').addEventListener('click', () => {
   const exhibit = byId('exhibit-img');
-  byId('zoom-img').src = exhibit.src;
-  byId('zoom-img').alt = exhibit.alt;
-  byId('exhibit-dialog').showModal();
+  openExhibit(exhibit.src, exhibit.alt, 'Exhibit');
 });
 document.querySelectorAll('[data-close]').forEach(button => {
   button.addEventListener('click', () => button.closest('dialog').close());
 });
 document.addEventListener('keydown', onKey);
+window.addEventListener('pageshow', event => {
+  if (!event.persisted || !storageAvailable) return;
+  try {
+    if (localStorage.getItem(storageKey) !== savedText || localStorage.getItem(preferenceKey) !== savedPreferencesText) {
+      window.location.reload();
+    }
+  } catch {
+    // Keep the restored quiz usable if browser storage is inaccessible.
+  }
+});
 
 const mobile = window.matchMedia('(max-width: 750px)');
 byId('settings').open = !mobile.matches;
