@@ -50,7 +50,6 @@ import "../../../styles/recall-lab.css";
               <select id="mode">
                 <option value="adaptive">Adaptive study</option>
                 <option value="quiz">Quiz with choices</option>
-                <option value="recall">Recall before reveal</option>
                 <option value="cram">Cram</option>
                 <option value="exam">Exam simulation</option>
               </select>
@@ -121,11 +120,6 @@ import "../../../styles/recall-lab.css";
             <button type="button" id="skip">Skip</button>
           </div>
           <div class="action-group">
-            <button type="button" id="show-choices" hidden>Show choices</button>
-            <div id="recall-result" class="action-group" role="group" aria-label="Recall result" hidden>
-              <button type="button" id="recall-missed">Missed it</button>
-              <button type="button" class="primary" id="recall-correct">Recalled it</button>
-            </div>
             <button type="button" class="primary" id="primary">Check answer</button>
           </div>
         </div>
@@ -136,7 +130,7 @@ import "../../../styles/recall-lab.css";
         <p id="result-summary"></p>
         <p id="result-next" class="muted" hidden></p>
         <div class="action-group">
-          <button class="primary" type="button" id="retry">Retry missed or assisted questions</button>
+          <button class="primary" type="button" id="retry">Retry missed questions</button>
           <button type="button" id="review">Review round</button>
         </div>
       </div>
@@ -150,7 +144,7 @@ import "../../../styles/recall-lab.css";
 <dialog id="help-dialog" aria-labelledby="help-title">
   <div class="dialog-header"><h2 id="help-title">Keyboard help</h2><button type="button" data-close>Close</button></div>
   <dl class="key-list" id="help-keys"></dl>
-  <p class="hint">Adaptive study starts with choices and moves to recall. Mastery needs at least two due, correct recalls after a day or more, including one after at least seven days. A miss resets that question’s mastery. Cram and exam rounds award no mastery credit.</p>
+  <p class="hint">Adaptive study always shows the answer choices and schedules missed questions to return. Mastery needs at least two correct answers when due after a day or more, including one after at least seven days. A miss resets that question’s mastery. Cram and exam rounds award no mastery credit.</p>
 </dialog>
 <dialog id="jump-dialog" aria-labelledby="jump-title">
   <div class="dialog-header"><h2 id="jump-title">Questions in this round</h2><button type="button" data-close>Close</button></div>

@@ -4,9 +4,8 @@ import WorkGraphic from "../../components/WorkGraphic.astro";
 import { defaultQuiz, quizzes } from "../../lib/recall-lab/quizzes.js";
 
 const modes = [
-  ["Adaptive study", "Starts with due or unseen questions and moves from choices to recall. Missed questions return after two to four other questions, or immediately if nothing else is available."],
+  ["Adaptive study", "Starts with due or unseen questions and schedules review with spaced repetition. Missed questions return after two to four other questions, or immediately if nothing else is available."],
   ["Quiz with choices", "Select or match answers, then select Check answer for immediate feedback."],
-  ["Recall before reveal", "Answer from memory. Reveal the key, compare your answer, then mark whether you recalled it."],
   ["Cram", "Review weak questions first. Retries return after one to three other questions, or immediately if nothing else is available."],
   ["Exam simulation", "Work with a timer set to one minute per question. Save answers as you go, then submit to see results and review the key."],
 ];
@@ -24,7 +23,7 @@ const settings = [
     <div>
       <p class="eyebrow">Current version · v2</p>
       <h1>CCNA Recall Lab</h1>
-      <p class="hero-lede">Practice CCNA 2 Modules 1–6 with {quizzes.reduce((total, quiz) => total + quiz.bank.length, 0)} questions. Use adaptive review, test your recall, or take a timed practice exam.</p>
+      <p class="hero-lede">Practice CCNA 2 Modules 1–6 with {quizzes.reduce((total, quiz) => total + quiz.bank.length, 0)} questions. Use adaptive review, take a full quiz, or run a timed practice exam.</p>
       <div class="hero-actions">
         <a class="button button-primary" href="/cisco/study/">Launch study lab</a>
       </div>
@@ -55,7 +54,7 @@ const settings = [
     <h2 id="start-heading" class="subpage-heading">How to use the lab</h2>
     <ol>
       <li><strong>Choose a quiz and set up a round.</strong> Use the Quiz picker and select Switch quiz. Open Round settings to choose a pool, topic, mode, and size. Each quiz opens with an adaptive round or resumes your saved round.</li>
-      <li><strong>Work through the questions.</strong> Choose one or more answers, match choices to prompts, or recall an answer before revealing it. You can enlarge exhibits and read switch output for the Packet Tracer questions.</li>
+      <li><strong>Work through the questions.</strong> Choose one or more answers or match choices to prompts. You can enlarge exhibits and read switch output for the Packet Tracer questions.</li>
       <li><strong>Review and retry.</strong> Use Question list to jump to a question, bookmark items to revisit, and review your results after a round. Use the missed, due, or bookmarked pool to focus your next session.</li>
     </ol>
   </section>
@@ -69,7 +68,7 @@ const settings = [
 
   <section class="subpage-section container guide" aria-labelledby="progress-heading">
     <h2 id="progress-heading" class="subpage-heading">Progress and backups</h2>
-    <p>Use Progress to see questions seen, mastered, or due by concept, and filter attempt history by question. Mastery takes at least two correct recalls when the question is due, including one after a gap of at least seven days. A miss resets mastery for that question. Cram and exam rounds award no mastery credit.</p>
+    <p>Use Progress to see questions seen, mastered, or due by concept, and filter attempt history by question. Mastery takes at least two correct answers when the question is due, including one after a gap of at least seven days. A miss resets mastery for that question. Cram and exam rounds award no mastery credit.</p>
     <p>Each quiz saves its own round, history, bookmarks, and round settings in this browser. Both quizzes share display preferences and shortcuts. Export a JSON backup from Progress for each quiz you want to back up. Open the matching quiz to import a backup.</p>
   </section>
 

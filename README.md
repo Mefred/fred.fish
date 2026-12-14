@@ -47,7 +47,7 @@ Pull requests and pushes to the redesign branches run GitHub Actions checks for:
 - Astro diagnostics and static build
 - npm audit, with high and critical findings blocking CI
 - Local links, generated assets, and in-page fragment targets across every generated HTML page
-- Chromium browser checks at desktop and mobile viewport sizes, including launching the lab and saving a recall answer
+- Chromium browser checks at desktop and mobile viewport sizes, including launching the lab and saving a quiz answer
 - Automated axe accessibility checks against WCAG 2.1 A/AA and best-practice rules, failing on serious or critical violations
 - GitHub Pages output and custom-domain file preservation
 

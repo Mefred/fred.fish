@@ -75,13 +75,14 @@ try {
     await page.getByRole("link", { name: "Launch study lab" }).first().click();
     const roundSettings = page.locator("#settings");
     if (await roundSettings.getAttribute("open") === null) await roundSettings.locator("summary").click();
-    await page.locator("#mode").selectOption("recall");
+    await page.locator("#mode").selectOption("quiz");
     await page.getByRole("button", { name: "Start new round" }).click();
     const prompt = await page.locator("#prompt").innerText();
     assert.ok(prompt, "the study round should display a question");
-    await page.getByRole("button", { name: "Reveal answer" }).click();
-    assert.ok(await page.locator("#feedback").isVisible(), "revealing an answer should show feedback");
-    await page.getByRole("button", { name: "Recalled it" }).click();
+    await page.keyboard.press("1");
+    await page.keyboard.press("Enter");
+    assert.ok(await page.locator("#feedback").isVisible(), "checking a choice should show feedback");
+    await page.getByRole("button", { name: /Next question/ }).click();
     await page.reload();
     assert.equal(await page.locator("#seen").innerText(), "1 / 55", "study progress should persist after reload");
 
@@ -203,7 +204,7 @@ try {
     viewports: ["1440x900 desktop", "390x844 mobile"],
     routesTested: pages.length,
     routes: pages,
-    studyInteraction: "save recall progress, change theme, toggle full quiz, switch quizzes, and review exhibits",
+    studyInteraction: "save quiz progress, change theme, toggle full quiz, switch quizzes, and review exhibits",
     axeViolations,
   }, null, 2));
   assert.equal(axeViolations.length, 0, `Accessibility violations: ${JSON.stringify(axeViolations)}`);

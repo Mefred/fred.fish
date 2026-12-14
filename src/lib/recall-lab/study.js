@@ -13,7 +13,7 @@ const storageKey = backupId + '-v1';
 const MINUTE = 60000;
 const DAY = 1440 * MINUTE;
 const intervals = [1, 3, 7, 14, 30, 60].map(days => days * DAY);
-const modeNames = { adaptive: 'Adaptive study', quiz: 'Quiz', recall: 'Recall', cram: 'Cram', exam: 'Exam' };
+const modeNames = { adaptive: 'Adaptive study', quiz: 'Quiz', cram: 'Cram', exam: 'Exam' };
 const defaultSettings = {
   pool: 'all', topic: 'all', mode: 'adaptive', size: '0',
   'shuffle-questions': true, 'shuffle-answers': true, grid: false,
@@ -23,7 +23,6 @@ const conceptFor = new Map(concepts.flatMap(([name, ids]) => ids.map(id => [id, 
 const modeHints = {
   adaptive: 'Starts with due or new questions. Missed answers return after a few other questions, or next if none are available.',
   quiz: 'Check your choices to see immediate feedback.',
-  recall: 'Answer from memory, then compare with the key and mark whether you recalled it.',
   cram: 'Review weak questions first, with fewer intervening questions before retries.',
   exam: 'One minute per question. Review answers after submitting.',
 };
@@ -97,14 +96,12 @@ function normalizeSession(value) {
       const question = questions.get(card.id);
       const rowCount = question.rows?.length ?? 0;
       return {
-        id: card.id, format: card.format === 'recall' || (card.format === undefined && mode === 'recall') ? 'recall' : 'choice',
+        id: card.id, retry: card.retry === true,
         optionOrder: validOrder(card.optionOrder, question.options.length) ? card.optionOrder : question.options.map((_, i) => i),
         rowOrder: validOrder(card.rowOrder, rowCount) ? card.rowOrder : (question.rows ?? []).map((_, i) => i),
         selections: normalizeSelection(card.selections, question),
-        revealed: card.revealed === true, assisted: card.assisted === true,
         result: isResult(card.result) ? card.result : null, confidence: countValue(card.confidence, 3) || null,
-        openedAt: countValue(card.openedAt), exposedAt: countValue(card.exposedAt),
-        previousExposure: countValue(card.previousExposure), retry: card.retry === true,
+        openedAt: countValue(card.openedAt),
       };
     }),
     retries: {}, position: Math.min(countValue(value.position), Math.max(0, value.cards.length - 1)),
@@ -130,11 +127,10 @@ function normalizeAttempts(value) {
   return value.filter(item => isObject(item) && isId(item.id) && countValue(item.at)
     && Object.hasOwn(modeNames, item.mode) && isResult(item.result)).map(item => ({
     id: item.id, at: item.at, mode: item.mode, result: item.result,
-    format: item.format === 'recall' ? 'recall' : 'choice',
     confidence: countValue(item.confidence, 3) || null,
     selections: normalizeSelection(item.selections, questions.get(item.id)),
     elapsed: countValue(item.elapsed), gap: countValue(item.gap),
-    delayed: item.delayed === true, assisted: item.assisted === true,
+    delayed: item.delayed === true,
     credit: ['recognition', 'recall'].includes(item.credit) ? item.credit : null,
   }));
 }
@@ -284,14 +280,12 @@ function shuffledIndices(items, shouldShuffle) {
 
 function newCard(id, retry = false) {
   const question = questions.get(id);
-  const recall = session.mode === 'recall' || (isContinuous(session.mode) && records[id]?.level > 0);
   return {
-    id, format: recall ? 'recall' : 'choice', retry,
+    id, retry,
     optionOrder: shuffledIndices(question.options, session.shuffleAnswers),
     rowOrder: shuffledIndices(question.rows ?? [], session.shuffleAnswers && !question.ordered),
     selections: question.rows ? question.rows.map(() => null) : [],
     result: null, openedAt: 0,
-    revealed: false, assisted: false, exposedAt: 0, previousExposure: 0,
   };
 }
 
@@ -429,7 +423,7 @@ function correctSelection(card) {
 function resultRetryIds() {
   const weak = new Map();
   for (const card of session.cards) {
-    weak.set(card.id, card.result !== 'correct' || card.assisted);
+    weak.set(card.id, card.result !== 'correct');
   }
   return [...weak].filter(([, retry]) => retry).map(([id]) => id);
 }
@@ -476,7 +470,7 @@ function showResults() {
   nextMessage.hidden = isExam || !Number.isFinite(upcoming);
   if (!nextMessage.hidden) nextMessage.textContent = 'Next scheduled review ' + timeLabel(upcoming);
   byId('retry').hidden = !resultRetryIds().length;
-  byId('retry').textContent = 'Retry missed or assisted questions';
+  byId('retry').textContent = 'Retry missed questions';
   byId('review').hidden = cards.length === 0;
 }
 
@@ -561,24 +555,14 @@ function renderAnswerArea(focusKey) {
   const card = current();
   const question = questions.get(card.id);
   const exam = isExamOpen();
-  const recall = card.format === 'recall';
   const showKey = isGraded(card) || session.submitted;
   const locked = isLocked(card);
-  const compareRecall = recall && card.revealed && !locked;
   const area = byId('answers');
   matchObserver?.disconnect();
   redrawMatch = null;
   area.replaceChildren();
   area.className = 'answers';
-  if (recall) {
-    byId('instruction').textContent = showKey || card.revealed ? 'Compare the answer with what you recalled before revealing.'
-      : 'Recall the full answer.';
-    if (question.rows && !card.revealed) {
-      const prompts = make('ol');
-      card.rowOrder.forEach(row => prompts.append(make('li', '', question.rows[row])));
-      area.append(prompts);
-    }
-  } else if (question.rows) {
+  if (question.rows) {
     byId('instruction').textContent = showKey ? 'Review the pairs below.'
       : 'Drag a choice to a prompt, or select a choice and then its prompt.';
     renderMatching(area, question, card, showKey, locked);
@@ -606,19 +590,16 @@ function renderAnswerArea(focusKey) {
     });
   }
 
-  if (showKey || card.revealed) renderFeedback(question, card);
+  if (showKey) renderFeedback(question, card);
   else byId('feedback').hidden = true;
-  byId('recall-result').hidden = !compareRecall;
   byId('previous').disabled = session.position === 0;
-  byId('skip').hidden = locked || card.revealed;
+  byId('skip').hidden = locked;
   byId('skip').textContent = exam ? 'Leave unanswered' : 'Skip';
-  byId('show-choices').hidden = !(recall && !card.revealed && !locked && isContinuous(session.mode));
   const primary = byId('primary');
-  primary.hidden = compareRecall;
   const last = session.position === session.cards.length - 1;
   primary.textContent = exam ? (last ? 'Review submission' : 'Save and next')
     : locked ? (last && (!isContinuous(session.mode) || session.closed) ? 'See results' : 'Next question →')
-    : recall ? 'Reveal answer' : 'Check answer';
+    : 'Check answer';
   updateFitScale();
   if (focusKey) area.querySelector('[data-focus="' + focusKey + '"]')?.focus({ preventScroll: preferences.fit });
 }
@@ -837,12 +818,9 @@ function renderFeedback(question, card) {
 }
 function logAttempt(card, result, now = Date.now()) {
   const record = records[card.id] ??= {};
-  const previousExposure = card.exposedAt ? card.previousExposure : record.lastExposure;
-  const practicedAt = card.exposedAt || now;
-  const gap = previousExposure ? Math.max(0, practicedAt - previousExposure) : 0;
+  const gap = record.lastExposure ? Math.max(0, now - record.lastExposure) : 0;
   const study = session.mode !== 'cram' && session.mode !== 'exam';
-  const delayed = study && card.format === 'recall' && !card.assisted && record.level > 0
-    && gap >= DAY && practicedAt >= record.due;
+  const delayed = study && record.level > 0 && gap >= DAY && now >= record.due;
   let credit = null;
   if (result !== 'skipped') {
     record.attempts = (record.attempts ?? 0) + 1;
@@ -853,9 +831,6 @@ function logAttempt(card, result, now = Date.now()) {
       record.longRecall = false;
       record.weak = true;
       record.due = now + 10 * MINUTE;
-    } else if (card.assisted) {
-      record.weak = true;
-      record.due = Math.min(record.due > now ? record.due : Infinity, now + 10 * MINUTE);
     } else if (study && (!record.level || delayed)) {
       credit = delayed ? 'recall' : 'recognition';
       record.level = Math.min((record.level ?? 0) + 1, intervals.length);
@@ -874,9 +849,9 @@ function logAttempt(card, result, now = Date.now()) {
     }
   }
   attempts.push({
-    id: card.id, at: now, mode: session.mode, result, format: card.format,
-    selections: [...card.selections], elapsed: card.openedAt ? Math.max(0, practicedAt - card.openedAt) : 0,
-    gap, delayed: Boolean(delayed), assisted: card.assisted, credit,
+    id: card.id, at: now, mode: session.mode, result,
+    selections: [...card.selections], elapsed: card.openedAt ? Math.max(0, now - card.openedAt) : 0,
+    gap, delayed: Boolean(delayed), credit,
   });
   card.result = result;
 }
@@ -885,7 +860,7 @@ function recordAnswer(correct) {
   const card = current();
   if (!card || isLocked(card) || isExamOpen()) return;
   const now = Date.now();
-  if (!correct || card.assisted) queueRetry(card);
+  if (!correct) queueRetry(card);
   logAttempt(card, correct ? 'correct' : 'wrong', now);
   renderAnswerArea();
   byId('message').textContent = session.retries[card.id] ? 'A retry is queued.' : '';
@@ -899,20 +874,6 @@ function primaryAction() {
   const card = current();
   if (!card || checkExamExpired()) return;
   if (isLocked(card)) return next();
-  if (card.format === 'recall') {
-    if (card.revealed) return;
-    const record = records[card.id] ??= {};
-    card.revealed = true;
-    card.previousExposure = record.lastExposure ?? 0;
-    card.exposedAt = Date.now();
-    record.lastExposure = Math.max(record.lastExposure ?? 0, card.exposedAt);
-    byId('message').textContent = '';
-    renderAnswerArea();
-    byId('feedback').focus();
-    save();
-    return;
-  }
-
   const question = questions.get(card.id);
   if (!completeSelection(card)) {
     byId('message').textContent = question.rows ? 'Fill every matching row.'
@@ -923,18 +884,9 @@ function primaryAction() {
   recordAnswer(correctSelection(card));
 }
 
-function showChoices() {
-  const card = current();
-  if (!card || card.format !== 'recall' || card.revealed || isLocked(card) || !isContinuous(session.mode)) return;
-  card.format = 'choice';
-  card.assisted = true;
-  renderAnswerArea('option-0');
-  save();
-}
-
 function skip() {
   const card = current();
-  if (!card || checkExamExpired() || isLocked(card) || card.revealed) return;
+  if (!card || checkExamExpired() || isLocked(card)) return;
   if (isExamOpen()) {
     card.selections = normalizeSelection([], questions.get(card.id));
     card.result = 'skipped';
@@ -1019,7 +971,7 @@ function openIndex() {
 function onKey(event) {
   if (event.defaultPrevented || event.isComposing || document.querySelector('dialog[open]') || checkExamExpired()) return;
   const { key, target } = event;
-  if (event.repeat && key === 'Enter' && target.closest('#primary, #recall-result button')) {
+  if (event.repeat && key === 'Enter' && target.closest('#primary')) {
     event.preventDefault();
     return;
   }
@@ -1030,7 +982,7 @@ function onKey(event) {
   const card = current();
   const active = card && !session.finished;
   const question = active ? questions.get(card.id) : null;
-  const choice = active && !isLocked(card) && card.format === 'choice';
+  const choice = active && !isLocked(card);
   const scopes = new Set(['any']);
   if (active) scopes.add('quiz');
   if (choice) scopes.add('choice');
@@ -1066,7 +1018,6 @@ function onKey(event) {
     case 'skip': skip(); break;
     case 'jump': openIndex(); break;
     case 'bookmark': toggleBookmark(); break;
-    case 'choices': showChoices(); break;
     case 'expand': toggleExpanded(); break;
     case 'exitExpanded': toggleExpanded(true); break;
     case 'zoom': byId('zoom').click(); break;
@@ -1086,7 +1037,6 @@ const shortcutGroups = [
     ['skip', 'Skip question', 's', 'quiz'],
     ['jump', 'Question list', 'j', 'any'],
     ['bookmark', 'Bookmark question', 'b', 'quiz'],
-    ['choices', 'Show choices during recall', 'h', 'quiz'],
     ['exitRound', 'End round or review exam submission', '', 'quiz'],
   ]],
   ['Display', [
@@ -1595,7 +1545,7 @@ function openProgress() {
   const correct = delayed.filter(attempt => attempt.result === 'correct').length;
   const credited = delayed.filter(attempt => attempt.credit === 'recall').length;
   const accuracy = delayed.length ? Math.round(correct / delayed.length * 100) + '% (' + correct + '/' + delayed.length + ')' : 'No checks yet';
-  byId('retention-summary').textContent = 'Delayed recall accuracy · ' + accuracy + (delayed.length ? ' · ' + credited + ' mastery credits' : '');
+  byId('retention-summary').textContent = 'Review accuracy · ' + accuracy + (delayed.length ? ' · ' + credited + ' mastery credits' : '');
 
   byId('concept-progress').replaceChildren(...concepts.map(([concept, ids]) => {
     const row = make('tr');
@@ -1613,7 +1563,6 @@ function openProgress() {
 }
 
 function describeSelection(attempt, question) {
-  if (attempt.format === 'recall') return 'Recalled aloud or mentally.';
   if (question.rows) {
     return attempt.selections.map((choice, row) =>
       question.rows[row] + ' → ' + (choice === null ? 'Unanswered' : question.options[choice])).join('\n');
@@ -1631,12 +1580,11 @@ function renderHistory() {
     const entry = make('details', 'history-entry');
     const outcome = { correct: 'Correct', wrong: 'Missed', skipped: 'Skipped or unanswered' }[attempt.result];
     entry.append(make('summary', '', '#' + attempt.id + ' · ' + outcome + ' · ' + timeLabel(attempt.at)));
-    const format = attempt.format === 'recall' ? 'Recall' : attempt.assisted ? 'Choices revealed' : 'Choices';
     const credit = attempt.credit === 'recall' ? ' · Mastery credit'
-      : attempt.credit === 'recognition' ? ' · First recall scheduled' : '';
+      : attempt.credit === 'recognition' ? ' · Scheduled for review' : '';
     const gap = attempt.gap >= DAY ? ' · ' + Math.floor(attempt.gap / DAY) + 'd since previous exposure' : '';
     const elapsed = attempt.elapsed ? ' · ' + remainingLabel(attempt.elapsed) + ' since opening' : '';
-    entry.append(make('p', 'muted', modeNames[attempt.mode] + ' · ' + format + credit + gap + elapsed));
+    entry.append(make('p', 'muted', modeNames[attempt.mode] + credit + gap + elapsed));
     entry.append(make('p', '', question.prompt));
     entry.append(make('p', '', describeSelection(attempt, question)));
     if (attempt.result === 'wrong') {
@@ -1728,9 +1676,6 @@ byId('previous').addEventListener('click', () => {
 });
 byId('skip').addEventListener('click', skip);
 byId('bookmark').addEventListener('click', toggleBookmark);
-byId('recall-missed').addEventListener('click', () => recordAnswer(false));
-byId('recall-correct').addEventListener('click', () => recordAnswer(true));
-byId('show-choices').addEventListener('click', showChoices);
 byId('stop').addEventListener('click', () => {
   if (isExamOpen()) offerExamSubmission();
   else finishRound();
