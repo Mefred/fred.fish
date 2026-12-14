@@ -424,10 +424,7 @@ function resultRetryIds() {
 function updateRoundCounts() {
   const { cards, deck, mode } = session;
   const graded = cards.filter(isGraded).length;
-  const rendered = new Set(cards.map(card => card.id));
-  const now = Date.now();
-  const planned = mode === 'adaptive'
-    ? deck.filter(id => rendered.has(id) || readyForStudy(id, now)).length : deck.length;
+  const planned = deck.length;
   byId('progress').max = planned || 1;
   byId('progress').setAttribute('aria-label', isExamOpen() ? 'Exam questions answered'
     : isContinuous(mode) ? 'Distinct questions reviewed' : 'Questions checked in this round');
