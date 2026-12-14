@@ -13,9 +13,9 @@ const storageKey = backupId + '-v1';
 const MINUTE = 60000;
 const DAY = 1440 * MINUTE;
 const intervals = [1, 3, 7, 14, 30, 60].map(days => days * DAY);
-const modeNames = { adaptive: 'Adaptive study', quiz: 'Quiz', cram: 'Cram', exam: 'Exam' };
+const modeNames = { adaptive: 'Adaptive study', quiz: 'Quiz', cram: 'Cram', exam: 'Exam', timed: 'Timed exam' };
 const defaultSettings = {
-  pool: 'all', topic: 'all', mode: 'adaptive', size: '0',
+  pool: 'all', topic: 'all', mode: 'adaptive', size: '0', duration: '10',
   'shuffle-questions': true, 'shuffle-answers': true, grid: false,
 };
 const settingsFields = Object.keys(defaultSettings);
@@ -25,6 +25,7 @@ const modeHints = {
   quiz: 'Check your choices to see immediate feedback.',
   cram: 'Review weak questions first, with fewer intervening questions before retries.',
   exam: 'One minute per question. Review answers after submitting.',
+  timed: 'Set your own time limit. Review answers after submitting.',
 };
 
 const countValue = (value, max = Number.MAX_SAFE_INTEGER) =>
@@ -40,7 +41,7 @@ function normalizeSettings(settings = {}) {
   for (const id of settingsFields) {
     const value = settings?.[id];
     const field = byId(id);
-    if (field.type === 'checkbox' ? typeof value === 'boolean' : Array.from(field.options).some(option => option.value === value)) {
+    if (field.type === 'checkbox' ? typeof value === 'boolean' : field.type === 'number' ? typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value)) && Number(value) >= Number(field.min) && (id === 'size' ? Number.isSafeInteger(Number(value)) : Number(value) <= 1440) : Array.from(field.options).some(option => option.value === value)) {
       normalized[id] = value;
     }
   }
@@ -101,7 +102,7 @@ function normalizeSession(value) {
         rowOrder: validOrder(card.rowOrder, rowCount) ? card.rowOrder : (question.rows ?? []).map((_, i) => i),
         selections: normalizeSelection(card.selections, question),
         result: isResult(card.result) ? card.result : null, confidence: countValue(card.confidence, 3) || null,
-        openedAt: countValue(card.openedAt),
+        openedAt: countValue(card.openedAt), elapsed: countValue(card.elapsed), previousElapsed: countValue(card.previousElapsed),
       };
     }),
     retries: {}, position: Math.min(countValue(value.position), Math.max(0, value.cards.length - 1)),
@@ -117,7 +118,7 @@ function normalizeSession(value) {
       session.retries[id] = { from: retry.from, gap };
     }
   }
-  if (session.mode === 'exam' && !session.deadline) return null;
+  if (['exam', 'timed'].includes(session.mode) && !session.deadline) return null;
   if (!session.deck.length && !session.cards.length) return null;
   return session;
 }
@@ -214,7 +215,7 @@ function current() {
 }
 
 function isExamOpen() {
-  return session?.mode === 'exam' && !session.submitted;
+  return ['exam', 'timed'].includes(session?.mode) && !session.submitted;
 }
 
 function isLocked(card) {
@@ -252,10 +253,12 @@ function updateStats(now = Date.now()) {
   const settings = readSettings();
   const pool = poolFor(settings, now);
   const available = pool.length;
+  byId('duration-field').hidden = settings.mode !== 'timed';
+  byId('size').max = String(available);
   byId('pool-count').textContent = available + (available === 1 ? ' question' : ' questions')
     + ' available';
   byId('mode-hint').textContent = modeHints[settings.mode];
-  byId('round-form').querySelector('[type=submit]').disabled = pool.length === 0;
+  byId('round-form').querySelector('[type=submit]').disabled = pool.length === 0 || Number(settings.size) > available;
 }
 
 function shuffle(values) {
@@ -309,7 +312,7 @@ function startRound(settings, retryIds) {
   session = {
     mode: settings.mode, deck: ids, grid: settings.grid, shuffleAnswers: settings['shuffle-answers'],
     cards: [], position: 0, retries: {}, finished: false, closed: false,
-    deadline: settings.mode === 'exam' ? now + ids.length * MINUTE : 0, submitted: false, timedOut: false,
+    deadline: settings.mode === 'timed' ? now + Number(settings.duration) * MINUTE : settings.mode === 'exam' ? now + ids.length * MINUTE : 0, submitted: false, timedOut: false,
   };
   if (isContinuous(settings.mode)) advanceAdaptive(now);
   else {
@@ -447,7 +450,7 @@ function showResults() {
   const correct = cards.filter(card => card.result === 'correct').length;
   const wrong = cards.filter(card => card.result === 'wrong').length;
   const unfinished = cards.length - correct - wrong;
-  const isExam = mode === 'exam';
+  const isExam = ['exam', 'timed'].includes(mode);
   byId('result-heading').textContent = isExam ? (timedOut ? 'Time is up' : 'Exam results') : 'Round complete';
   byId('result-summary').textContent = isExam
     ? correct + ' / ' + cards.length + ' correct (' + Math.round(correct / cards.length * 100) + '%) · '
@@ -773,6 +776,16 @@ function renderFeedback(question, card) {
   const title = grade ? (card.result === 'correct' ? 'Correct' : 'Review this question') : 'Answer';
   feedback.replaceChildren(make('h3', '', title));
   feedback.dataset.result = card.result ?? '';
+  if (grade && card.elapsed && !['exam', 'timed'].includes(session.mode)) {
+    const seconds = Math.round(card.elapsed / 1000);
+    if (preferences.showTime) feedback.append(make('p', '', 'Question time: ' + seconds + ' s'));
+    if (preferences.showSpeed && card.previousElapsed) {
+      const delta = seconds - Math.round(card.previousElapsed / 1000);
+      const comparison = make('p', 'speed-comparison', delta < 0 ? Math.abs(delta) + ' s faster' : delta > 0 ? delta + ' s slower' : 'Same time');
+      comparison.dataset.speed = delta < 0 ? 'faster' : delta > 0 ? 'slower' : 'same';
+      feedback.append(comparison);
+    }
+  }
   const list = make('ul');
   question.correct.forEach((index, row) => {
     const answer = question.options[index];
@@ -809,7 +822,7 @@ function renderFeedback(question, card) {
 function logAttempt(card, result, now = Date.now()) {
   const record = records[card.id] ??= {};
   const gap = record.lastExposure ? Math.max(0, now - record.lastExposure) : 0;
-  const study = session.mode !== 'cram' && session.mode !== 'exam';
+  const study = session.mode !== 'cram' && !['exam', 'timed'].includes(session.mode);
   const delayed = study && record.level > 0 && gap >= DAY && now >= record.due;
   let credit = null;
   if (result !== 'skipped') {
@@ -838,9 +851,11 @@ function logAttempt(card, result, now = Date.now()) {
       record.due = now + 10 * MINUTE;
     }
   }
+  card.elapsed = card.openedAt ? Math.max(0, now - card.openedAt) : 0;
+  card.previousElapsed = attempts.findLast(item => item.id === card.id && isGraded(item) && item.elapsed > 0 && !['exam', 'timed'].includes(item.mode))?.elapsed ?? 0;
   attempts.push({
     id: card.id, at: now, mode: session.mode, result,
-    selections: [...card.selections], elapsed: card.openedAt ? Math.max(0, now - card.openedAt) : 0,
+    selections: [...card.selections], elapsed: card.elapsed,
     gap, delayed: Boolean(delayed), credit,
   });
   card.result = result;
@@ -1101,6 +1116,7 @@ function normalizePreferences(raw) {
     dim: Number.isInteger(raw?.dim) && raw.dim >= 0 && raw.dim <= 95 ? raw.dim : 50,
     expand: raw?.expand === true,
     fit: raw?.fit === true,
+    showTime: raw?.showTime === true, showSpeed: raw?.showSpeed === true,
     explanation: ['always', 'wrong', 'never'].includes(raw?.explanation) ? raw.explanation : 'always',
     bindings,
   };
@@ -1406,6 +1422,8 @@ function openPreferences() {
   byId('pref-explanation').value = preferences.explanation;
   byId('pref-expand').checked = preferences.expand;
   byId('pref-fit').checked = preferences.fit;
+  byId('pref-time').checked = preferences.showTime;
+  byId('pref-speed').checked = preferences.showSpeed;
   syncAppearanceControls();
   renderShortcutFields();
   byId('shortcut-status').textContent = '';
@@ -1456,6 +1474,13 @@ function applyReset() {
 }
 
 function setupPreferences() {
+  for (const [id, key] of [['pref-time', 'showTime'], ['pref-speed', 'showSpeed']]) {
+    byId(id).addEventListener('change', event => {
+      preferences[key] = event.target.checked;
+      savePreferences();
+      if (current() && isGraded(current())) renderFeedback(questions.get(current().id), current());
+    });
+  }
   const refreshAppearance = () => {
     applyAppearance();
     syncAppearanceControls();
@@ -1672,7 +1697,7 @@ byId('stop').addEventListener('click', () => {
 });
 byId('exam-submit').addEventListener('click', () => submitExam());
 byId('retry').addEventListener('click', () => {
-  const mode = session.mode === 'exam' ? 'quiz' : session.mode;
+  const mode = ['exam', 'timed'].includes(session.mode) ? 'quiz' : session.mode;
   startRound({ ...readSettings(), mode }, resultRetryIds());
 });
 byId('review').addEventListener('click', () => goTo(0));
@@ -1736,4 +1761,31 @@ if (session) {
   renderRound();
 }
 setInterval(tick, 1000);
+
+// Add new releases at the top; the version is the dismissal key.
+const releases = [
+  { version: '2.1.0', date: '2026-12-14', changes: [
+    'Custom timed exams and exact question counts.',
+    'Optional question timing and speed comparisons in practice.',
+    'Practice and review questions without waiting.',
+    'A reusable update history.'
+  ] }
+];
+const changelog = byId('changelog-dialog');
+for (const release of releases) {
+  const section = make('section', 'dialog-section');
+  section.append(make('h3', '', release.version + ' · ' + release.date));
+  const list = make('ul');
+  for (const change of release.changes) list.append(make('li', '', change));
+  section.append(list);
+  byId('changelog-entries').append(section);
+}
+const changelogKey = 'ccna-recall-lab-seen-release';
+byId('changelog-open').addEventListener('click', () => changelog.showModal());
+changelog.addEventListener('close', () => {
+  try { localStorage.setItem(changelogKey, releases[0].version); } catch {}
+});
+try {
+  if (localStorage.getItem(changelogKey) !== releases[0].version) changelog.showModal();
+} catch { changelog.showModal(); }
 
