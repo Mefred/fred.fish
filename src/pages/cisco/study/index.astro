@@ -35,7 +35,7 @@ import "../../../styles/recall-lab.css";
             <label>Question pool
               <select id="pool">
                 <option value="all">All questions</option>
-                <option value="due">Due for review</option>
+                <option value="due">Previously answered (review)</option>
                 <option value="missed">Missed last time</option>
                 <option value="bookmarked">Bookmarked</option>
               </select>
@@ -144,7 +144,7 @@ import "../../../styles/recall-lab.css";
 <dialog id="help-dialog" aria-labelledby="help-title">
   <div class="dialog-header"><h2 id="help-title">Keyboard help</h2><button type="button" data-close>Close</button></div>
   <dl class="key-list" id="help-keys"></dl>
-  <p class="hint">Adaptive study always shows the answer choices and schedules missed questions to return. Mastery needs at least two correct answers when due after a day or more, including one after at least seven days. A miss resets that question’s mastery. Cram and exam rounds award no mastery credit.</p>
+  <p class="hint">Practice and review are available anytime. Adaptive study always shows the answer choices and schedules missed questions to return. Mastery needs at least two correct answers when due after a day or more, including one after at least seven days. A miss resets that question’s mastery. Cram and exam rounds award no mastery credit.</p>
 </dialog>
 <dialog id="jump-dialog" aria-labelledby="jump-title">
   <div class="dialog-header"><h2 id="jump-title">Questions in this round</h2><button type="button" data-close>Close</button></div>
