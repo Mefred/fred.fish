@@ -88,6 +88,13 @@ try {
     await page.reload();
     assert.equal(await page.locator("#seen").innerText(), "1 / 55", "study progress should persist after reload");
 
+    if (await roundSettings.getAttribute("open") === null) await roundSettings.locator("summary").click();
+    await page.locator("#mode").selectOption("adaptive");
+    await page.locator("#pool").selectOption("due");
+    await page.getByRole("button", { name: "Start new round" }).click();
+    assert.equal(await page.locator("#prompt").innerText(), prompt, "recently answered questions should be immediately available for adaptive review");
+    await page.locator("#pool").selectOption("all");
+
     const siteBackground = await page.locator("body").evaluate((body) => getComputedStyle(body).backgroundColor);
     await page.locator("#preferences-open").click();
     await page.locator("#pref-fit").check();
