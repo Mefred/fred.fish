@@ -825,7 +825,7 @@ function logAttempt(card, result, now = Date.now()) {
   if (result !== 'skipped') {
     record.attempts = (record.attempts ?? 0) + 1;
     record.last = result;
-    record.lastExposure = Math.max(record.lastExposure ?? 0, practicedAt);
+    record.lastExposure = Math.max(record.lastExposure ?? 0, now);
     if (result === 'wrong') {
       record.level = record.delayedRecalls = 0;
       record.longRecall = false;
