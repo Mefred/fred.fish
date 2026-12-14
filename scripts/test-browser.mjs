@@ -73,6 +73,9 @@ try {
 
     await page.goto(new URL("/cisco/", baseUrl).href);
     await page.getByRole("link", { name: "Launch study lab" }).first().click();
+    const changelog = page.locator("#changelog-dialog");
+    await changelog.waitFor({ state: "visible" });
+    await changelog.getByRole("button", { name: "Close" }).click();
     const roundSettings = page.locator("#settings");
     if (await roundSettings.getAttribute("open") === null) await roundSettings.locator("summary").click();
     await page.locator("#mode").selectOption("quiz");
@@ -86,6 +89,7 @@ try {
     assert.ok(await page.locator("#feedback").isVisible(), "checking a choice should show feedback");
     await page.getByRole("button", { name: /Next question/ }).click();
     await page.reload();
+    assert.equal(await changelog.isVisible(), false, "dismissed release should not reopen");
     assert.equal(await page.locator("#seen").innerText(), "1 / 55", "study progress should persist after reload");
 
     if (await roundSettings.getAttribute("open") === null) await roundSettings.locator("summary").click();

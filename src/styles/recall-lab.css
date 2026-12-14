@@ -242,3 +242,9 @@ kbd { border: 1px solid var(--line); border-radius: .28rem; padding: .08rem .3re
   .key-list dd { margin-bottom: .25rem; }
 }
 }
+
+.speed-comparison { font-weight: 700; }
+.speed-comparison[data-speed='faster'] { color: #16a34a; }
+.speed-comparison[data-speed='slower'] { color: #dc2626; }
+.speed-comparison[data-speed='same'] { color: #2563eb; }
+#round-form input[type='number'] { width: 100%; min-width: 0; }
