@@ -248,3 +248,5 @@ kbd { border: 1px solid var(--line); border-radius: .28rem; padding: .08rem .3re
 .speed-comparison[data-speed='slower'] { color: #dc2626; }
 .speed-comparison[data-speed='same'] { color: #2563eb; }
 #round-form input[type='number'] { width: 100%; min-width: 0; }
+
+#question-timing-notice { text-align: center; min-height: 1.4em; font-variant-numeric: tabular-nums; }

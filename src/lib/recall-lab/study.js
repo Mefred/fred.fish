@@ -130,7 +130,7 @@ function normalizeAttempts(value) {
     id: item.id, at: item.at, mode: item.mode, result: item.result,
     confidence: countValue(item.confidence, 3) || null,
     selections: normalizeSelection(item.selections, questions.get(item.id)),
-    elapsed: countValue(item.elapsed), gap: countValue(item.gap),
+    elapsed: item.result === 'correct' ? countValue(item.elapsed) : 0, gap: countValue(item.gap),
     delayed: item.delayed === true,
     credit: ['recognition', 'recall'].includes(item.credit) ? item.credit : null,
   }));
@@ -188,7 +188,7 @@ function restoreSettings(settings) {
 }
 
 function snapshot() {
-  return { app: backupId, version: 2, records, attempts, session, settings: readSettings() };
+  return { app: backupId, version: 2, records, attempts, session: session ? { ...session, cards: session.cards.map(card => card.result === 'wrong' || card.result === 'skipped' && session.submitted ? { ...card, elapsed: 0, previousElapsed: 0 } : card) } : null, settings: readSettings() };
 }
 
 function save({ replace = false } = {}) {
@@ -785,16 +785,6 @@ function renderFeedback(question, card) {
   const title = grade ? (card.result === 'correct' ? 'Correct' : 'Review this question') : 'Answer';
   feedback.replaceChildren(make('h3', '', title));
   feedback.dataset.result = card.result ?? '';
-  if (grade && card.elapsed) {
-    const seconds = Math.round(card.elapsed / 1000);
-    if (preferences.showTime) feedback.append(make('p', '', 'Question time: ' + seconds + ' s'));
-    if (preferences.showSpeed && card.previousElapsed) {
-      const delta = seconds - Math.round(card.previousElapsed / 1000);
-      const comparison = make('p', 'speed-comparison', delta < 0 ? Math.abs(delta) + ' s faster' : delta > 0 ? delta + ' s slower' : 'Same time');
-      comparison.dataset.speed = delta < 0 ? 'faster' : delta > 0 ? 'slower' : 'same';
-      feedback.append(comparison);
-    }
-  }
   const list = make('ul');
   question.correct.forEach((index, row) => {
     const answer = question.options[index];
@@ -862,13 +852,35 @@ function logAttempt(card, result, now = Date.now()) {
   }
   card.elapsed = (card.elapsed || 0) + (card.openedAt ? Math.max(0, now - card.openedAt) : 0);
   card.openedAt = 0;
-  card.previousElapsed = attempts.findLast(item => item.id === card.id && isGraded(item) && item.elapsed > 0)?.elapsed ?? 0;
+  card.previousElapsed = attempts.findLast(item => item.id === card.id && item.result === 'correct' && item.elapsed > 0)?.elapsed ?? 0;
   attempts.push({
     id: card.id, at: now, mode: session.mode, result,
-    selections: [...card.selections], elapsed: card.elapsed,
+    selections: [...card.selections], elapsed: result === 'correct' ? card.elapsed : 0,
     gap, delayed: Boolean(delayed), credit,
   });
   card.result = result;
+}
+
+let timingNoticeTimeout;
+function showQuestionTiming(card) {
+  const notice = byId('question-timing-notice');
+  clearTimeout(timingNoticeTimeout);
+  notice.textContent = '';
+  delete notice.dataset.speed;
+  if (!card.elapsed) return;
+  const precision = preferences.timePrecision;
+  const unit = 10 ** (3 - precision);
+  const ticks = Math.round(card.elapsed / unit);
+  const format = value => (value / 10 ** precision).toFixed(precision);
+  const parts = [];
+  if (preferences.showTime) parts.push(format(ticks) + ' s');
+  if (preferences.showSpeed && card.previousElapsed) {
+    const delta = ticks - Math.round(card.previousElapsed / unit);
+    parts.push(delta < 0 ? format(Math.abs(delta)) + ' s faster' : delta > 0 ? format(delta) + ' s slower' : 'Same time');
+    notice.dataset.speed = delta < 0 ? 'faster' : delta > 0 ? 'slower' : 'same';
+  }
+  notice.textContent = parts.join(' · ');
+  timingNoticeTimeout = setTimeout(() => { notice.textContent = ''; delete notice.dataset.speed; }, 3000);
 }
 
 function recordAnswer(correct) {
@@ -877,6 +889,7 @@ function recordAnswer(correct) {
   const now = Date.now();
   if (!correct) queueRetry(card);
   logAttempt(card, correct ? 'correct' : 'wrong', now);
+  showQuestionTiming(card);
   renderAnswerArea();
   byId('message').textContent = session.retries[card.id] ? 'A retry is queued.' : '';
   updateRoundCounts();
@@ -895,7 +908,12 @@ function primaryAction() {
       : 'Select ' + (question.correct.length === 1 ? 'one answer' : question.correct.length + ' answers') + '.';
     return;
   }
-  if (isExamOpen()) return next();
+  if (isExamOpen()) {
+    pauseQuestionClock();
+    card.previousElapsed = attempts.findLast(item => item.id === card.id && item.result === 'correct' && item.elapsed > 0)?.elapsed ?? 0;
+    showQuestionTiming(card);
+    return next();
+  }
   recordAnswer(correctSelection(card));
 }
 
@@ -1128,6 +1146,7 @@ function normalizePreferences(raw) {
     expand: raw?.expand === true,
     fit: raw?.fit === true,
     showTime: raw?.showTime === true, showSpeed: raw?.showSpeed === true,
+    timePrecision: [0, 1, 2, 3].includes(raw?.timePrecision) ? raw.timePrecision : 2,
     explanation: ['always', 'wrong', 'never'].includes(raw?.explanation) ? raw.explanation : 'always',
     bindings,
   };
@@ -1435,6 +1454,7 @@ function openPreferences() {
   byId('pref-fit').checked = preferences.fit;
   byId('pref-time').checked = preferences.showTime;
   byId('pref-speed').checked = preferences.showSpeed;
+  byId('pref-time-precision').value = String(preferences.timePrecision);
   syncAppearanceControls();
   renderShortcutFields();
   byId('shortcut-status').textContent = '';
@@ -1452,6 +1472,7 @@ function reviewReset() {
   resetScope = byId('reset-scope').value;
   const descriptions = {
     settings: 'Restore the shared appearance and shortcuts and this quiz’s round settings.',
+    timing: 'Clear saved question times for this quiz without deleting study progress.',
     data: 'Delete this quiz’s attempt history, bookmarks, mastery and current round.',
     all: 'Restore shared preferences and reset this quiz’s settings and progress.',
   };
@@ -1461,6 +1482,21 @@ function reviewReset() {
 }
 
 function applyReset() {
+  if (resetScope === 'timing') {
+    for (const attempt of attempts) attempt.elapsed = 0;
+    for (const card of session?.cards ?? []) {
+      card.elapsed = card.previousElapsed = 0;
+      card.openedAt = card.openedAt && !session.submitted && !isGraded(card) ? Date.now() : 0;
+    }
+    clearTimeout(timingNoticeTimeout);
+    const notice = byId('question-timing-notice');
+    notice.textContent = '';
+    delete notice.dataset.speed;
+    cancelReset();
+    byId('preferences-dialog').close();
+    save();
+    return;
+  }
   if (!['settings', 'data', 'all'].includes(resetScope)) return;
   if (resetScope !== 'data') {
     imageUpload++;
@@ -1485,6 +1521,10 @@ function applyReset() {
 }
 
 function setupPreferences() {
+  byId('pref-time-precision').addEventListener('change', event => {
+    preferences.timePrecision = Number(event.target.value);
+    savePreferences();
+  });
   for (const [id, key] of [['pref-time', 'showTime'], ['pref-speed', 'showSpeed']]) {
     byId(id).addEventListener('change', event => {
       preferences[key] = event.target.checked;
