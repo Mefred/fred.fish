@@ -130,7 +130,7 @@ function normalizeAttempts(value) {
     id: item.id, at: item.at, mode: item.mode, result: item.result,
     confidence: countValue(item.confidence, 3) || null,
     selections: normalizeSelection(item.selections, questions.get(item.id)),
-    elapsed: countValue(item.elapsed), gap: countValue(item.gap),
+    elapsed: item.result === 'correct' ? countValue(item.elapsed) : 0, gap: countValue(item.gap),
     delayed: item.delayed === true,
     credit: ['recognition', 'recall'].includes(item.credit) ? item.credit : null,
   }));
@@ -188,7 +188,7 @@ function restoreSettings(settings) {
 }
 
 function snapshot() {
-  return { app: backupId, version: 2, records, attempts, session, settings: readSettings() };
+  return { app: backupId, version: 2, records, attempts, session: session ? { ...session, cards: session.cards.map(card => card.result === 'wrong' || card.result === 'skipped' && session.submitted ? { ...card, elapsed: 0, previousElapsed: 0 } : card) } : null, settings: readSettings() };
 }
 
 function save({ replace = false } = {}) {
@@ -852,10 +852,10 @@ function logAttempt(card, result, now = Date.now()) {
   }
   card.elapsed = (card.elapsed || 0) + (card.openedAt ? Math.max(0, now - card.openedAt) : 0);
   card.openedAt = 0;
-  card.previousElapsed = attempts.findLast(item => item.id === card.id && isGraded(item) && item.elapsed > 0)?.elapsed ?? 0;
+  card.previousElapsed = attempts.findLast(item => item.id === card.id && item.result === 'correct' && item.elapsed > 0)?.elapsed ?? 0;
   attempts.push({
     id: card.id, at: now, mode: session.mode, result,
-    selections: [...card.selections], elapsed: card.elapsed,
+    selections: [...card.selections], elapsed: result === 'correct' ? card.elapsed : 0,
     gap, delayed: Boolean(delayed), credit,
   });
   card.result = result;
@@ -910,7 +910,7 @@ function primaryAction() {
   }
   if (isExamOpen()) {
     pauseQuestionClock();
-    card.previousElapsed = attempts.findLast(item => item.id === card.id && isGraded(item) && item.elapsed > 0)?.elapsed ?? 0;
+    card.previousElapsed = attempts.findLast(item => item.id === card.id && item.result === 'correct' && item.elapsed > 0)?.elapsed ?? 0;
     showQuestionTiming(card);
     return next();
   }
@@ -1472,6 +1472,7 @@ function reviewReset() {
   resetScope = byId('reset-scope').value;
   const descriptions = {
     settings: 'Restore the shared appearance and shortcuts and this quiz’s round settings.',
+    timing: 'Clear saved question times for this quiz without deleting study progress.',
     data: 'Delete this quiz’s attempt history, bookmarks, mastery and current round.',
     all: 'Restore shared preferences and reset this quiz’s settings and progress.',
   };
@@ -1481,6 +1482,21 @@ function reviewReset() {
 }
 
 function applyReset() {
+  if (resetScope === 'timing') {
+    for (const attempt of attempts) attempt.elapsed = 0;
+    for (const card of session?.cards ?? []) {
+      card.elapsed = card.previousElapsed = 0;
+      card.openedAt = card.openedAt && !session.submitted && !isGraded(card) ? Date.now() : 0;
+    }
+    clearTimeout(timingNoticeTimeout);
+    const notice = byId('question-timing-notice');
+    notice.textContent = '';
+    delete notice.dataset.speed;
+    cancelReset();
+    byId('preferences-dialog').close();
+    save();
+    return;
+  }
   if (!['settings', 'data', 'all'].includes(resetScope)) return;
   if (resetScope !== 'data') {
     imageUpload++;
