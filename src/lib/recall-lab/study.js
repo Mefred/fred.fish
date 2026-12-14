@@ -21,7 +21,7 @@ const defaultSettings = {
 const settingsFields = Object.keys(defaultSettings);
 const conceptFor = new Map(concepts.flatMap(([name, ids]) => ids.map(id => [id, name])));
 const modeHints = {
-  adaptive: 'Starts with due or new questions. Missed answers return after a few other questions, or next if none are available.',
+  adaptive: 'Prioritizes due or new questions, but all questions can be practiced at any time. Missed answers return after a few other questions, or next if none are available.',
   quiz: 'Check your choices to see immediate feedback.',
   cram: 'Review weak questions first, with fewer intervening questions before retries.',
   exam: 'One minute per question. Review answers after submitting.',
@@ -227,11 +227,6 @@ function dueAt(record) {
   return Math.max(record.due, gap);
 }
 
-function readyForStudy(id, now) {
-  const record = records[id];
-  return !record?.due || dueAt(record) <= now;
-}
-
 function isMastered(record, now) {
   return record?.delayedRecalls >= 2 && record.longRecall && !record.weak && now < record.due;
 }
@@ -240,7 +235,7 @@ function poolFor(settings, now = Date.now()) {
   return bank.filter(question => {
     if (settings.topic !== 'all' && !question.topic.startsWith(settings.topic + '.')) return false;
     const record = records[question.id];
-    if (settings.pool === 'due') return dueAt(record) <= now;
+    if (settings.pool === 'due') return Boolean(record?.attempts);
     if (settings.pool === 'missed') return record?.last === 'wrong';
     if (settings.pool === 'bookmarked') return record?.bookmarked === true;
     return true;
@@ -256,10 +251,9 @@ function updateStats(now = Date.now()) {
   byId('bookmarks').textContent = all.filter(record => record.bookmarked).length;
   const settings = readSettings();
   const pool = poolFor(settings, now);
-  const available = settings.mode === 'adaptive'
-    ? pool.filter(question => readyForStudy(question.id, now)).length : pool.length;
+  const available = pool.length;
   byId('pool-count').textContent = available + (available === 1 ? ' question' : ' questions')
-    + (settings.mode === 'adaptive' ? ' ready' : ' available');
+    + ' available';
   byId('mode-hint').textContent = modeHints[settings.mode];
   byId('round-form').querySelector('[type=submit]').disabled = pool.length === 0;
 }
@@ -346,8 +340,7 @@ function nextAdaptive(now) {
 
   const previousIds = new Set(session.cards.map(card => card.id));
   const previousConcept = conceptFor.get(session.cards.at(-1)?.id);
-  const candidates = session.deck.filter(id => !previousIds.has(id)
-    && (session.mode === 'cram' || readyForStudy(id, now)));
+  const candidates = session.deck.filter(id => !previousIds.has(id));
   candidates.sort((a, b) => priority(a, session.mode, now) - priority(b, session.mode, now)
     || Number(conceptFor.get(a) === previousConcept) - Number(conceptFor.get(b) === previousConcept)
     || (dueAt(records[a]) === dueAt(records[b]) ? 0 : dueAt(records[a]) - dueAt(records[b])));
@@ -464,11 +457,11 @@ function showResults() {
       + wrong + ' missed · ' + unfinished + ' unanswered'
     : cards.length
       ? correct + ' correct · ' + wrong + ' missed · ' + unfinished + ' skipped or unanswered'
-      : 'No questions are ready in this pool.';
+      : 'No questions in this pool.';
   const upcoming = Math.min(...deck.map(id => dueAt(records[id])).filter(time => time > Date.now()));
   const nextMessage = byId('result-next');
   nextMessage.hidden = isExam || !Number.isFinite(upcoming);
-  if (!nextMessage.hidden) nextMessage.textContent = 'Next scheduled review ' + timeLabel(upcoming);
+  if (!nextMessage.hidden) nextMessage.textContent = 'Recommended review (practice anytime) ' + timeLabel(upcoming);
   byId('retry').hidden = !resultRetryIds().length;
   byId('retry').textContent = 'Retry missed questions';
   byId('review').hidden = cards.length === 0;
