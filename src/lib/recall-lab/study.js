@@ -364,9 +364,18 @@ function advanceAdaptive(now = Date.now()) {
 
 function goTo(position) {
   if (!session || position < 0 || position >= session.cards.length) return;
+  pauseQuestionClock();
   session.position = position;
   session.finished = false;
   renderRound(true);
+}
+
+function pauseQuestionClock() {
+  const card = current();
+  if (card?.openedAt && !isGraded(card)) {
+    card.elapsed = (card.elapsed || 0) + Math.max(0, Date.now() - card.openedAt);
+    card.openedAt = 0;
+  }
 }
 
 function finishRound() {
@@ -500,7 +509,7 @@ function renderRound(focus = false) {
     } else {
       const card = current();
       const question = questions.get(card.id);
-      card.openedAt ||= Date.now();
+      if (!isGraded(card) && !session.submitted) card.openedAt ||= Date.now();
       byId('source-number').textContent = 'Source #' + question.id;
       byId('source-topic').textContent = conceptFor.get(question.id) + ' · ' + question.topic
         + (card.retry ? ' · Retry' : '');
@@ -776,7 +785,7 @@ function renderFeedback(question, card) {
   const title = grade ? (card.result === 'correct' ? 'Correct' : 'Review this question') : 'Answer';
   feedback.replaceChildren(make('h3', '', title));
   feedback.dataset.result = card.result ?? '';
-  if (grade && card.elapsed && !['exam', 'timed'].includes(session.mode)) {
+  if (grade && card.elapsed) {
     const seconds = Math.round(card.elapsed / 1000);
     if (preferences.showTime) feedback.append(make('p', '', 'Question time: ' + seconds + ' s'));
     if (preferences.showSpeed && card.previousElapsed) {
@@ -851,8 +860,9 @@ function logAttempt(card, result, now = Date.now()) {
       record.due = now + 10 * MINUTE;
     }
   }
-  card.elapsed = card.openedAt ? Math.max(0, now - card.openedAt) : 0;
-  card.previousElapsed = attempts.findLast(item => item.id === card.id && isGraded(item) && item.elapsed > 0 && !['exam', 'timed'].includes(item.mode))?.elapsed ?? 0;
+  card.elapsed = (card.elapsed || 0) + (card.openedAt ? Math.max(0, now - card.openedAt) : 0);
+  card.openedAt = 0;
+  card.previousElapsed = attempts.findLast(item => item.id === card.id && isGraded(item) && item.elapsed > 0)?.elapsed ?? 0;
   attempts.push({
     id: card.id, at: now, mode: session.mode, result,
     selections: [...card.selections], elapsed: card.elapsed,
@@ -925,6 +935,7 @@ function submitExam(timedOut = false) {
   if (!isExamOpen()) return;
   const now = Date.now();
   session.timedOut = timedOut || now >= session.deadline;
+  pauseQuestionClock();
   session.submitted = true;
   for (const card of session.cards) {
     const result = completeSelection(card) ? (correctSelection(card) ? 'correct' : 'wrong') : 'skipped';
