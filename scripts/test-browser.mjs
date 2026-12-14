@@ -93,6 +93,7 @@ try {
     await page.locator("#pool").selectOption("due");
     await page.getByRole("button", { name: "Start new round" }).click();
     assert.equal(await page.locator("#prompt").innerText(), prompt, "recently answered questions should be immediately available for adaptive review");
+    if (await roundSettings.getAttribute("open") === null) await roundSettings.locator("summary").click();
     await page.locator("#pool").selectOption("all");
 
     const siteBackground = await page.locator("body").evaluate((body) => getComputedStyle(body).backgroundColor);
