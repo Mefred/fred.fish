@@ -101,7 +101,6 @@ function normalizeSession(value) {
         optionOrder: validOrder(card.optionOrder, question.options.length) ? card.optionOrder : question.options.map((_, i) => i),
         rowOrder: validOrder(card.rowOrder, rowCount) ? card.rowOrder : (question.rows ?? []).map((_, i) => i),
         selections: normalizeSelection(card.selections, question),
-        notes: typeof card.notes === 'string' ? card.notes.slice(0, 2000) : '',
         revealed: card.revealed === true, assisted: card.assisted === true,
         result: isResult(card.result) ? card.result : null, confidence: countValue(card.confidence, 3) || null,
         openedAt: countValue(card.openedAt), exposedAt: countValue(card.exposedAt),
@@ -134,7 +133,6 @@ function normalizeAttempts(value) {
     format: item.format === 'recall' ? 'recall' : 'choice',
     confidence: countValue(item.confidence, 3) || null,
     selections: normalizeSelection(item.selections, questions.get(item.id)),
-    notes: typeof item.notes === 'string' ? item.notes.slice(0, 2000) : '',
     elapsed: countValue(item.elapsed), gap: countValue(item.gap),
     delayed: item.delayed === true, assisted: item.assisted === true,
     credit: ['recognition', 'recall'].includes(item.credit) ? item.credit : null,
@@ -292,7 +290,7 @@ function newCard(id, retry = false) {
     optionOrder: shuffledIndices(question.options, session.shuffleAnswers),
     rowOrder: shuffledIndices(question.rows ?? [], session.shuffleAnswers && !question.ordered),
     selections: question.rows ? question.rows.map(() => null) : [],
-    notes: '', result: null, openedAt: 0,
+    result: null, openedAt: 0,
     revealed: false, assisted: false, exposedAt: 0, previousExposure: 0,
   };
 }
@@ -574,24 +572,11 @@ function renderAnswerArea(focusKey) {
   area.className = 'answers';
   if (recall) {
     byId('instruction').textContent = showKey || card.revealed ? 'Compare the answer with what you recalled before revealing.'
-      : 'Recall the full answer. Say it aloud or write it below.';
+      : 'Recall the full answer.';
     if (question.rows && !card.revealed) {
       const prompts = make('ol');
       card.rowOrder.forEach(row => prompts.append(make('li', '', question.rows[row])));
       area.append(prompts);
-    }
-    if ((!card.revealed && !locked) || card.notes.trim()) {
-      const notes = make('textarea');
-      notes.setAttribute('aria-label', 'Recall notes');
-      notes.placeholder = 'Optional recall notes';
-      notes.maxLength = 2000;
-      notes.value = card.notes;
-      notes.readOnly = card.revealed || locked;
-      notes.addEventListener('input', () => {
-        card.notes = notes.value;
-        save();
-      });
-      area.append(notes);
     }
   } else if (question.rows) {
     byId('instruction').textContent = showKey ? 'Review the pairs below.'
@@ -890,7 +875,7 @@ function logAttempt(card, result, now = Date.now()) {
   }
   attempts.push({
     id: card.id, at: now, mode: session.mode, result, format: card.format,
-    selections: [...card.selections], notes: card.notes, elapsed: card.openedAt ? Math.max(0, practicedAt - card.openedAt) : 0,
+    selections: [...card.selections], elapsed: card.openedAt ? Math.max(0, practicedAt - card.openedAt) : 0,
     gap, delayed: Boolean(delayed), assisted: card.assisted, credit,
   });
   card.result = result;
@@ -1040,13 +1025,6 @@ function onKey(event) {
   }
   const combo = bindingFromEvent(event);
   if (combo === null) return;
-  if (target instanceof HTMLTextAreaElement && !target.readOnly && byId('answers').contains(target)) {
-    if (combos(preferences.bindings.notes).includes(combo)) {
-      event.preventDefault();
-      if (!event.repeat) primaryAction();
-    }
-    return;
-  }
   if (target.closest('input, select, textarea, [contenteditable]')) return;
 
   const card = current();
@@ -1109,7 +1087,6 @@ const shortcutGroups = [
     ['jump', 'Question list', 'j', 'any'],
     ['bookmark', 'Bookmark question', 'b', 'quiz'],
     ['choices', 'Show choices during recall', 'h', 'quiz'],
-    ['notes', 'Reveal while typing recall notes', 'Mod+Enter', 'notes'],
     ['exitRound', 'End round or review exam submission', '', 'quiz'],
   ]],
   ['Display', [
@@ -1156,7 +1133,6 @@ function combos(binding) {
 }
 
 function scopesOverlap(left, right) {
-  if (left === 'notes' || right === 'notes') return left === right;
   return left === right || left === 'any' || right === 'any' || left === 'quiz' || right === 'quiz'
     || (left === 'choice' && right === 'match') || (left === 'match' && right === 'choice');
 }
@@ -1637,7 +1613,7 @@ function openProgress() {
 }
 
 function describeSelection(attempt, question) {
-  if (attempt.format === 'recall') return attempt.notes.trim() || 'Recalled aloud or mentally.';
+  if (attempt.format === 'recall') return 'Recalled aloud or mentally.';
   if (question.rows) {
     return attempt.selections.map((choice, row) =>
       question.rows[row] + ' → ' + (choice === null ? 'Unanswered' : question.options[choice])).join('\n');

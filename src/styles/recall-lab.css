@@ -142,7 +142,6 @@ figcaption { margin-top: .28rem; font-size: .8rem; color: var(--muted); }
 .match-slot span:last-child { display: grid; gap: .2rem; }
 .match-slot small { color: inherit; }
 .match-option[draggable="true"] { cursor: grab; }
-textarea { width: 100%; min-height: 100px; padding: .72rem; resize: vertical; }
 .feedback { border-left: 3px solid var(--accent); padding: .8rem 1rem; margin: .85rem 0; background: var(--wash); border-radius: .4rem; overflow-wrap: anywhere; }
 .feedback[data-result="wrong"] { border-left-color: var(--fail); background: var(--fail-bg); }
 .feedback p { margin-top: .4rem; }
