@@ -76,6 +76,8 @@ try {
     const roundSettings = page.locator("#settings");
     if (await roundSettings.getAttribute("open") === null) await roundSettings.locator("summary").click();
     await page.locator("#mode").selectOption("quiz");
+    await page.locator("#shuffle-questions").uncheck();
+    await page.locator("#shuffle-answers").uncheck();
     await page.getByRole("button", { name: "Start new round" }).click();
     const prompt = await page.locator("#prompt").innerText();
     assert.ok(prompt, "the study round should display a question");
