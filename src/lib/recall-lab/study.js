@@ -868,12 +868,15 @@ function showQuestionTiming(card) {
   notice.textContent = '';
   delete notice.dataset.speed;
   if (!card.elapsed) return;
-  const seconds = Math.round(card.elapsed / 1000);
+  const precision = preferences.timePrecision;
+  const unit = 10 ** (3 - precision);
+  const ticks = Math.round(card.elapsed / unit);
+  const format = value => (value / 10 ** precision).toFixed(precision);
   const parts = [];
-  if (preferences.showTime) parts.push(seconds + ' s');
+  if (preferences.showTime) parts.push(format(ticks) + ' s');
   if (preferences.showSpeed && card.previousElapsed) {
-    const delta = seconds - Math.round(card.previousElapsed / 1000);
-    parts.push(delta < 0 ? Math.abs(delta) + ' s faster' : delta > 0 ? delta + ' s slower' : 'Same time');
+    const delta = ticks - Math.round(card.previousElapsed / unit);
+    parts.push(delta < 0 ? format(Math.abs(delta)) + ' s faster' : delta > 0 ? format(delta) + ' s slower' : 'Same time');
     notice.dataset.speed = delta < 0 ? 'faster' : delta > 0 ? 'slower' : 'same';
   }
   notice.textContent = parts.join(' · ');
@@ -1143,6 +1146,7 @@ function normalizePreferences(raw) {
     expand: raw?.expand === true,
     fit: raw?.fit === true,
     showTime: raw?.showTime === true, showSpeed: raw?.showSpeed === true,
+    timePrecision: [0, 1, 2, 3].includes(raw?.timePrecision) ? raw.timePrecision : 2,
     explanation: ['always', 'wrong', 'never'].includes(raw?.explanation) ? raw.explanation : 'always',
     bindings,
   };
@@ -1450,6 +1454,7 @@ function openPreferences() {
   byId('pref-fit').checked = preferences.fit;
   byId('pref-time').checked = preferences.showTime;
   byId('pref-speed').checked = preferences.showSpeed;
+  byId('pref-time-precision').value = String(preferences.timePrecision);
   syncAppearanceControls();
   renderShortcutFields();
   byId('shortcut-status').textContent = '';
@@ -1500,6 +1505,10 @@ function applyReset() {
 }
 
 function setupPreferences() {
+  byId('pref-time-precision').addEventListener('change', event => {
+    preferences.timePrecision = Number(event.target.value);
+    savePreferences();
+  });
   for (const [id, key] of [['pref-time', 'showTime'], ['pref-speed', 'showSpeed']]) {
     byId(id).addEventListener('change', event => {
       preferences[key] = event.target.checked;
