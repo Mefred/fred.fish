@@ -785,16 +785,6 @@ function renderFeedback(question, card) {
   const title = grade ? (card.result === 'correct' ? 'Correct' : 'Review this question') : 'Answer';
   feedback.replaceChildren(make('h3', '', title));
   feedback.dataset.result = card.result ?? '';
-  if (grade && card.elapsed) {
-    const seconds = Math.round(card.elapsed / 1000);
-    if (preferences.showTime) feedback.append(make('p', '', 'Question time: ' + seconds + ' s'));
-    if (preferences.showSpeed && card.previousElapsed) {
-      const delta = seconds - Math.round(card.previousElapsed / 1000);
-      const comparison = make('p', 'speed-comparison', delta < 0 ? Math.abs(delta) + ' s faster' : delta > 0 ? delta + ' s slower' : 'Same time');
-      comparison.dataset.speed = delta < 0 ? 'faster' : delta > 0 ? 'slower' : 'same';
-      feedback.append(comparison);
-    }
-  }
   const list = make('ul');
   question.correct.forEach((index, row) => {
     const answer = question.options[index];
@@ -871,12 +861,32 @@ function logAttempt(card, result, now = Date.now()) {
   card.result = result;
 }
 
+let timingNoticeTimeout;
+function showQuestionTiming(card) {
+  const notice = byId('question-timing-notice');
+  clearTimeout(timingNoticeTimeout);
+  notice.textContent = '';
+  delete notice.dataset.speed;
+  if (!card.elapsed) return;
+  const seconds = Math.round(card.elapsed / 1000);
+  const parts = [];
+  if (preferences.showTime) parts.push(seconds + ' s');
+  if (preferences.showSpeed && card.previousElapsed) {
+    const delta = seconds - Math.round(card.previousElapsed / 1000);
+    parts.push(delta < 0 ? Math.abs(delta) + ' s faster' : delta > 0 ? delta + ' s slower' : 'Same time');
+    notice.dataset.speed = delta < 0 ? 'faster' : delta > 0 ? 'slower' : 'same';
+  }
+  notice.textContent = parts.join(' · ');
+  timingNoticeTimeout = setTimeout(() => { notice.textContent = ''; delete notice.dataset.speed; }, 3000);
+}
+
 function recordAnswer(correct) {
   const card = current();
   if (!card || isLocked(card) || isExamOpen()) return;
   const now = Date.now();
   if (!correct) queueRetry(card);
   logAttempt(card, correct ? 'correct' : 'wrong', now);
+  showQuestionTiming(card);
   renderAnswerArea();
   byId('message').textContent = session.retries[card.id] ? 'A retry is queued.' : '';
   updateRoundCounts();
@@ -895,7 +905,12 @@ function primaryAction() {
       : 'Select ' + (question.correct.length === 1 ? 'one answer' : question.correct.length + ' answers') + '.';
     return;
   }
-  if (isExamOpen()) return next();
+  if (isExamOpen()) {
+    pauseQuestionClock();
+    card.previousElapsed = attempts.findLast(item => item.id === card.id && isGraded(item) && item.elapsed > 0)?.elapsed ?? 0;
+    showQuestionTiming(card);
+    return next();
+  }
   recordAnswer(correctSelection(card));
 }
 
