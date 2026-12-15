@@ -1,10 +1,16 @@
-# Accounts and ranked Recall Lab (draft)
-Apply the migration in a development Supabase project first. The production project URL and publishable key are public; never commit service role credentials.
-In Authentication URL configuration set Site URL to https://fred.fish and allow https://fred.fish/account/. Enable email confirmation and configure custom SMTP before public signup.
-The account route implements basic authentication and recovery. The schema defaults profiles to private and denies client score writes.
-## Remaining before merge
-- Integrate account links and profile editor, public profile pages, privacy controls and deletion.
-- Generate versioned full-bank, module-group and individual-module categories from quizzes.js, preserving bank-qualified question IDs and matching-question semantics.
-- Implement authenticated server-side ranked sessions, server timestamps, answer validation, transactional finalization and rate limits. Public practice answer banks mean automation cannot be prevented entirely.
-- Implement best-per-user rankings, period filters, profile statistics and progress sync. Do not import local records as ranked scores.
-- Test RLS with two accounts and anonymous access; test email confirmation/recovery, browser flows and Astro build. No production migration has been applied.
+# Recall Lab accounts and ranked exams (draft)
+Use a development Supabase project first. Never commit service-role credentials.
+1. Apply all four SQL migrations in filename order using the SQL editor or Supabase CLI.
+2. From repository root run `node scripts/generate-ranked-bank.mjs ranked-bank.sql` and execute the generated SQL in the SQL editor. Repeat after question-bank changes; previous versions remain available.
+3. In Authentication URL configuration set Site URL to https://fred.fish and allow https://fred.fish/account/. Enable email confirmation and configure custom SMTP before public signup.
+4. Verify with two test accounts and anonymous access before merging. Test registration, recovery, profile visibility, backup isolation, account deletion, exam grading, duplicate submissions, rate limits and all leaderboard categories.
+5. Run the existing Astro build and browser checks.
+## Design
+Ranked exams use authenticated PostgreSQL RPCs, server timestamps, immutable versioned banks and transactional result insertion. Browser writes to ranked results are denied. Practice answer banks are public, so automation cannot be fully prevented.
+Cloud progress is explicit versioned snapshots, not automatic merge or live synchronization. Restore only replaces keys present in the snapshot; local records are not ranked results. Close other study tabs before restoring. Account deletion removes server-side profile, results, sessions and backups, not local practice records.
+## Remaining
+- Validate bank generator and migrations against real PostgreSQL/Supabase; verify all question types and exhibits.
+- Improve ranked exam navigation, timer, accessibility and mobile presentation.
+- Add study streaks, detailed analytics, optional automatic synchronization, account reauthentication and abuse controls.
+- Add automated integration tests and changelog entry.
+No production migration has been applied. Do not merge until verified.
