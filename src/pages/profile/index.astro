@@ -4,7 +4,7 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
 <SiteLayout title="Player profile — fred.fish" description="Recall Lab player statistics.">
 <section class="container player">
 <a href="/cisco/leaderboard/">Back to leaderboards</a>
-<div id="banner" class="banner"><span id="avatar" aria-label="Avatar"></span></div><h1 id="name">Player profile</h1><p id="handle"></p><p id="bio"></p>
+<div id="banner" class="banner"><span id="avatar" role="img" aria-label="Avatar"></span></div><h1 id="name">Player profile</h1><p id="handle"></p><p id="bio"></p>
 <p id="status" role="status">Loading profile…</p>
 <dl id="stats" hidden><dt>Ranked attempts</dt><dd id="attempts"></dd><dt>Accuracy</dt><dd id="accuracy"></dd><dt>Average seconds per question</dt><dd id="speed"></dd></dl>
 <h2>Activity</h2><p id="streak"></p><p>Daily accuracy · last 90 days (UTC)</p><div id="activity" class="activity"></div><h2>Achievements</h2><ul id="achievements"></ul><h2>Personal bests</h2><ul id="bests"></ul>
