@@ -1,8 +1,6 @@
 ---
 import SiteLayout from "../../../layouts/SiteLayout.astro";
 import RecallNav from "../../../components/RecallNav.astro";
-import {quizzes} from "../../../lib/recall-lab/quizzes.js";
-const categories = [["all","Complete exam"], ...quizzes.map(q=>[q.id,q.range + " · " + q.title]), ...Array.from(new Map(quizzes.flatMap(q=>q.topics.map(([id,name])=>[id,name] as const))).entries()).map(([id,name])=>["module-"+id,"Module "+id+" · "+name])];
 ---
 <SiteLayout title="Leaderboards — Recall Lab" description="Compare ranked Recall Lab results." active="projects" favicon="/images/recall-lab.svg">
 <section class="container board-page">
@@ -11,20 +9,23 @@ const categories = [["all","Complete exam"], ...quizzes.map(q=>[q.id,q.range + "
     <div>
       <p class="eyebrow">Competitive</p>
       <h1>Leaderboards</h1>
-      <p class="muted">Ranked by accuracy first, then fastest completion time. One best result per player and question-bank version.</p>
+      <p class="muted">Ranked by accuracy first, then fastest completion time. One best result per player per question-bank version.</p>
     </div>
-    <a class="button-primary" id="start-ranked" href="/cisco/study/?mode=ranked">Start ranked exam</a>
+    <a class="button-primary" id="start-ranked" href="/cisco/study/?mode=ranked&category=all">Start ranked exam</a>
   </div>
 
   <div class="filters" aria-label="Leaderboard filters">
-    <label>Category
-      <select id="board">{categories.map(([id,name])=><option value={id}>{name}</option>)}</select>
+    <label>
+      <span class="filter-label">Category</span>
+      <select id="board" aria-label="Leaderboard category"></select>
     </label>
-    <label>Question bank
-      <select id="version"></select>
+    <label>
+      <span class="filter-label">Question bank</span>
+      <select id="version" aria-label="Question bank version"></select>
     </label>
-    <label>Period
-      <select id="period">
+    <label>
+      <span class="filter-label">Period</span>
+      <select id="period" aria-label="Time period">
         <option value="all">All time</option>
         <option value="day">Last 24 hours</option>
         <option value="week">Last 7 days</option>
@@ -33,193 +34,529 @@ const categories = [["all","Complete exam"], ...quizzes.map(q=>[q.id,q.range + "
     </label>
   </div>
 
-  <p id="status" class="status" role="status">Loading…</p>
+  <div id="category-info" class="category-info" hidden>
+    <span class="category-chip" id="category-chip"></span>
+    <span class="category-meta" id="category-meta"></span>
+  </div>
 
-  <div class="board-layout">
-    <div class="board-main">
-      <div class="table-wrap">
+  <p id="status" class="status" role="status">Loading leaderboard…</p>
+
+  <div id="board-error" class="board-state board-error" hidden>
+    <h2>Leaderboard unavailable</h2>
+    <p>We couldn't load ranked results. Try again later.</p>
+    <button id="retry-board" type="button" class="button-primary">Retry</button>
+  </div>
+
+  <div id="board-empty" class="board-state board-empty" hidden>
+    <h2>No ranked results yet</h2>
+    <p>Be the first to complete a ranked exam in this category.</p>
+    <a id="empty-start-ranked" class="button-primary" href="#">Start ranked exam</a>
+  </div>
+
+  <div id="board-wrap" class="board-wrap" hidden>
+    <div class="board-updating" id="board-updating"></div>
+    <div class="board-layout">
+      <div class="board-main">
         <table class="board-table">
-          <thead><tr><th>Rank</th><th>Player</th><th>Accuracy</th><th>Time</th><th>Per question</th></tr></thead>
+          <thead>
+            <tr>
+              <th scope="col" class="rank-col">Rank</th>
+              <th scope="col" class="player-col">Player</th>
+              <th scope="col" class="num-col">Accuracy</th>
+              <th scope="col" class="num-col">Time</th>
+              <th scope="col" class="num-col">Per question</th>
+            </tr>
+          </thead>
           <tbody id="results"></tbody>
         </table>
+        <div class="board-footer">
+          <button id="load-more" type="button" class="ghost-btn" hidden>Load more results</button>
+        </div>
       </div>
-      <div class="board-footer">
-        <button id="load-more" type="button" class="ghost-btn" hidden>Load more</button>
-      </div>
+      <aside class="board-aside">
+        <div class="aside-card rank-card">
+          <h2>Your position</h2>
+          <p id="my-rank" class="aside-big">—</p>
+          <p id="my-detail" class="muted"></p>
+        </div>
+        <div class="aside-card best-card">
+          <h2>Your personal best</h2>
+          <p id="my-best" class="aside-big">—</p>
+          <p id="my-best-detail" class="muted"></p>
+          <a id="best-to-leaderboard" class="button-link ghost" href="#" hidden>View on leaderboard</a>
+        </div>
+      </aside>
     </div>
-    <aside class="board-aside">
-      <div class="aside-card">
-        <h2>Your position</h2>
-        <p id="my-rank" class="aside-big">Sign in to see your rank.</p>
-        <p id="my-detail" class="muted"></p>
-      </div>
-      <div class="aside-card">
-        <h2>Personal best</h2>
-        <p id="my-best" class="aside-big">–</p>
-        <p id="my-best-detail" class="muted"></p>
-      </div>
-    </aside>
   </div>
 </section>
 <script is:inline type="module">
 import { getSupabase } from "/recall-supabase.js";
-const client=getSupabase();
-const el=id=>document.getElementById(id),board=el("board"),version=el("version"),period=el("period"),status=el("status"),results=el("results");
-let categories=[],generation=0,rows=[],shown=0,pageSize=50,me=null;
+import { initAuth, subscribe, profileImageUrl } from "/recall-auth.js";
+import {
+  resolveCategory, formatDuration, formatAccuracy, formatAvgTime,
+  rankBadge, rankPlacementText, createPlayerIdentity, CATEGORIES,
+} from "/recall-format.js";
 
-function fmtMs(ms){ return (ms/1000).toFixed(2)+'s'; }
-function fmtPct(c,t){ return t? (c/t*100).toFixed(1)+'%' : '—'; }
+const client = getSupabase();
+const el = (id) => document.getElementById(id);
+const board = el("board");
+const versionSel = el("version");
+const periodSel = el("period");
+const status = el("status");
+const results = el("results");
+const boardWrap = el("board-wrap");
+const boardError = el("board-error");
+const boardEmpty = el("board-empty");
+const categoryInfo = el("category-info");
+const categoryChip = el("category-chip");
+const categoryMeta = el("category-meta");
+const startRanked = el("start-ranked");
+const emptyStartRanked = el("empty-start-ranked");
+const loadMore = el("load-more");
+const retryBoard = el("retry-board");
+const myRank = el("my-rank");
+const myDetail = el("my-detail");
+const myBest = el("my-best");
+const myBestDetail = el("my-best-detail");
+const bestToLeaderboard = el("best-to-leaderboard");
 
-function renderRows(){
+const PAGE_SIZE = 50;
+let categoriesByBoard = new Map(); // category -> [{bank_version}]
+let generation = 0;
+let rows = [];
+let shown = 0;
+let me = null;
+let meProfile = null;
+let abort = null;
+let updating = false;
+
+function setUpdating(v) {
+  updating = v;
+  el("board-updating").classList.toggle("active", v);
+}
+function showState(kind) {
+  boardWrap.hidden = kind !== "wrap";
+  boardError.hidden = kind !== "error";
+  boardEmpty.hidden = kind !== "empty";
+  status.hidden = kind !== "status";
+}
+function setStatus(msg) {
+  status.textContent = msg;
+  showState("status");
+}
+
+function categoryLabel(value) {
+  const entry = CATEGORIES[value] || resolveCategory(value);
+  return entry.label;
+}
+function categoryMetaText(value) {
+  const entry = CATEGORIES[value] || resolveCategory(value);
+  return entry.questionCount ? entry.questionCount + " questions" : "";
+}
+
+function populateBoard() {
+  board.replaceChildren();
+  // Prefer categories that have ranked results, then the rest.
+  const ordered = [...categoriesByBoard.keys()].sort((a, b) => {
+    const aHas = categoriesByBoard.get(a).length > 0;
+    const bHas = categoriesByBoard.get(b).length > 0;
+    if (aHas === bHas) {
+      const ia = Object.keys(CATEGORIES).indexOf(a);
+      const ib = Object.keys(CATEGORIES).indexOf(b);
+      return ia - ib;
+    }
+    return aHas ? -1 : 1;
+  });
+  for (const value of ordered) {
+    const entry = CATEGORIES[value] || resolveCategory(value);
+    const opt = document.createElement("option");
+    opt.value = value;
+    opt.textContent = entry.label + (entry.questionCount ? " · " + entry.questionCount + " questions" : "");
+    opt.dataset.category = value;
+    board.append(opt);
+  }
+}
+
+function populateVersions(value) {
+  versionSel.replaceChildren();
+  const opts = (categoriesByBoard.get(value) || []);
+  // Newest version first is not knowable without dates; keep insertion order but
+  // mark the version matching the live ranked bank when known via data-current.
+  let currentVersion = null;
+  try {
+    currentVersion = localStorage.getItem("ccna-recall-lab-ranked-version");
+  } catch {}
+  for (const { bank_version } of opts) {
+    const opt = document.createElement("option");
+    opt.value = bank_version;
+    opt.textContent = bank_version;
+    if (currentVersion && bank_version === currentVersion) opt.dataset.current = "true";
+    versionSel.append(opt);
+  }
+  if (!versionSel.value && opts[0]) versionSel.value = opts[0].bank_version;
+  const url = new URL(location.href);
+  const wanted = url.searchParams.get("version");
+  if (wanted && [...versionSel.options].some((o) => o.value === wanted)) versionSel.value = wanted;
+}
+
+function updateCategoryInfo(value) {
+  const entry = CATEGORIES[value] || resolveCategory(value);
+  categoryChip.textContent = entry.label;
+  categoryMeta.textContent = entry.title ? entry.title + " · " + entry.questionCount + " questions" : entry.questionCount + " questions";
+  categoryInfo.hidden = false;
+  startRanked.href = "/cisco/study/?mode=ranked&category=" + encodeURIComponent(value);
+  emptyStartRanked.href = "/cisco/study/?mode=ranked&category=" + encodeURIComponent(value);
+}
+
+async function fetchProfilesByUsernames(usernames) {
+  if (!usernames.length) return {};
+  const { data, error } = await client
+    .from("profiles")
+    .select("id, username, display_name, avatar, avatar_image, accent")
+    .in("username", usernames);
+  if (error) return {};
+  const map = {};
+  for (const p of data || []) map[p.username] = p;
+  return map;
+}
+
+function renderRows() {
   results.replaceChildren();
   const slice = rows.slice(0, shown);
-  const myIndex = me ? rows.findIndex(r=>r.username===me.username) : -1;
+  const myIndex = me ? rows.findIndex((r) => r.username === me.username) : -1;
+  let meRankEl = null;
   slice.forEach((r, idx) => {
-    const tr=document.createElement("tr");
-    const isMe = me && r.username===me.username;
-    if(isMe) tr.className='me';
-    if(r.rank===1) tr.classList.add('top1');
-    if(r.rank===2) tr.classList.add('top2');
-    if(r.rank===3) tr.classList.add('top3');
-    const cells = [
-      r.rank<=3 ? (r.rank===1?'🥇':r.rank===2?'🥈':'🥉') + ' ' + r.rank : String(r.rank),
-      null,
-      r.correct+"/"+r.total+" ("+fmtPct(r.correct,r.total)+")",
-      fmtMs(r.elapsed_ms),
-      fmtMs(r.elapsed_ms/r.total)
-    ];
-    cells.forEach((value,i)=>{
-      const td=document.createElement('td');
-      if(i===1){
-        const wrap=document.createElement('div'); wrap.className='player-cell';
-        const avatar=document.createElement('span'); avatar.className='avatar-dot'; avatar.textContent=(r.display_name||r.username||'?').slice(0,1).toUpperCase();
-        const a=document.createElement('a'); a.href='/profile/?user='+encodeURIComponent(r.username); a.textContent=r.display_name||r.username;
-        const handle=document.createElement('span'); handle.className='handle'; handle.textContent='@'+r.username;
-        const nameWrap=document.createElement('span'); nameWrap.className='name-wrap'; nameWrap.append(a,handle);
-        wrap.append(avatar,nameWrap); td.append(wrap);
-      } else { td.textContent=value; }
-      tr.append(td);
-    });
+    const tr = document.createElement("tr");
+    tr.className = "board-row";
+    const isMe = me && r.username === me.username;
+    if (isMe) {
+      tr.classList.add("me");
+      meRankEl = tr;
+    }
+    if (r.rank === 1) tr.classList.add("top-1");
+    else if (r.rank === 2) tr.classList.add("top-2");
+    else if (r.rank === 3) tr.classList.add("top-3");
+
+    // Rank cell
+    const rankTd = document.createElement("td");
+    rankTd.className = "rank-cell";
+    rankTd.append(rankBadge(r.rank));
+    tr.append(rankTd);
+
+    // Player cell (entire identity clickable -> profile)
+    const playerTd = document.createElement("td");
+    playerTd.className = "player-cell";
+    const profile = r._profile || null;
+    playerTd.append(createPlayerIdentity(profile || { username: r.username, display_name: r.display_name }));
+    tr.append(playerTd);
+
+    // Accuracy: prominent % with correct/total underneath
+    const accTd = document.createElement("td");
+    accTd.className = "num-cell accuracy-cell";
+    const accWrap = document.createElement("div");
+    accWrap.className = "stat-stack";
+    const accBig = document.createElement("span");
+    accBig.className = "stat-value";
+    accBig.textContent = formatAccuracy(r.correct, r.total);
+    const accSub = document.createElement("span");
+    accSub.className = "stat-sub";
+    accSub.textContent = r.correct + "/" + r.total + " correct";
+    accWrap.append(accBig, accSub);
+    accTd.append(accWrap);
+    tr.append(accTd);
+
+    // Completion time
+    const timeTd = document.createElement("td");
+    timeTd.className = "num-cell time-cell";
+    timeTd.textContent = formatDuration(r.elapsed_ms);
+    tr.append(timeTd);
+
+    // Average time per question
+    const avgTd = document.createElement("td");
+    avgTd.className = "num-cell avg-cell";
+    avgTd.textContent = formatAvgTime(r.elapsed_ms, r.total);
+    tr.append(avgTd);
+
     results.append(tr);
-    // show delta to player above/below for context near me
   });
-  el('load-more').hidden = shown >= rows.length;
-  // my position
-  const myRow = myIndex>=0 ? rows[myIndex] : null;
-  if(!me){ el('my-rank').textContent='Sign in to see your rank.'; el('my-detail').textContent=''; }
-  else if(!myRow){ el('my-rank').textContent='Not ranked yet'; el('my-detail').textContent = rows.length ? 'Complete this category to appear on the board.' : 'No results yet for this filter.'; }
-  else {
-    el('my-rank').textContent = '#'+myRow.rank+' of '+rows.length;
-    const prev = rows[myIndex-1];
-    let detail = myRow.correct+'/'+myRow.total+' · '+fmtMs(myRow.elapsed_ms);
-    if(prev){
-      const timeDiff = (myRow.elapsed_ms - prev.elapsed_ms)/1000;
+
+  loadMore.hidden = shown >= rows.length;
+
+  // Your position
+  if (!me) {
+    myRank.textContent = "Sign in";
+    myRank.className = "aside-big muted";
+    myDetail.textContent = "Sign in to see your rank on the board.";
+  } else if (myIndex < 0) {
+    myRank.textContent = "Not ranked yet";
+    myDetail.textContent = rows.length
+      ? "Complete this category to appear on the board."
+      : "No results yet for this filter.";
+  } else {
+    const myRow = rows[myIndex];
+    myRank.textContent = rankPlacementText(myRow.rank, rows.length);
+    myRank.className = "aside-big";
+    let detail = myRow.correct + "/" + myRow.total + " · " + formatDuration(myRow.elapsed_ms);
+    const prev = rows[myIndex - 1];
+    if (prev) {
       const scoreDiff = prev.correct - myRow.correct;
-      if(scoreDiff===0) detail += ' · '+timeDiff.toFixed(2)+'s behind #'+prev.rank;
-      else detail += ' · '+scoreDiff+' correct behind #'+prev.rank;
-    } else { detail += ' · Top of the board'; }
-    el('my-detail').textContent = detail;
+      if (scoreDiff === 0) {
+        const timeDiff = (myRow.elapsed_ms - prev.elapsed_ms) / 1000;
+        detail += " · " + timeDiff.toFixed(2) + "s behind #" + prev.rank;
+      } else {
+        detail += " · " + scoreDiff + " correct behind #" + prev.rank;
+      }
+    } else {
+      detail += " · Top of the board";
+    }
+    myDetail.textContent = detail;
   }
 }
 
-async function refresh(){
-  const ticket=++generation; rows=[]; shown=0; results.replaceChildren();
-  if(!version.value){status.textContent="No ranked results for this category yet."; renderRows(); return;}
-  status.textContent="Loading…";
-  const {data,error}=await client.rpc("ranked_leaderboard",{board:board.value,version:version.value,period:period.value});
-  if(ticket!==generation) return;
-  if(error){status.textContent="Leaderboard unavailable."; console.error(error); return;}
-  rows = data||[];
-  shown = Math.min(pageSize, rows.length);
-  // ensure current user visible
-  if(me){
-    const myIndex = rows.findIndex(r=>r.username===me.username);
-    if(myIndex >= shown) shown = Math.min(rows.length, myIndex + 5);
+async function refresh() {
+  if (updating) return;
+  const ticket = ++generation;
+  rows = [];
+  shown = 0;
+  results.replaceChildren();
+  setUpdating(true);
+  setStatus("Loading results…");
+  const boardValue = board.value;
+  const versionValue = versionSel.value;
+  const periodValue = periodSel.value;
+  updateCategoryInfo(boardValue);
+
+  if (!versionValue) {
+    setStatus("No ranked results for this category yet.");
+    showState("empty");
+    setUpdating(false);
+    return;
   }
-  status.textContent = rows.length ? rows.length + " player" + (rows.length===1?"":"s") : "No ranked results in this period.";
-  renderRows();
-  loadMyBest();
+
+  try {
+    const { data, error } = await client.rpc("ranked_leaderboard", {
+      board: boardValue,
+      version: versionValue,
+      period: periodValue,
+    });
+    if (ticket !== generation) return;
+    setUpdating(false);
+    if (error) {
+      console.error(error);
+      setStatus("Leaderboard unavailable.");
+      showState("error");
+      return;
+    }
+    rows = data || [];
+    // Attach profile (avatar / accent) data via a single batch lookup.
+    const usernames = [...new Set(rows.map((r) => r.username))];
+    const profileMap = await fetchProfilesByUsernames(usernames);
+    if (ticket !== generation) return;
+    for (const r of rows) r._profile = profileMap[r.username] || null;
+
+    shown = Math.min(PAGE_SIZE, rows.length);
+    // Keep the current user visible when they are on the board.
+    if (me) {
+      const myIndex = rows.findIndex((r) => r.username === me.username);
+      if (myIndex >= shown) shown = Math.min(rows.length, myIndex + 5);
+    }
+    renderRows();
+    if (rows.length) setStatus(rows.length + " player" + (rows.length === 1 ? "" : "s"));
+    else setStatus("No ranked results in this period.");
+    showState(rows.length ? "wrap" : "empty");
+    await loadMyBest();
+  } catch (e) {
+    if (ticket !== generation) return;
+    setUpdating(false);
+    console.error(e);
+    setStatus("Leaderboard unavailable.");
+    showState("error");
+  }
 }
 
-async function loadMyBest(){
-  const bestEl=el('my-best'), detail=el('my-best-detail');
-  if(!me){ bestEl.textContent='–'; detail.textContent='Sign in to track personal bests.'; return; }
-  const {data:profile} = await client.from('profiles').select('id,username').eq('username',me.username).maybeSingle();
-  // need id - easier use session
-  const {data:{session}} = await client.auth.getSession();
-  const user=session?.user; if(!user){ bestEl.textContent='–'; detail.textContent=''; return; }
-  const {data:bests} = await client.rpc('player_bests',{player:user.id});
-  const best=(bests||[]).find(b=>b.category===board.value);
-  if(!best){ bestEl.textContent='No result yet'; detail.textContent='Complete this category to set a personal best.'; return; }
-  bestEl.textContent = best.correct+'/'+best.total;
-  detail.textContent = fmtPct(best.correct,best.total) + ' · ' + fmtMs(best.elapsed_ms) + ' · ' + fmtMs(best.elapsed_ms/best.total) + ' per question';
+async function loadMyBest() {
+  if (!me) {
+    myBest.textContent = "—";
+    myBestDetail.textContent = "Sign in to track personal bests.";
+    bestToLeaderboard.hidden = true;
+    return;
+  }
+  try {
+    const { data: bests } = await client.rpc("player_best_records", { player: meProfile.id });
+    const best = (bests || []).find((b) => b.category === board.value && b.bank_version === versionSel.value);
+    if (!best) {
+      myBest.textContent = "No result yet";
+      myBestDetail.textContent = "Complete this category to set a personal best.";
+      bestToLeaderboard.hidden = true;
+      return;
+    }
+    const correct = Number(best.correct) || 0;
+    const total = Number(best.total) || 0;
+    myBest.innerHTML = "";
+    const big = document.createElement("span");
+    big.className = "best-value";
+    big.textContent = formatAccuracy(correct, total);
+    const sub = document.createElement("span");
+    sub.className = "best-sub muted";
+    sub.textContent = correct + "/" + total + " correct · " + formatDuration(best.elapsed_ms) + " · " + formatAvgTime(best.elapsed_ms, total);
+    myBest.append(big, sub);
+    myBestDetail.textContent = best.leaderboard_rank ? rankPlacementText(best.leaderboard_rank) + " · " + formatDate(best.completed_at) : "Placement unavailable";
+    bestToLeaderboard.hidden = false;
+    bestToLeaderboard.href = "/cisco/leaderboard/?category=" + encodeURIComponent(board.value) + "&version=" + encodeURIComponent(best.bank_version);
+  } catch (e) {
+    console.error(e);
+    myBest.textContent = "—";
+    myBestDetail.textContent = "Personal best unavailable.";
+    bestToLeaderboard.hidden = true;
+  }
 }
 
-function selectVersions(){
-  version.replaceChildren();
-  const opts = categories.filter(c=>c.category===board.value);
-  for(const c of opts){const o=document.createElement("option");o.value=c.bank_version;o.textContent=c.bank_version;version.append(o);}
-  // preserve selection from URL
-  const params=new URLSearchParams(location.search);
-  const wanted=params.get('version'); if(wanted && [...version.options].some(o=>o.value===wanted)) version.value=wanted;
+async function init() {
+  await initAuth();
+  subscribe((state) => {
+    me = state.user || null;
+    meProfile = state.profile || null;
+  });
+
+  const url = new URL(location.href);
+  const catParam = url.searchParams.get("category");
+  // Categories are populated from the RPC below; keep the URL selection if valid.
+  const { data: session } = await client.auth.getSession();
+  if (session?.user) {
+    const { data: profile } = await client.from("profiles")
+      .select("username, display_name, id")
+      .eq("id", session.user.id)
+      .maybeSingle();
+    if (profile) {
+      me = session.user;
+      meProfile = profile;
+    }
+  }
+
+  const { data, error } = await client.rpc("leaderboard_categories");
+  if (error) {
+    console.error(error);
+    setStatus("Leaderboard unavailable. Try again later.");
+    showState("error");
+    return;
+  }
+  categoriesByBoard = new Map();
+  for (const c of data || []) {
+    if (!categoriesByBoard.has(c.category)) categoriesByBoard.set(c.category, []);
+    categoriesByBoard.get(c.category).push({ bank_version: c.bank_version });
+  }
+  populateBoard();
+  if (catParam && [...board.options].some((o) => o.value === catParam)) board.value = catParam;
+  populateVersions(board.value);
+  updateCategoryInfo(board.value);
   refresh();
+
+  board.addEventListener("change", () => {
+    const url2 = new URL(location.href);
+    url2.searchParams.set("category", board.value);
+    url2.searchParams.delete("version");
+    history.replaceState(null, "", url2);
+    populateVersions(board.value);
+    updateCategoryInfo(board.value);
+    refresh();
+  });
+  versionSel.addEventListener("change", () => {
+    const url2 = new URL(location.href);
+    url2.searchParams.set("version", versionSel.value);
+    history.replaceState(null, "", url2);
+    refresh();
+  });
+  periodSel.addEventListener("change", refresh);
+  loadMore.addEventListener("click", () => {
+    shown = Math.min(rows.length, shown + PAGE_SIZE);
+    renderRows();
+  });
+  retryBoard.addEventListener("click", refresh);
+  emptyStartRanked.addEventListener("click", (e) => {
+    e.preventDefault();
+    location.assign(emptyStartRanked.href);
+  });
 }
-
-board.addEventListener("change",()=>{ const url=new URL(location.href); url.searchParams.set('category',board.value); history.replaceState(null,'',url); document.getElementById('start-ranked').href='/cisco/study/?mode=ranked&category='+encodeURIComponent(board.value); selectVersions(); });
-version.addEventListener("change",refresh);
-period.addEventListener("change",refresh);
-el('load-more').addEventListener('click',()=>{ shown=Math.min(rows.length, shown+pageSize); renderRows(); });
-
-(async function init(){
-  const params=new URLSearchParams(location.search);
-  const cat=params.get('category'); if(cat && [...board.options].some(o=>o.value===cat)) board.value=cat;
-  document.getElementById('start-ranked').href='/cisco/study/?mode=ranked&category='+encodeURIComponent(board.value);
-  const {data:{session}} = await client.auth.getSession();
-  if(session?.user){
-    const {data:profile}=await client.from('profiles').select('username,display_name').eq('id',session.user.id).maybeSingle();
-    if(profile) me={username:profile.username, display_name:profile.display_name};
-  }
-  const {data,error}=await client.rpc("leaderboard_categories");
-  if(error){status.textContent="Leaderboard unavailable. Try again later."; console.error(error); return;}
-  categories=data||[]; selectVersions();
-})();
+init();
 </script>
 <style>
-.board-page{padding-block:2rem 3rem;max-width:1180px}
-.page-head{display:flex;justify-content:space-between;gap:1rem;align-items:flex-start;margin:0 0 1.25rem;flex-wrap:wrap}
-.eyebrow{color:var(--accent,#ff9b75);font:650 .78rem/1.3 ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;margin:0 0 .5rem}
-.page-head h1{margin:0 0 .35rem;font-size:clamp(2rem,4vw,3rem);letter-spacing:-.05em}
-.muted{color:var(--muted,#c7bbb0)}
-.button-primary{display:inline-flex;align-items:center;min-height:44px;padding:.65rem 1rem;border-radius:8px;background:#1a6a5a;color:#ecfffa;text-decoration:none;font-weight:700;border:1px solid #2a8a77;white-space:nowrap}
-.button-primary:hover{background:#22806d}
-.filters{display:flex;flex-wrap:wrap;gap:1rem;margin:0 0 1rem;padding:1rem;border:1px solid var(--line,#3d3732);border-radius:10px;background:var(--surface,#1d1b19)}
-.filters label{display:grid;gap:.35rem;font-size:.85rem;color:var(--muted,#c7bbb0);min-width:180px;flex:1}
-.filters select{font:inherit;color:var(--text,#fcf4e9);background:#141312;padding:.7rem .75rem;border:1px solid #66736f;border-radius:6px;min-height:44px}
-.status{min-height:1.4em;color:var(--muted,#c7bbb0);margin:.5rem 0 1rem}
-.board-layout{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:1rem;align-items:start}
-.table-wrap{overflow:auto;border:1px solid var(--line,#3d3732);border-radius:10px;background:var(--surface,#1d1b19)}
-.board-table{width:100%;border-collapse:collapse;min-width:640px}
-.board-table th,.board-table td{padding:.85rem .9rem;text-align:left;border-bottom:1px solid var(--line-soft,#302a26);vertical-align:middle}
-.board-table th{font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted,#c7bbb0);font-weight:700;background:#191816}
-.board-table tbody tr:hover{background:#232120}
-.board-table tbody tr.me{background:#142a27}
-.board-table tbody tr.me:hover{background:#183330}
-.board-table tbody tr.top1 td:first-child,.board-table tbody tr.top2 td:first-child,.board-table tbody tr.top3 td:first-child{font-weight:700}
-.player-cell{display:flex;align-items:center;gap:.75rem}
-.avatar-dot{width:2rem;height:2rem;border-radius:8px;background:#2a3f3b;color:#9ee8d4;display:grid;place-items:center;font-weight:700;font-size:.8rem;flex:none}
-.name-wrap{display:flex;flex-direction:column;min-width:0}
-.name-wrap a{color:var(--text,#fcf4e9);text-decoration:none;font-weight:600}
-.name-wrap a:hover{text-decoration:underline;color:#9ee8d4}
-.handle{font-size:.78rem;color:var(--muted,#c7bbb0)}
-.board-footer{padding:.75rem 0}
-.ghost-btn{font:inherit;color:var(--text,#fcf4e9);background:transparent;border:1px solid var(--line,#3d3732);padding:.65rem 1rem;border-radius:8px;cursor:pointer}
-.ghost-btn:hover{background:var(--surface-2,#25211e)}
-.board-aside{display:grid;gap:1rem}
-.aside-card{padding:1rem;border:1px solid var(--line,#3d3732);border-radius:10px;background:var(--surface,#1d1b19)}
-.aside-card h2{margin:0 0 .5rem;font-size:.9rem;color:var(--muted,#c7bbb0);font-weight:700}
-.aside-big{margin:0;font-size:1.6rem;font-weight:750;letter-spacing:-.03em}
-.aside-card .muted{margin:.35rem 0 0;font-size:.875rem}
-@media (max-width:980px){.board-layout{grid-template-columns:1fr}.board-aside{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}}
-@media (max-width:700px){.filters label{min-width:100%}}
+.board-page { padding-block: 2rem 3rem; max-width: 1180px; }
+.page-head { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; margin: 0 0 1.25rem; flex-wrap: wrap; }
+.eyebrow { color: var(--teal, #8be2cb); font: 650 0.78rem/1.3 var(--mono, ui-monospace, monospace); letter-spacing: 0.08em; text-transform: uppercase; margin: 0 0 0.5rem; }
+.page-head h1 { margin: 0 0 0.35rem; font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -0.05em; }
+.muted { color: var(--muted, #c7bbb0); }
+.button-primary { display: inline-flex; align-items: center; min-height: 44px; padding: 0.65rem 1rem; border-radius: 10px; background: #146a5a; color: #ffffff; text-decoration: none; font-weight: 700; border: 1px solid #1e8a77; white-space: nowrap; }
+.button-primary:hover { background: #17806d; }
+.button-link.ghost { font: inherit; color: var(--text, #fcf4e9); background: transparent; border: 1px solid var(--line, #3d3732); padding: 0.65rem 0.95rem; border-radius: 10px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 0.5rem; }
+.button-link.ghost:hover { background: var(--surface-2, #25211e); border-color: #716057; }
+.filters { display: flex; flex-wrap: wrap; gap: 1rem; margin: 0 0 1rem; padding: 1rem; border: 1px solid var(--line, #3d3732); border-radius: 12px; background: var(--surface, #1d1b19); }
+.filters label { display: grid; gap: 0.35rem; font-size: 0.85rem; color: var(--muted, #c7bbb0); min-width: 190px; flex: 1; }
+.filter-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--subtle, #b6a89d); }
+.filters select { font: inherit; color: var(--text, #fcf4e9); background: #141312; padding: 0.7rem 0.75rem; border: 1px solid #66736f; border-radius: 8px; min-height: 44px; }
+.status { min-height: 1.4em; color: var(--muted, #c7bbb0); margin: 0.5rem 0 1rem; }
+.category-info { display: flex; gap: 0.75rem; align-items: center; margin: 0 0 0.75rem; padding: 0.6rem 0.9rem; border: 1px solid var(--line-soft, #302a26); border-radius: 10px; background: #191816; flex-wrap: wrap; }
+.category-chip { font-weight: 750; color: var(--text, #fcf4e9); font-size: 1.05rem; }
+.category-meta { color: var(--muted, #c7bbb0); font-size: 0.9rem; }
+
+.board-state { border: 1px solid var(--line, #3d3732); border-radius: 12px; padding: 2rem 1rem; background: var(--surface, #1d1b19); text-align: center; }
+.board-state h2 { margin: 0 0 0.5rem; font-size: 1.25rem; color: var(--text, #fcf4e9); }
+.board-state p { margin: 0 0 1rem; color: var(--muted, #c7bbb0); }
+.board-wrap { display: grid; gap: 1rem; }
+.board-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 1rem; align-items: start; }
+.board-updating.active { position: relative; pointer-events: none; opacity: 0.55; transition: opacity 0.2s ease; }
+.board-updating.active::after { content: ""; position: absolute; inset: 0; border-radius: 12px; background: rgba(20, 106, 90, 0.10); }
+
+.table-wrap { overflow: auto; border: 1px solid var(--line, #3d3732); border-radius: 12px; background: var(--surface, #1d1b19); }
+.board-table { width: 100%; border-collapse: collapse; min-width: 620px; }
+.board-table th,
+.board-table td { padding: 0.8rem 0.9rem; text-align: left; border-bottom: 1px solid var(--line-soft, #302a26); vertical-align: middle; }
+.board-table th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--subtle, #b6a89d); font-weight: 700; background: #191816; }
+.board-table th.rank-col, .board-table th.player-col { text-align: left; }
+.board-table th.num-col, .board-table td.num-col { text-align: right; font-variant-numeric: tabular-nums; }
+.board-table tbody tr { transition: background 0.12s ease; }
+.board-table tbody tr:hover { background: #232120; }
+.board-table tbody tr.me { background: #0d2a25; border: 1px solid #1f6a5a; }
+.board-table tbody tr.me:hover { background: #10362f; }
+.board-table tbody tr.top-1 .rank-badge { color: #d4a300; }
+.board-table tbody tr.top-2 .rank-badge { color: #adb5bd; }
+.board-table tbody tr.top-3 .rank-badge { color: #cd7f32; }
+
+.rank-cell { padding-right: 0.5rem; }
+.player-cell { min-width: 0; }
+.player-identity { display: flex; align-items: center; gap: 0.75rem; text-decoration: none; color: inherit; min-width: 0; }
+.player-identity:hover { text-decoration: underline; }
+.player-avatar { width: 2.25rem; height: 2.25rem; border-radius: 10px; background: #2a3f3b; flex: none; display: grid; place-items: center; font-weight: 750; font-size: 0.85rem; overflow: hidden; border: 1px solid #40504b; }
+.player-avatar-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.player-name { display: flex; flex-direction: column; min-width: 0; }
+.player-display { color: var(--text, #fcf4e9); font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.player-display:hover { color: var(--teal, #8be2cb); }
+.player-handle { font-size: 0.8rem; color: var(--muted, #c7bbb0); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.stat-stack { display: flex; flex-direction: column; align-items: flex-end; }
+.stat-value { font-size: 1.5rem; font-weight: 800; color: var(--text, #fcf4e9); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.stat-value::after { content: "%"; font-size: 1rem; font-weight: 600; opacity: 0.9; }
+.stat-sub { font-size: 0.82rem; color: var(--muted, #c7bbb0); margin-top: 0.15rem; }
+.board-footer { padding: 0.75rem 0; display: flex; justify-content: flex-end; }
+.ghost-btn { font: inherit; color: var(--text, #fcf4e9); background: transparent; border: 1px solid var(--line, #3d3732); padding: 0.65rem 1rem; border-radius: 10px; cursor: pointer; }
+.ghost-btn:hover { background: var(--surface-2, #25211e); border-color: #716057; }
+
+.board-aside { display: grid; gap: 1rem; }
+.aside-card { padding: 1rem; border: 1px solid var(--line, #3d3732); border-radius: 12px; background: var(--surface, #1d1b19); }
+.aside-card h2 { margin: 0 0 0.5rem; font-size: 0.9rem; color: var(--muted, #c7bbb0); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+.aside-big { margin: 0 0 0.35rem; font-size: 1.7rem; font-weight: 800; letter-spacing: -0.03em; color: var(--text, #fcf4e9); font-variant-numeric: tabular-nums; }
+.aside-card .muted { margin: 0; font-size: 0.875rem; line-height: 1.45; }
+.best-value { font-size: 1.5rem; font-weight: 800; color: var(--teal, #8be2cb); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.best-sub { font-size: 0.82rem; color: var(--muted, #c7bbb0); margin-top: 0.15rem; }
+
+@media (max-width: 980px) {
+  .board-layout { grid-template-columns: 1fr; }
+  .board-aside { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+}
+@media (max-width: 700px) {
+  .filters label { min-width: 100%; }
+  .board-table th.num-col, .board-table td.num-col { font-size: 0.85rem; padding: 0.6rem 0.5rem; }
+  .board-table th.player-col, .board-table td.player-cell { padding: 0.6rem 0.5rem; }
+  .page-head h1 { font-size: clamp(1.7rem, 6vw, 2.2rem); }
+}
 </style>
 </SiteLayout>

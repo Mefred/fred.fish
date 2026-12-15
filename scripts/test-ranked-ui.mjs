@@ -43,7 +43,7 @@ try {
     const context = await browser.newContext({ viewport, isMobile: viewport.name === "mobile", hasTouch: viewport.name === "mobile" });
     await context.addInitScript(({ saved }) => {
       localStorage.setItem("ccna-recall-lab-ranked-session-v1", JSON.stringify(saved));
-      localStorage.setItem("ccna-recall-lab-seen-release", "2.4.0");
+      localStorage.setItem("ccna-recall-lab-seen-release", "2.5.0");
     }, { saved });
     const page = await context.newPage();
     const errors = [];
@@ -91,7 +91,7 @@ try {
 
     // Unauthenticated visitors can explore ranked setup but cannot start.
     const anonContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-    await anonContext.addInitScript(() => localStorage.setItem("ccna-recall-lab-seen-release", "2.4.0"));
+    await anonContext.addInitScript(() => localStorage.setItem("ccna-recall-lab-seen-release", "2.5.0"));
     const anonPage = await anonContext.newPage();
     const anonErrors = [];
     anonPage.on("pageerror", error => anonErrors.push(error.message));
