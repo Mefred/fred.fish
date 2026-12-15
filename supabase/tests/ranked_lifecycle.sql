@@ -22,8 +22,9 @@ begin
  third_exam:=public.start_ranked('all');
  result:=public.finish_ranked_with_breakdown((third_exam->>'session')::uuid,answers);
  if (result->>'correct')::int<>(result->>'total')::int or (result->>'elapsed_ms')::bigint<=0 then raise exception 'Incorrect grading'; end if;
- if (select count(*) from public.ranked_result_modules((result->>'id')::bigint))<>1 then raise exception 'Missing module breakdown'; end if;
- if (select sum(correct) from public.ranked_result_modules((result->>'id')::bigint))<>(result->>'correct')::int then raise exception 'Incorrect module breakdown'; end if;
+ if (select count(*) from public.ranked_result_modules((result->>'id')::bigint)) < 1 then raise exception 'Missing module breakdown'; end if;
+ if (select coalesce(sum(correct), -1) from public.ranked_result_modules((result->>'id')::bigint)) <> (result->>'correct')::int then raise exception 'Incorrect module breakdown correct count'; end if;
+ if (select coalesce(sum(total), -1) from public.ranked_result_modules((result->>'id')::bigint)) <> (result->>'total')::int then raise exception 'Incorrect module breakdown total count'; end if;
  retry:=public.finish_ranked_with_breakdown((third_exam->>'session')::uuid,answers);
  if retry is distinct from result then raise exception 'Submission not idempotent'; end if;
  if (select count(*) from public.ranked_results where user_id=auth.uid())<>1 then raise exception 'Duplicate result'; end if;

@@ -44,25 +44,31 @@ begin
 
   return query
     with items as (
-      select split_part(q->>'topic', '.', 1) as module,
-             q->>'key' as key,
-             q->'correct' as expected,
-             q ? 'rows' as has_rows
-      from jsonb_array_elements(bank.questions) q
-      where q->>'key' = any(attempt.question_ids)
+      select split_part(q.value->>'topic', '.', 1) as module_name,
+             q.value->>'key' as question_key,
+             q.value->'correct' as expected,
+             (q.value ? 'rows') as has_rows
+      from jsonb_array_elements(bank.questions) as q(value)
+      where q.value->>'key' = any(attempt.question_ids)
     ), scored as (
-      select module,
-             case when attempt.answers->key is not null
-                   and jsonb_typeof(attempt.answers->key) = 'array'
-                   and ((has_rows and attempt.answers->key = expected)
-                        or (not has_rows and
-                            (select jsonb_agg(v order by v) from jsonb_array_elements(attempt.answers->key) v)
-                            = (select jsonb_agg(v order by v) from jsonb_array_elements(expected) v)))
-                  then 1 else 0 end as correct
+      select items.module_name,
+             case
+               when attempt.answers->items.question_key is not null
+                    and jsonb_typeof(attempt.answers->items.question_key) = 'array'
+                    and ((items.has_rows and attempt.answers->items.question_key = items.expected)
+                         or (not items.has_rows and
+                             (select jsonb_agg(v order by v) from jsonb_array_elements(attempt.answers->items.question_key) v)
+                             = (select jsonb_agg(v order by v) from jsonb_array_elements(items.expected) v)))
+               then 1 else 0
+             end as is_correct
       from items
     )
-    select module, sum(correct)::integer, count(*)::integer
-    from scored group by module order by module;
+    select scored.module_name as module,
+           sum(scored.is_correct)::integer as correct,
+           count(*)::integer as total
+    from scored
+    group by scored.module_name
+    order by scored.module_name;
 end;
 $$;
 revoke all on function public.finish_ranked_with_breakdown(uuid,jsonb),public.ranked_result_modules(bigint) from public,anon;
