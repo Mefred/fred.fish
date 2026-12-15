@@ -1,16 +1,16 @@
 # Recall Lab accounts and ranked exams (draft)
 Use a development Supabase project first. Never commit service-role credentials.
-1. Apply all four SQL migrations in filename order using the SQL editor or Supabase CLI.
+1. Apply all five SQL migrations in filename order using the SQL editor or Supabase CLI.
 2. From repository root run `node scripts/generate-ranked-bank.mjs ranked-bank.sql` and execute the generated SQL in the SQL editor. Repeat after question-bank changes; previous versions remain available.
 3. In Authentication URL configuration set Site URL to https://fred.fish and allow https://fred.fish/account/. Enable email confirmation and configure custom SMTP before public signup.
 4. Verify with two test accounts and anonymous access before merging. Test registration, recovery, profile visibility, backup isolation, account deletion, exam grading, duplicate submissions, rate limits and all leaderboard categories.
-5. Run the existing Astro build and browser checks.
+5. Run the existing Astro build and browser checks, plus `node scripts/test-ranked-bank.mjs`.
 ## Design
 Ranked exams use authenticated PostgreSQL RPCs, server timestamps, immutable versioned banks and transactional result insertion. Browser writes to ranked results are denied. Practice answer banks are public, so automation cannot be fully prevented.
 Cloud progress is explicit versioned snapshots, not automatic merge or live synchronization. Restore only replaces keys present in the snapshot; local records are not ranked results. Close other study tabs before restoring. Account deletion removes server-side profile, results, sessions and backups, not local practice records.
 ## Remaining
 - Validate bank generator and migrations against real PostgreSQL/Supabase; verify all question types and exhibits.
-- Improve ranked exam navigation, timer, accessibility and mobile presentation.
-- Add study streaks, detailed analytics, optional automatic synchronization, account reauthentication and abuse controls.
-- Add automated integration tests and changelog entry.
+- Verify ranked navigation, timer, accessibility and mobile presentation.
+- Verify ranked streaks and daily analytics; add optional automatic synchronization, account reauthentication and abuse controls.
+- Add automated database integration tests; verify the 2.2.0 changelog.
 No production migration has been applied. Do not merge until verified.
