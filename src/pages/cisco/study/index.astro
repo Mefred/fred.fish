@@ -9,9 +9,11 @@ import "../../../styles/recall-lab.css";
   <header class="masthead">
     <a class="recall-brand" href="/cisco/"><img class="recall-mark" src="/images/recall-lab.svg" width="36" height="36" alt="" /> CCNA Recall Lab v2</a>
     <div class="action-group">
-      <a href="/cisco/ranked/">Ranked exam</a>
-      <a href="/account/">Account</a>
+      <a href="/cisco/study/">Practice</a>
       <a href="/cisco/leaderboard/">Leaderboards</a>
+      <a href="/profile/">Profile</a>
+      <a href="/account/" id="account-link">Account</a>
+      <span id="account-pill" class="account-pill" hidden></span>
       <button type="button" id="changelog-open">What’s new</button>
       <button type="button" id="progress-open">Progress</button>
       <button type="button" id="preferences-open">Settings</button>
@@ -57,9 +59,13 @@ import "../../../styles/recall-lab.css";
                 <option value="cram">Cram</option>
                 <option value="exam">Exam simulation</option>
                 <option value="timed">Custom timed exam</option>
+                <option value="ranked">Ranked exam</option>
               </select>
             </label>
-            <label>Round size
+            <label id="ranked-category-field" hidden>Ranked category
+              <select id="ranked-category"></select>
+            </label>
+            <label id="size-field">Round size
               <input id="size" type="number" min="0" step="1" value="0" required>
               <small>0 = entire pool</small>
             </label>
@@ -69,6 +75,15 @@ import "../../../styles/recall-lab.css";
           <label class="toggle"><input type="checkbox" id="shuffle-answers" checked> Shuffle answers</label>
           <label class="toggle"><input type="checkbox" id="grid"> Two-column answers</label>
           <button class="primary" type="submit">Start new round</button>
+          <div id="ranked-info" class="ranked-info" hidden>
+            <div class="ranked-info-grid">
+              <div><span class="ranked-info-label">Questions</span><strong id="ranked-count">–</strong></div>
+              <div><span class="ranked-info-label">Personal best</span><strong id="ranked-best">–</strong></div>
+              <div><span class="ranked-info-label">Leaderboard</span><strong id="ranked-rank">–</strong></div>
+            </div>
+            <p class="hint" id="ranked-rules"></p>
+            <p class="hint" id="ranked-auth-note" hidden><a href="/account/">Sign in or create an account</a> to submit ranked results. Practice modes remain available without an account.</p>
+          </div>
           <p class="hint" id="pool-count"></p>
           <small id="mode-hint"></small>
         </form>
@@ -88,6 +103,7 @@ import "../../../styles/recall-lab.css";
           <button type="button" id="toggle-expanded" aria-pressed="false" hidden>Full quiz</button>
           <button type="button" id="expanded-settings" hidden>Settings</button>
           <button type="button" id="stop" hidden>End study</button>
+      <button type="button" id="exam-abandon-top" hidden>Abandon ranked</button>
           <button type="button" id="bookmark" aria-pressed="false"><span id="bookmark-icon" aria-hidden="true">☆</span> Bookmark</button>
         </div>
       </div>
@@ -162,7 +178,10 @@ import "../../../styles/recall-lab.css";
 <dialog id="exam-dialog" aria-labelledby="exam-title">
   <div class="dialog-header"><h2 id="exam-title">Submit exam</h2><button type="button" data-close>Back</button></div>
   <p id="exam-summary"></p>
-  <button type="button" class="primary" id="exam-submit">Submit exam</button>
+  <div class="action-group">
+    <button type="button" class="primary" id="exam-submit">Submit exam</button>
+    <button type="button" id="exam-abandon">Abandon ranked exam</button>
+  </div>
 </dialog>
 <dialog id="progress-dialog" aria-labelledby="progress-title">
   <div class="dialog-header"><h2 id="progress-title">Study progress</h2><button type="button" data-close>Close</button></div>

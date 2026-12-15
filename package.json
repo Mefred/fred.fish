@@ -9,6 +9,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "test:browser": "node scripts/test-browser.mjs",
+    "test:ranked-ui": "node scripts/test-ranked-ui.mjs",
     "validate:links": "node scripts/validate-links.mjs"
   },
   "dependencies": {
@@ -16,6 +17,8 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "axe-core": "^4.14.1",
+    "playwright": "^1.66.0",
     "typescript": "^5.0.0"
   },
   "engines": {
