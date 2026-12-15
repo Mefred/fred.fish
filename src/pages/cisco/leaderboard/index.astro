@@ -1,0 +1,32 @@
+---
+import SiteLayout from "../../../layouts/SiteLayout.astro";
+import {quizzes} from "../../../lib/recall-lab/quizzes.js";
+const categories = [["all","Complete exam"],...quizzes.map(q=>[q.id,q.range]),...Array.from(new Map<string, string>(quizzes.flatMap(q=>q.topics.map(([id,name])=>[id,name] as const))).entries()).map(([id,name])=>["module-"+id,"Module "+id+" · "+name])];
+---
+<SiteLayout title="Leaderboards — fred.fish" description="Compare ranked Recall Lab results.">
+<section class="container rankings">
+<h1>Recall Lab leaderboards</h1>
+<p>Ranked by correct answers, then fastest completion. One best result per player and question-bank version.</p>
+<a href="/cisco/ranked/">Start ranked exam</a> · <a href="/account/">My account</a> · <a href="/cisco/study/">Practice</a>
+<div class="filters">
+<label>Exam <select id="board">{categories.map(([id,name])=><option value={id}>{name}</option>)}</select></label>
+<label>Question bank <select id="version"></select></label>
+<label>Period <select id="period"><option value="all">All time</option><option value="day">Last 24 hours</option><option value="week">Last 7 days</option><option value="month">Last 30 days</option></select></label>
+</div>
+<p id="status" role="status">Loading…</p>
+<div class="table-wrap"><table><thead><tr><th>Rank</th><th>Player</th><th>Score</th><th>Time</th></tr></thead><tbody id="results"></tbody></table></div>
+</section>
+<script is:inline type="module">
+import {createClient} from "https://esm.sh/@supabase/supabase-js@2.89.0";
+const client=createClient("https://ftlrwltlfwvabpiijknj.supabase.co","sb_publishable_vwrl8iQSjW-3ynx-uTVf5Q_3KsYjyBO");
+const el=id=>document.getElementById(id),board=el("board"),version=el("version"),period=el("period"),status=el("status"),results=el("results");
+let categories=[],generation=0;
+async function refresh(){const ticket=++generation;results.replaceChildren();if(!version.value){status.textContent="No ranked results for this exam yet.";return;}status.textContent="Loading…";const {data,error}=await client.rpc("ranked_leaderboard",{board:board.value,version:version.value,period:period.value});if(ticket!==generation)return;if(error){status.textContent="Leaderboard unavailable.";return;}for(const r of data||[]){const tr=document.createElement("tr");for(const value of [r.rank,r.display_name||r.username,r.correct+"/"+r.total,(r.elapsed_ms/1000).toFixed(2)+"s"]){const td=document.createElement("td");if(tr.children.length===1){const a=document.createElement("a");a.href="/profile/?user="+encodeURIComponent(r.username);a.textContent=value;td.append(a);}else td.textContent=value;tr.append(td);}results.append(tr);}status.textContent=data?.length?"":"No ranked results in this period.";}
+function selectVersions(){version.replaceChildren();for(const c of categories.filter(c=>c.category===board.value)){const o=document.createElement("option");o.value=c.bank_version;o.textContent=c.bank_version;version.append(o);}refresh();}
+board.addEventListener("change",selectVersions);version.addEventListener("change",refresh);period.addEventListener("change",refresh);
+const {data,error}=await client.rpc("leaderboard_categories");if(error)status.textContent="Leaderboard unavailable. Try again later.";else{categories=data||[];selectVersions();}
+</script>
+<style>
+.rankings{padding-block:3rem}.filters{display:flex;flex-wrap:wrap;gap:1rem;margin-block:1.5rem}label{display:grid;gap:.4rem}select{font:inherit;color:inherit;background:#141312;padding:.6rem;border:1px solid #66736f;border-radius:.5rem}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:.8rem;border-bottom:1px solid #66736f}
+</style>
+</SiteLayout>
