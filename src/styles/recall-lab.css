@@ -159,6 +159,27 @@ dialog::backdrop { background: #0e2322aa; }
 #exhibit-dialog { width: min(950px, calc(100% - 1.5rem)); }
 .zoom-scroll { overflow: auto; }
 #exhibit-dialog img { width: 720px; display: block; border-radius: .5rem; }
+
+/* ranked integration */
+.ranked-info { margin: .75rem 0; padding: .75rem; border: 1px solid var(--line); border-radius: .6rem; background: color-mix(in srgb, var(--wash) 55%, transparent); }
+.ranked-info-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: .6rem; }
+.ranked-info-label { display:block; font-size: .75rem; color: var(--muted); margin-bottom: .15rem; text-transform: uppercase; letter-spacing: .04em; }
+.ranked-info-grid strong { font-size: 1rem; font-variant-numeric: tabular-nums; }
+#ranked-auth-note a { color: var(--accent); text-decoration: underline; text-underline-offset: .15em; }
+.account-pill { font-size: .8rem; color: var(--muted); padding: .2rem .55rem; border: 1px solid var(--line); border-radius: 999px; max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.button-link { display: inline-flex; align-items: center; min-height: 44px; padding: .54rem .8rem; border: 1px solid var(--line); border-radius: .55rem; color: var(--ink); text-decoration: none; background: var(--paper); }
+.button-link:hover { border-color: var(--accent); }
+.ranked-breakdown { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.ranked-breakdown h3 { margin-bottom: .6rem; font-size: 1rem; }
+.ranked-breakdown-list { display: grid; gap: .5rem; }
+.ranked-breakdown-row { display: grid; grid-template-columns: 7rem minmax(4rem,1fr) 6rem; gap: .75rem; align-items: center; font-size: .9rem; }
+.ranked-bar { height: .5rem; background: color-mix(in srgb, var(--line) 70%, transparent); border-radius: 999px; overflow: hidden; }
+.ranked-bar span { display:block; height:100%; background: var(--accent); border-radius: 999px; }
+.ranked-actions-extra { margin-top: 1rem; }
+@media (max-width: 700px) {
+  .ranked-info-grid { grid-template-columns: 1fr; }
+  .ranked-breakdown-row { grid-template-columns: 1fr; gap: .25rem; }
+}
 .index-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(52px, 1fr)); gap: .42rem; margin: .75rem 0 0; }
 .index-list button[aria-current="step"] { border: 2px solid var(--accent); }
 .index-list button[data-result="correct"] { background: var(--wash); color: var(--pass); }

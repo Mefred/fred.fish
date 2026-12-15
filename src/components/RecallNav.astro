@@ -1,0 +1,60 @@
+---
+interface Props { active?: string; }
+const { active = '' } = Astro.props;
+const links = [
+  { href: '/cisco/study/', key: 'practice', label: 'Practice' },
+  { href: '/cisco/leaderboard/', key: 'leaderboard', label: 'Leaderboards' },
+  { href: '/profile/', key: 'profile', label: 'Profile' },
+  { href: '/account/', key: 'account', label: 'Account' },
+];
+---
+<nav class="recall-nav" aria-label="Recall Lab">
+  <a class="recall-nav-brand" href="/cisco/"><img src="/images/recall-lab.svg" width="28" height="28" alt="" /><span>Recall Lab</span></a>
+  <div class="recall-nav-links">
+    {links.map(l => <a href={l.href} class:list={{active: active===l.key}} aria-current={active===l.key?'page':undefined}>{l.label}</a>)}
+  </div>
+  <div class="recall-nav-account">
+    <a id="recall-nav-account" class="recall-nav-user" href="/account/">Sign in</a>
+  </div>
+</nav>
+<script>
+  import { getSupabase, isSupabaseConfigured } from "../lib/recall-lab/supabase-browser.js";
+  const link = document.getElementById('recall-nav-account') as HTMLAnchorElement | null;
+  async function run(){
+    if(!isSupabaseConfigured() || !link) return;
+    try {
+      const sb = getSupabase();
+      const {data:{session}} = await sb.auth.getSession();
+      const user = session?.user;
+      if (user) {
+        const name = user.user_metadata?.display_name || user.email?.split('@')[0] || 'Account';
+        link.textContent = name;
+        link.href = '/account/';
+        link.classList.add('signed-in');
+      } else {
+        link.textContent = 'Sign in';
+        link.href = '/account/?next=' + encodeURIComponent(location.pathname + location.search);
+        link.classList.remove('signed-in');
+      }
+      sb.auth.onAuthStateChange((_e: string, s: any)=>{
+        const u=s?.user;
+        if(u){ link.textContent = u.user_metadata?.display_name || u.email?.split('@')[0] || 'Account'; link.href='/account/'; link.classList.add('signed-in'); }
+        else { link.textContent='Sign in'; link.href='/account/?next='+encodeURIComponent(location.pathname+location.search); link.classList.remove('signed-in'); }
+      });
+    } catch {}
+  }
+  run();
+</script>
+<style>
+.recall-nav{display:flex;align-items:center;gap:1rem;padding:.75rem 0;border-bottom:1px solid var(--line-soft,#302a26);margin-bottom:1.25rem;flex-wrap:wrap}
+.recall-nav-brand{display:flex;align-items:center;gap:.55rem;font-weight:750;color:var(--text,#fcf4e9);text-decoration:none;margin-right:.5rem}
+.recall-nav-links{display:flex;gap:.25rem;flex-wrap:wrap;align-items:center}
+.recall-nav-links a{padding:.45rem .7rem;border-radius:6px;color:var(--muted,#c7bbb0);font-size:.875rem;font-weight:600;text-decoration:none}
+.recall-nav-links a:hover{color:var(--text,#fcf4e9);background:var(--surface-2,#25211e)}
+.recall-nav-links a.active{color:#9ee8d4;background:#18312d}
+.recall-nav-account{margin-left:auto}
+.recall-nav-user{display:inline-flex;align-items:center;gap:.45rem;padding:.45rem .8rem;border:1px solid var(--line,#3d3732);border-radius:6px;color:var(--text,#fcf4e9);font-size:.875rem;font-weight:600;text-decoration:none;background:transparent}
+.recall-nav-user:hover{border-color:#66736f;background:var(--surface-2,#25211e)}
+.recall-nav-user.signed-in::before{content:"";width:.55rem;height:.55rem;border-radius:50%;background:#36d8a2;flex:none}
+@media (max-width:700px){.recall-nav-account{margin-left:0;width:100%}.recall-nav-user{width:100%;justify-content:center}}
+</style>

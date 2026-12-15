@@ -1,10 +1,15 @@
 ---
 import SiteLayout from "../../layouts/SiteLayout.astro";
+import RecallNav from "../../components/RecallNav.astro";
 ---
-<SiteLayout title="Account — fred.fish" description="Manage your Recall Lab account.">
-<section class="container account">
-<h1>Recall Lab account</h1>
-<p>Practice remains available without an account.</p>
+<SiteLayout title="Account — fred.fish" description="Manage your Recall Lab account." active="projects" favicon="/images/recall-lab.svg">
+<section class="container account-page">
+  <RecallNav active="account" />
+  <div class="page-head">
+    <p class="eyebrow">Account</p>
+    <h1>Recall Lab account</h1>
+    <p class="muted">Practice remains available without an account. Sign in for ranked exams, leaderboards, and cloud sync.</p>
+  </div>
 <form id="auth-form">
 <label>Email <input name="email" type="email" autocomplete="email" required /></label>
 <label>Password <input name="password" type="password" autocomplete="current-password" minlength="8" /></label>
@@ -22,6 +27,7 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
 <label>Display name <input name="display_name" maxlength="60" /></label>
 <label>Bio <textarea name="bio" maxlength="300"></textarea></label>
 <label>Accent <input name="accent" type="color" value="#36d8a2" /></label>
+<h2>Privacy</h2>
 <label><input name="is_public" type="checkbox" /> Public profile and leaderboard participation</label>
 <label>Avatar <select name="avatar"><option value="fish">Fish</option><option value="star">Star</option><option value="bolt">Lightning</option><option value="moon">Moon</option><option value="anchor">Anchor</option><option value="wave">Wave</option></select></label>
 <label>Banner color <input name="banner" type="color" value="#142e2a" /></label>
@@ -30,7 +36,7 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
 <a id="public-profile" hidden>View profile</a>
 </form>
 <a href="/cisco/leaderboard/">Leaderboards</a>
-<section id="account-tools" hidden><h2>Cloud progress</h2><p>Automatic sync is opt-in. Choose which copy to keep when devices conflict. Save a manual snapshot before replacing progress.</p><button id="sync-local">Enable sync / keep local copy</button><button id="sync-cloud">Use cloud copy / enable sync</button><button id="sync-off">Disable automatic sync</button><p id="sync-status" role="status"></p><p>Save a private snapshot of local study records and settings, or restore a previous snapshot. Close other study tabs before restoring.</p><button id="backup">Save cloud snapshot</button><select id="snapshots" aria-label="Saved snapshots"></select><button id="restore">Restore selected snapshot</button><button id="remove-backup">Delete selected snapshot</button><h2>Account security</h2><button id="delete-account">Delete account permanently</button></section>
+<section id="account-tools" hidden><h2>Cloud progress</h2><p>Automatic sync is opt-in. Choose which copy to keep when devices conflict. Save a manual snapshot before replacing progress.</p><button id="sync-local">Enable sync / keep local copy</button><button id="sync-cloud">Use cloud copy / enable sync</button><button id="sync-off">Disable automatic sync</button><p id="sync-status" role="status"></p><h2>Data management</h2><p>Save a private snapshot of local study records and settings, or restore a previous snapshot. Close other study tabs before restoring.</p><button id="backup">Save cloud snapshot</button><select id="snapshots" aria-label="Saved snapshots"></select><button id="restore">Restore selected snapshot</button><button id="remove-backup">Delete selected snapshot</button><h2>Account security</h2><button id="delete-account">Delete account permanently</button></section>
 <dialog id="delete-dialog" aria-labelledby="delete-title"><form id="delete-form"><h2 id="delete-title">Permanently delete account</h2><p>This removes your ranked results, cloud progress and profile. Local practice records remain.</p><label>Type DELETE <input name="confirmation" required pattern="DELETE" autocomplete="off" /></label><label>Current password <input name="password" type="password" required autocomplete="current-password" /></label><button type="submit">Permanently delete</button><button type="button" id="cancel-delete">Cancel</button></form></dialog>
 <button id="logout" hidden>Sign out</button>
 <p id="status" role="status" aria-live="polite"></p>
@@ -46,7 +52,9 @@ editor.addEventListener("submit",async e=>{e.preventDefault();if(!currentUser||r
 for(const kind of ["avatar","banner"]){
 const input=document.getElementById(kind+"-upload");input.onchange=()=>runTool(async()=>{const file=input.files?.[0],user=currentUser;if(!file||!user||!profileExists)throw Error("Save your profile first.");if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size>8*1024*1024)throw Error("Choose a PNG, JPEG or WebP under 8 MB.");const bitmap=await createImageBitmap(file);const max=kind==="avatar"?512:1600,scale=Math.min(1,max/Math.max(bitmap.width,bitmap.height));const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));canvas.getContext("2d").drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",0.85));if(!blob||blob.type!=="image/webp"||blob.size>2097152)throw Error("Image conversion failed.");if(currentUser?.id!==user.id)throw Error("Account changed.");const {error}=await client.storage.from("profile-images").upload(user.id+"/"+kind+".webp",blob,{upsert:true,contentType:"image/webp",cacheControl:"60"});if(error)throw error;const update=await client.from("profiles").update({[kind+"_image"]:true}).eq("id",user.id);if(update.error)throw update.error;status.textContent="Image uploaded.";input.value="";});
 document.getElementById(kind+"-remove").onclick=()=>runTool(async()=>{const user=currentUser;if(!user||!confirm("Remove custom "+kind+"?"))return;const update=await client.from("profiles").update({[kind+"_image"]:false}).eq("id",user.id);if(update.error)throw update.error;const {error}=await client.storage.from("profile-images").remove([user.id+"/"+kind+".webp"]);if(error)throw error;status.textContent="Image removed.";});}
-const redirect=location.origin+"/account/";
+const nextParam=new URLSearchParams(location.search).get("next");
+const nextPath=nextParam&&nextParam.startsWith("/")&&!nextParam.startsWith("//")?nextParam:"/cisco/study/";
+const redirect=location.origin+"/account/?next="+encodeURIComponent(nextPath);
 const tools=document.querySelector("#account-tools"), snapshots=document.querySelector("#snapshots");
 const keys=["ccna-recall-lab-modules-1-4-v1","ccna-recall-lab-modules-5-6-v1","ccna-recall-lab-modules-5-6-preferences-v1"];
 const syncStatus=document.querySelector("#sync-status");
@@ -74,6 +82,7 @@ form.addEventListener("submit",async e=>{
  try {
  const result=action==="reset"?await client.auth.resetPasswordForEmail(email,{redirectTo:redirect}):action==="register"?await client.auth.signUp({email,password,options:{emailRedirectTo:redirect}}):await client.auth.signInWithPassword({email,password});
  status.textContent=result.error?result.error.message:action==="reset"?"If an account exists, check your email.":action==="register"?"Check your email to confirm registration.":"Signed in.";
+ if(!result.error&&action==="login"&&nextParam) location.assign(nextPath);
  }catch{status.textContent="Authentication unavailable. Try again later.";}
 });
 recovery.addEventListener("submit",async e=>{e.preventDefault();const {error}=await client.auth.updateUser({password:String(new FormData(recovery).get("password"))});status.textContent=error?error.message:"Password updated.";if(!error){recovering=false;const {data}=await client.auth.getSession();show(data.session);await loadProfile(data.session?.user??null);}});
