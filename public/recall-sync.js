@@ -11,7 +11,14 @@ async function run(){
  const key=metaKey(session.user.id),raw=localStorage.getItem(key);if(!raw)return;
  const meta=JSON.parse(raw);if(!meta.enabled||meta.conflict)return;
  const snapshot=read(),serialized=JSON.stringify(snapshot);
- if(serialized===meta.last)return;
+ if(serialized===meta.last){
+ const {data:remote,error}=await client.from("study_sync").select("revision,snapshot").maybeSingle();if(error)throw error;
+ if(!remote||remote.revision===meta.revision)return;
+ if(localStorage.getItem(key)!==raw||JSON.stringify(read())!==serialized)return;
+ // Do not overwrite storage while the study engine holds an older in-memory session.
+ document.dispatchEvent(new CustomEvent("recall-sync-status",{detail:"New cloud progress available. Open Account to restore it before continuing."}));
+ return;
+ }
  const {data,error}=await client.rpc("push_study_sync",{expected_revision:meta.revision,payload:snapshot});
  if(error)throw error;
  if(localStorage.getItem(key)!==raw)return;
