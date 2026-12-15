@@ -1815,6 +1815,12 @@ setInterval(tick, 1000);
 
 // Add new releases at the top; the version is the dismissal key.
 const releases = [
+  { version: '2.2.0', date: '2026-12-14', changes: [
+    'Optional accounts and customizable player profiles.',
+    'Ranked full-bank, module-group and individual-module exams with server grading.',
+    'Leaderboards, personal bests, ranked achievements and activity statistics.',
+    'Private cloud progress snapshots and cross-device restoration.'
+  ] },
   { version: '2.1.0', date: '2026-12-14', changes: [
     'Custom timed exams and exact question counts.',
     'Optional question timing and speed comparisons in practice.',
