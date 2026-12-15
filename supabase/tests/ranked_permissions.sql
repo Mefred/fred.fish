@@ -13,5 +13,5 @@ begin
  if has_function_privilege('authenticated','public.finish_ranked_internal(uuid,jsonb)','EXECUTE') then raise exception 'Abandonment bypass'; end if;
  if has_function_privilege('anon','public.abandon_ranked(uuid)','EXECUTE') or has_function_privilege('anon','public.push_study_sync(bigint,jsonb)','EXECUTE') then raise exception 'Anonymous mutation allowed'; end if;
  if has_table_privilege('anon','public.study_sync','SELECT') or has_table_privilege('authenticated','public.study_sync','INSERT') or has_table_privilege('authenticated','public.study_sync','UPDATE') or has_table_privilege('authenticated','public.study_sync','DELETE') then raise exception 'Sync permissions incorrect'; end if;
-end $;
+end $$;
 rollback;
