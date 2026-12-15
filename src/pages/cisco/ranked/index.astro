@@ -1,7 +1,7 @@
 ---
 import SiteLayout from "../../../layouts/SiteLayout.astro";
 import {quizzes} from "../../../lib/recall-lab/quizzes.js";
-const categories=[["all","Complete exam"],...quizzes.map(q=>[q.id,q.range]),...Array.from(new Map(quizzes.flatMap(q=>q.topics))).map(([id,name])=>["module-"+id,"Module "+id+" · "+name])];
+const categories=[["all","Complete exam"],...quizzes.map(q=>[q.id,q.range]),...Array.from(new Map<string, string>(quizzes.flatMap(q=>q.topics.map(([id,name])=>[id,name] as const)))).map(([id,name])=>["module-"+id,"Module "+id+" · "+name])];
 ---
 <SiteLayout title="Ranked exam — fred.fish" description="Complete a standardized ranked exam.">
 <section class="container ranked">
