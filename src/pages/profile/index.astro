@@ -7,7 +7,7 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
 <div id="banner" class="banner"><span id="avatar" aria-label="Avatar"></span></div><h1 id="name">Player profile</h1><p id="handle"></p><p id="bio"></p>
 <p id="status" role="status">Loading profile…</p>
 <dl id="stats" hidden><dt>Ranked attempts</dt><dd id="attempts"></dd><dt>Accuracy</dt><dd id="accuracy"></dd><dt>Average seconds per question</dt><dd id="speed"></dd></dl>
-<h2>Achievements</h2><ul id="achievements"></ul><h2>Personal bests</h2><ul id="bests"></ul>
+<h2>Activity</h2><p id="streak"></p><p>Daily accuracy · last 90 days (UTC)</p><div id="activity" class="activity"></div><h2>Achievements</h2><ul id="achievements"></ul><h2>Personal bests</h2><ul id="bests"></ul>
 </section>
 <script is:inline type="module">
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2.89.0";
@@ -24,9 +24,12 @@ const s=rows?.[0];el("attempts").textContent=s?.attempts??0;el("accuracy").textC
 const {data:b,error:be}=await client.rpc("player_bests",{player:p.id});if(be)throw Error("Personal bests unavailable.");
 for(const row of b||[]){const li=document.createElement("li");li.textContent=row.category+" · "+row.correct+"/"+row.total+" · "+(row.elapsed_ms/1000).toFixed(2)+"s ("+row.bank_version+")";el("bests").append(li);}
 for(const [earned,label] of [[s?.attempts>=1,"First ranked exam"],[s?.attempts>=10,"Ten ranked exams"],[s?.attempts>=50,"Fifty ranked exams"],[b?.some(r=>r.correct===r.total),"Perfect score"],[b?.some(r=>r.category==="all"&&r.correct===r.total),"Complete exam mastery"]]){if(earned){const li=document.createElement("li");li.textContent=label;el("achievements").append(li);}}
+const [daily,streak]=await Promise.all([client.rpc("player_daily_stats",{player:p.id}),client.rpc("player_streaks",{player:p.id})]);
+if(!streak.error){const t=streak.data?.[0];el("streak").textContent="Current ranked streak: "+(t?.current_streak??0)+" days · Longest: "+(t?.longest_streak??0)+" days";}else el("streak").textContent="Streak unavailable.";
+if(!daily.error){for(const d of daily.data||[]){const row=document.createElement("div"),label=document.createElement("span"),bar=document.createElement("progress"),value=document.createElement("span");const pct=d.total?100*d.correct/d.total:0;label.textContent=d.day;bar.max=100;bar.value=pct;bar.setAttribute("aria-label",d.day+" accuracy");value.textContent=pct.toFixed(1)+"% · "+d.attempts+" exams";row.append(label,bar,value);el("activity").append(row);}}else el("activity").textContent="Activity unavailable.";
 el("status").textContent=b?.length?"":"No ranked results yet.";
 }
 load().catch(e=>el("status").textContent=e.message);
 </script>
-<style>.banner{height:9rem;border-radius:1rem;display:flex;align-items:end;padding:1rem}.banner span{font-size:3rem;background:#141312;border-radius:50%;padding:.5rem}.player{padding-block:3rem;max-width:60rem}dt{opacity:.75}dd{font-size:1.5rem;margin:0 0 1rem}</style>
+<style>.activity>div{display:grid;grid-template-columns:7rem minmax(3rem,1fr) 9rem;gap:.5rem;align-items:center;margin:.4rem 0}.activity progress{width:100%}.banner{height:9rem;border-radius:1rem;display:flex;align-items:end;padding:1rem}.banner span{font-size:3rem;background:#141312;border-radius:50%;padding:.5rem}.player{padding-block:3rem;max-width:60rem}dt{opacity:.75}dd{font-size:1.5rem;margin:0 0 1rem}</style>
 </SiteLayout>
