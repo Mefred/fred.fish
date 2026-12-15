@@ -1,0 +1,37 @@
+name: Supabase integration
+on:
+  pull_request:
+    paths:
+      - 'supabase/**'
+      - 'scripts/generate-ranked-bank.mjs'
+      - 'src/lib/recall-lab/**'
+      - '.github/workflows/supabase.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Initialize local Supabase
+        run: |
+          if [ ! -f supabase/config.toml ]; then supabase init; fi
+          supabase start
+      - name: Seed ranked bank and test permissions
+        run: |
+          node scripts/generate-ranked-bank.mjs /tmp/ranked-bank.sql
+          docker exec -i supabase_db_$(sed -n 's/^project_id = "\(.*\)"/\1/p' supabase/config.toml) psql -U postgres -d postgres -v ON_ERROR_STOP=1 < /tmp/ranked-bank.sql
+          for test in supabase/tests/*.sql; do
+            docker exec -i supabase_db_$(sed -n 's/^project_id = "\(.*\)"/\1/p' supabase/config.toml) psql -U postgres -d postgres -v ON_ERROR_STOP=1 < "$test"
+          done
+      - name: Stop local Supabase
+        if: always()
+        run: supabase stop --no-backup
