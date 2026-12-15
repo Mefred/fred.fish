@@ -43,6 +43,14 @@ jobs:
           set +a
           node scripts/test-supabase-api.mjs
           rm -f /tmp/recall-supabase.env
+      - name: Assemble deployment SQL
+        run: |
+          mkdir -p /tmp/recall-deploy
+          cat supabase/migrations/*.sql /tmp/ranked-bank.sql > /tmp/recall-deploy/setup.sql
+      - uses: actions/upload-artifact@v4
+        with:
+          name: recall-lab-supabase-setup
+          path: /tmp/recall-deploy/setup.sql
       - name: Stop local Supabase
         if: always()
         run: supabase stop --no-backup
