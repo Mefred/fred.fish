@@ -27,10 +27,12 @@ jobs:
           supabase start
       - name: Seed ranked bank and test permissions
         run: |
+          db=$(docker ps --filter "name=^supabase_db_" --format "{{.Names}}")
+          test "$(printf '%s\n' "$db" | grep -c .)" -eq 1
           node scripts/generate-ranked-bank.mjs /tmp/ranked-bank.sql
-          docker exec -i supabase_db_$(sed -n 's/^project_id = "\(.*\)"/\1/p' supabase/config.toml) psql -U postgres -d postgres -v ON_ERROR_STOP=1 < /tmp/ranked-bank.sql
+          docker exec -i "$db" psql -U postgres -d postgres -v ON_ERROR_STOP=1 < /tmp/ranked-bank.sql
           for test in supabase/tests/*.sql; do
-            docker exec -i supabase_db_$(sed -n 's/^project_id = "\(.*\)"/\1/p' supabase/config.toml) psql -U postgres -d postgres -v ON_ERROR_STOP=1 < "$test"
+            docker exec -i "$db" psql -U postgres -d postgres -v ON_ERROR_STOP=1 < "$test"
           done
       - name: Stop local Supabase
         if: always()
