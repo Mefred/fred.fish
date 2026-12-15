@@ -10,7 +10,7 @@ const categories=[["all","Complete exam"],...quizzes.map(q=>[q.id,q.range]),...A
 <label>Exam <select id="board">{categories.map(([id,name])=><option value={id}>{name}</option>)}</select></label>
 <button id="start">Start ranked exam</button>
 <p id="status" role="status"></p>
-<form id="exam" hidden novalidate><div class="exam-toolbar"><p id="counter"></p><output id="elapsed" aria-label="Elapsed time">0:00</output></div><progress id="completion" value="0" max="1"></progress><label>Jump to question <select id="jump"></select></label><h2 id="prompt"></h2><p id="exhibit"></p><img id="image" alt="" hidden/><div id="choices"></div><button type="button" id="previous">Previous</button> <button id="next">Next</button> <button type="button" id="finish">Submit exam</button> <button type="button" id="abandon">Abandon exam</button></form>
+<form id="exam" hidden novalidate><div class="exam-toolbar"><p id="counter"></p><output id="elapsed" aria-label="Elapsed time">0:00</output></div><progress aria-label="Answered questions" id="completion" value="0" max="1"></progress><label>Jump to question <select id="jump"></select></label><h2 id="prompt" tabindex="-1"></h2><p id="exhibit"></p><img id="image" alt="" hidden/><div id="choices"></div><button type="button" id="previous">Previous</button> <button id="next">Next</button> <button type="button" id="finish">Submit exam</button> <button type="button" id="abandon">Abandon exam</button></form>
 </section>
 <script is:inline type="module">
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2.89.0";
@@ -20,8 +20,9 @@ let session,questions=[],index=0,answers={},busy=false,started=0;
 const jump=el("jump");
 setInterval(()=>{if(!form.hidden){const t=Math.floor((performance.now()-started)/1000);el("elapsed").textContent=Math.floor(t/60)+":"+String(t%60).padStart(2,"0");}},250);
 function capture(){const q=questions[index];const selected=q.rows?[...el("choices").querySelectorAll("select")].map(x=>x.value===""?null:Number(x.value)):[...el("choices").querySelectorAll("input:checked")].map(x=>Number(x.value));if(selected.length&&selected.every(x=>x!==null))answers[q.key]=selected;else delete answers[q.key];}
-function navigate(i){if(busy)return;capture();index=i;render();}
-jump.onchange=()=>navigate(Number(jump.value));el("previous").onclick=()=>navigate(Math.max(0,index-1));el("abandon").onclick=()=>{if(busy||!confirm("Abandon this ranked attempt?"))return;form.hidden=true;start.disabled=false;el("board").disabled=false;session=null;status.textContent="Attempt abandoned.";};
+window.addEventListener("beforeunload",e=>{if(!form.hidden){e.preventDefault();e.returnValue="";}});
+function navigate(i){if(busy)return;capture();index=i;render();el("prompt").focus();}
+jump.onchange=()=>navigate(Number(jump.value));el("previous").onclick=()=>navigate(Math.max(0,index-1));el("abandon").onclick=async()=>{if(busy||!confirm("Abandon this ranked attempt?"))return;busy=true;try{const {error}=await client.rpc("abandon_ranked",{session_id:session});if(error)throw error;form.hidden=true;start.disabled=false;el("board").disabled=false;session=null;status.textContent="Attempt abandoned.";}catch(e){status.textContent=e.message;}finally{busy=false;}};
 function render(){
  const q=questions[index];el("counter").textContent=(index+1)+" / "+questions.length;el("prompt").textContent=q.prompt;el("exhibit").textContent=q.exhibit||"";
  const img=el("image");img.hidden=true;img.removeAttribute("src");if(typeof q.image==="string"&&(q.image.startsWith("/images/")||/^data:image\/(png|jpeg|webp);base64,/.test(q.image))){img.src=q.image;img.alt=q.exhibit||"Question exhibit";img.hidden=false;}
