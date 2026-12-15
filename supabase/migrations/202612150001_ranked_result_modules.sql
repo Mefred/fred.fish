@@ -34,11 +34,11 @@ declare
   bank ranked_private.banks%rowtype;
 begin
   if auth.uid() is null then raise exception 'Authentication required'; end if;
-  select * into outcome from public.ranked_results where id = result_id and user_id = auth.uid();
+  select * into outcome from public.ranked_results r where r.id = result_id and r.user_id = auth.uid();
   if not found then raise exception 'Result not found'; end if;
-  select * into attempt from ranked_private.sessions where result_id = result_id and user_id = auth.uid();
+  select * into attempt from ranked_private.sessions s where s.result_id = outcome.id and s.user_id = auth.uid();
   if not found then raise exception 'Result session not found'; end if;
-  select * into bank from ranked_private.banks where version = attempt.version;
+  select * into bank from ranked_private.banks b where b.version = attempt.version;
   if not found then raise exception 'Question bank not found'; end if;
   if attempt.answers is null then raise exception 'Answer breakdown unavailable for this result'; end if;
 
