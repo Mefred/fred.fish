@@ -42,8 +42,8 @@ import RecallNav from "../../components/RecallNav.astro";
 <p id="status" role="status" aria-live="polite"></p>
 </section>
 <script is:inline type="module">
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.89.0";
-const client = createClient("https://ftlrwltlfwvabpiijknj.supabase.co","sb_publishable_vwrl8iQSjW-3ynx-uTVf5Q_3KsYjyBO");
+import { getSupabase } from "/recall-supabase.js";
+const client = getSupabase();
 const form=document.querySelector("#auth-form"), recovery=document.querySelector("#recovery"), logout=document.querySelector("#logout"), status=document.querySelector("#status");
 let recovering=false, currentUser=null, generation=0, profileExists=false;
 const editor=document.querySelector("#profile-editor"), profileLink=document.querySelector("#public-profile");

@@ -62,8 +62,8 @@ const categories = [["all","Complete exam"], ...quizzes.map(q=>[q.id,q.range + "
   </div>
 </section>
 <script is:inline type="module">
-import {createClient} from "https://esm.sh/@supabase/supabase-js@2.89.0";
-const client=createClient("https://ftlrwltlfwvabpiijknj.supabase.co","sb_publishable_vwrl8iQSjW-3ynx-uTVf5Q_3KsYjyBO");
+import { getSupabase } from "/recall-supabase.js";
+const client=getSupabase();
 const el=id=>document.getElementById(id),board=el("board"),version=el("version"),period=el("period"),status=el("status"),results=el("results");
 let categories=[],generation=0,rows=[],shown=0,pageSize=50,me=null;
 
