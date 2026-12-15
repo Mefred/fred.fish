@@ -9,6 +9,9 @@ begin
  if has_function_privilege('authenticated','public.start_ranked_internal(text)','EXECUTE') then raise exception 'Verification bypass'; end if;
  if has_function_privilege('anon','public.delete_my_account()','EXECUTE') then raise exception 'Anonymous deletion allowed'; end if;
  if has_table_privilege('anon','public.study_backups','SELECT') then raise exception 'Anonymous backup access'; end if;
- if exists(select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relname in ('profiles','ranked_results','study_backups') and not c.relrowsecurity) then raise exception 'Missing RLS'; end if;
-end $$;
+ if exists(select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relname in ('profiles','ranked_results','study_backups','study_sync') and not c.relrowsecurity) then raise exception 'Missing RLS'; end if;
+ if has_function_privilege('authenticated','public.finish_ranked_internal(uuid,jsonb)','EXECUTE') then raise exception 'Abandonment bypass'; end if;
+ if has_function_privilege('anon','public.abandon_ranked(uuid)','EXECUTE') or has_function_privilege('anon','public.push_study_sync(bigint,jsonb)','EXECUTE') then raise exception 'Anonymous mutation allowed'; end if;
+ if has_table_privilege('anon','public.study_sync','SELECT') or has_table_privilege('authenticated','public.study_sync','INSERT') or has_table_privilege('authenticated','public.study_sync','UPDATE') or has_table_privilege('authenticated','public.study_sync','DELETE') then raise exception 'Sync permissions incorrect'; end if;
+end $;
 rollback;
