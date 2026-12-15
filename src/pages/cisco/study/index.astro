@@ -263,4 +263,7 @@ import "../../../styles/recall-lab.css";
 <script>
   import "../../../lib/recall-lab/study.js";
 </script>
+<p id="cloud-sync-status" role="status" class="container"></p>
+<script is:inline type="module">document.addEventListener("recall-sync-status",e=>{document.getElementById("cloud-sync-status").textContent=e.detail;});</script>
+<script is:inline type="module" src="/recall-sync.js"></script>
 </SiteLayout>
