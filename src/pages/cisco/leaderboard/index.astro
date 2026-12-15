@@ -7,7 +7,7 @@ const categories = [["all","Complete exam"],...quizzes.map(q=>[q.id,q.range]),..
 <section class="container rankings">
 <h1>Recall Lab leaderboards</h1>
 <p>Ranked by correct answers, then fastest completion. One best result per player and question-bank version.</p>
-<a href="/account/">My account</a> · <a href="/cisco/study/">Practice</a>
+<a href="/cisco/ranked/">Start ranked exam</a> · <a href="/account/">My account</a> · <a href="/cisco/study/">Practice</a>
 <div class="filters">
 <label>Exam <select id="board">{categories.map(([id,name])=><option value={id}>{name}</option>)}</select></label>
 <label>Question bank <select id="version"></select></label>
