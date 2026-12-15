@@ -16,9 +16,9 @@ const el=id=>document.getElementById(id);
 async function load(){
 const username=new URLSearchParams(location.search).get("user")||"";
 if(!/^[a-z0-9_]{3,24}$/.test(username))throw Error("Profile not found.");
-const {data:p,error}=await client.from("profiles").select("id,username,display_name,bio,accent,avatar,banner").eq("username",username).eq("is_public",true).maybeSingle();
+const {data:p,error}=await client.from("profiles").select("id,username,display_name,bio,accent,avatar,banner,avatar_image,banner_image").eq("username",username).eq("is_public",true).maybeSingle();
 if(error||!p)throw Error("Profile unavailable or private.");
-el("banner").style.backgroundColor=p.banner;el("avatar").textContent=({fish:"🐟",star:"⭐",bolt:"⚡",moon:"🌙",anchor:"⚓",wave:"🌊"})[p.avatar]||"🐟";el("name").textContent=p.display_name||p.username;el("name").style.color=p.accent;el("handle").textContent="@"+p.username;el("bio").textContent=p.bio;
+el("banner").style.backgroundColor=p.banner;el("avatar").textContent=({fish:"🐟",star:"⭐",bolt:"⚡",moon:"🌙",anchor:"⚓",wave:"🌊"})[p.avatar]||"🐟";for(const kind of ["avatar","banner"]){if(p[kind+"_image"]){const {data}=client.storage.from("profile-images").getPublicUrl(p.id+"/"+kind+".webp");const img=document.createElement("img");img.src=data.publicUrl;img.alt="";img.className="custom-"+kind;img.onload=()=>{if(kind==="avatar")el("avatar").replaceChildren(img);else el("banner").prepend(img);};}}el("name").textContent=p.display_name||p.username;el("name").style.color=p.accent;el("handle").textContent="@"+p.username;el("bio").textContent=p.bio;
 const {data:rows,error:e}=await client.rpc("player_ranked_stats",{player:p.id});if(e)throw Error("Statistics unavailable.");
 const s=rows?.[0];el("attempts").textContent=s?.attempts??0;el("accuracy").textContent=s?.total? (100*s.correct/s.total).toFixed(2)+"%":"—";el("speed").textContent=s?.total?(s.elapsed_ms/s.total/1000).toFixed(2):"—";el("stats").hidden=false;
 const {data:b,error:be}=await client.rpc("player_bests",{player:p.id});if(be)throw Error("Personal bests unavailable.");
@@ -31,5 +31,5 @@ el("status").textContent=b?.length?"":"No ranked results yet.";
 }
 load().catch(e=>el("status").textContent=e.message);
 </script>
-<style>.activity>div{display:grid;grid-template-columns:7rem minmax(3rem,1fr) 9rem;gap:.5rem;align-items:center;margin:.4rem 0}.activity progress{width:100%}.banner{height:9rem;border-radius:1rem;display:flex;align-items:end;padding:1rem}.banner span{font-size:3rem;background:#141312;border-radius:50%;padding:.5rem}.player{padding-block:3rem;max-width:60rem}dt{opacity:.75}dd{font-size:1.5rem;margin:0 0 1rem}</style>
+<style>.banner{position:relative;overflow:hidden}.banner span{position:relative;z-index:1}.custom-banner{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.custom-avatar{width:4rem;height:4rem;object-fit:cover;border-radius:50%;display:block}.activity>div{display:grid;grid-template-columns:7rem minmax(3rem,1fr) 9rem;gap:.5rem;align-items:center;margin:.4rem 0}.activity progress{width:100%}.banner{height:9rem;border-radius:1rem;display:flex;align-items:end;padding:1rem}.banner span{font-size:3rem;background:#141312;border-radius:50%;padding:.5rem}.player{padding-block:3rem;max-width:60rem}dt{opacity:.75}dd{font-size:1.5rem;margin:0 0 1rem}</style>
 </SiteLayout>
