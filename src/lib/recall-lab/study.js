@@ -2381,6 +2381,14 @@ setInterval(tick, 1000);
 
 // Add new releases at the top; the version is the dismissal key.
 const releases = [
+  { version: '2.4.0', date: '2026-12-15', changes: [
+    'Polished account settings with profile, appearance, security, privacy, sync and account-management sections.',
+    'Interactive avatar and banner cropping: drag, reposition, zoom, apply, cancel, reset, replace and remove.',
+    'Client-side image compression before upload; live profile preview; images update site-wide on save.',
+    'Public profile redesign: banner, overlapping avatar, accent color, personal records, activity and streaks.',
+    'Account button now shows the signed-in user’s name and avatar with a My Profile / Account / Sign out menu.',
+    'Profile navigation opens your own profile; public profiles stay private to others unless visibility is enabled.'
+  ] },
   { version: '2.3.0', date: '2026-12-15', changes: [
     'Ranked exams now run inside the practice lab with one shared question renderer.',
     'Ranked setup shows category, question count, personal best, leaderboard position and rules before starting.',

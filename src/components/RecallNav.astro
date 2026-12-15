@@ -4,46 +4,78 @@ const { active = '' } = Astro.props;
 const links = [
   { href: '/cisco/study/', key: 'practice', label: 'Practice' },
   { href: '/cisco/leaderboard/', key: 'leaderboard', label: 'Leaderboards' },
-  { href: '/profile/', key: 'profile', label: 'Profile' },
-  { href: '/account/', key: 'account', label: 'Account' },
 ];
 ---
 <nav class="recall-nav" aria-label="Recall Lab">
   <a class="recall-nav-brand" href="/cisco/"><img src="/images/recall-lab.svg" width="28" height="28" alt="" /><span>Recall Lab</span></a>
   <div class="recall-nav-links">
     {links.map(l => <a href={l.href} class:list={{active: active===l.key}} aria-current={active===l.key?'page':undefined}>{l.label}</a>)}
+    <a id="nav-profile-link" href="/account/?next=%2Fprofile%2F" class:list={{active: active==='profile'}} aria-current={active==='profile'?'page':undefined}>Profile</a>
   </div>
   <div class="recall-nav-account">
-    <a id="recall-nav-account" class="recall-nav-user" href="/account/">Sign in</a>
+    <div id="nav-account-wrap" class="nav-account-wrap" data-state="loading">
+      <button id="nav-account-btn" class="nav-account-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="nav-account-menu">
+        <span id="nav-account-avatar" class="nav-avatar" aria-hidden="true"></span>
+        <span id="nav-account-label" class="nav-account-label">Loading…</span>
+        <svg class="nav-caret" width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div id="nav-account-menu" class="nav-menu" role="menu" hidden>
+        <a role="menuitem" id="nav-menu-profile" href="/account/">My profile</a>
+        <a role="menuitem" href="/account/#settings">Account settings</a>
+        <button role="menuitem" id="nav-menu-signout" type="button" class="nav-menu-btn">Sign out</button>
+      </div>
+      <a id="nav-signin" class="nav-account-btn nav-signin" href="/account/">Sign in</a>
+    </div>
   </div>
 </nav>
-<script>
-  import { getSupabase, isSupabaseConfigured } from "../lib/recall-lab/supabase-browser.js";
-  const link = document.getElementById('recall-nav-account') as HTMLAnchorElement | null;
-  async function run(){
-    if(!isSupabaseConfigured() || !link) return;
-    try {
-      const sb = getSupabase();
-      const {data:{session}} = await sb.auth.getSession();
-      const user = session?.user;
-      if (user) {
-        const name = user.user_metadata?.display_name || user.email?.split('@')[0] || 'Account';
-        link.textContent = name;
-        link.href = '/account/';
-        link.classList.add('signed-in');
-      } else {
-        link.textContent = 'Sign in';
-        link.href = '/account/?next=' + encodeURIComponent(location.pathname + location.search);
-        link.classList.remove('signed-in');
+<script is:inline type="module">
+  import { initAuth, subscribe, signOut, avatarFallback, profileImageUrl, requireAuthUrl, ownProfileUrl } from "/recall-auth.js";
+  const wrap = document.getElementById('nav-account-wrap');
+  const btn = document.getElementById('nav-account-btn');
+  const menu = document.getElementById('nav-account-menu');
+  const label = document.getElementById('nav-account-label');
+  const avatar = document.getElementById('nav-account-avatar');
+  const signin = document.getElementById('nav-signin');
+  const profileLink = document.getElementById('nav-profile-link');
+  const menuProfile = document.getElementById('nav-menu-profile');
+  const menuSignout = document.getElementById('nav-menu-signout');
+  if (wrap && btn && menu && label && avatar && signin && profileLink && menuProfile && menuSignout) {
+    const close = () => { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); wrap.classList.remove('open'); };
+    const open = () => { menu.hidden = false; btn.setAttribute('aria-expanded', 'true'); wrap.classList.add('open'); };
+    btn.addEventListener('click', () => { menu.hidden ? open() : close(); });
+    document.addEventListener('click', (e) => { if (!wrap.contains(e.target)) close(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+    menuSignout.addEventListener('click', async () => { close(); await signOut(); });
+
+    function render(state) {
+      wrap.dataset.state = state.status;
+      if (state.status === 'loading') {
+        signin.hidden = true; btn.hidden = false; btn.disabled = true; label.textContent = 'Loading…';
+        avatar.replaceChildren(); avatar.textContent = ''; profileLink.href = '/account/?next=%2Fprofile%2F'; return;
       }
-      sb.auth.onAuthStateChange((_e: string, s: any)=>{
-        const u=s?.user;
-        if(u){ link.textContent = u.user_metadata?.display_name || u.email?.split('@')[0] || 'Account'; link.href='/account/'; link.classList.add('signed-in'); }
-        else { link.textContent='Sign in'; link.href='/account/?next='+encodeURIComponent(location.pathname+location.search); link.classList.remove('signed-in'); }
-      });
-    } catch {}
+      if (state.status === 'anon' || !state.user) {
+        signin.hidden = false; signin.href = requireAuthUrl(); btn.hidden = true; close();
+        profileLink.href = requireAuthUrl('/profile/'); return;
+      }
+      signin.hidden = true; btn.hidden = false; btn.disabled = false;
+      const p = state.profile;
+      const name = p?.username || state.user.email?.split('@')[0] || 'Account';
+      label.textContent = name;
+      menuProfile.href = p?.username ? ownProfileUrl(p) : '/account/#profile';
+      profileLink.href = p?.username ? ownProfileUrl(p) : '/account/?next=' + encodeURIComponent('/profile/');
+      avatar.replaceChildren();
+      const url = profileImageUrl(p, 'avatar');
+      if (url) {
+        const img = document.createElement('img'); img.src = url; img.alt = ''; img.className = 'nav-avatar-img';
+        img.onerror = () => { avatar.replaceChildren(); avatar.textContent = avatarFallback(p); };
+        avatar.append(img);
+      } else {
+        avatar.textContent = avatarFallback(p);
+      }
+    }
+    subscribe(render);
+    initAuth();
   }
-  run();
 </script>
 <style>
 .recall-nav{display:flex;align-items:center;gap:1rem;padding:.75rem 0;border-bottom:1px solid var(--line-soft,#302a26);margin-bottom:1.25rem;flex-wrap:wrap}
@@ -53,8 +85,18 @@ const links = [
 .recall-nav-links a:hover{color:var(--text,#fcf4e9);background:var(--surface-2,#25211e)}
 .recall-nav-links a.active{color:#9ee8d4;background:#18312d}
 .recall-nav-account{margin-left:auto}
-.recall-nav-user{display:inline-flex;align-items:center;gap:.45rem;padding:.45rem .8rem;border:1px solid var(--line,#3d3732);border-radius:6px;color:var(--text,#fcf4e9);font-size:.875rem;font-weight:600;text-decoration:none;background:transparent}
-.recall-nav-user:hover{border-color:#66736f;background:var(--surface-2,#25211e)}
-.recall-nav-user.signed-in::before{content:"";width:.55rem;height:.55rem;border-radius:50%;background:#36d8a2;flex:none}
-@media (max-width:700px){.recall-nav-account{margin-left:0;width:100%}.recall-nav-user{width:100%;justify-content:center}}
+.nav-account-wrap{position:relative}
+.nav-account-btn{display:inline-flex;align-items:center;gap:.55rem;padding:.4rem .75rem .4rem .4rem;border:1px solid var(--line,#3d3732);border-radius:8px;color:var(--text,#fcf4e9);font:inherit;font-size:.875rem;font-weight:600;text-decoration:none;background:transparent;cursor:pointer;min-height:40px}
+.nav-account-btn:hover{border-color:#66736f;background:var(--surface-2,#25211e)}
+.nav-account-btn[disabled]{opacity:.7;cursor:default}
+.nav-avatar{width:1.7rem;height:1.7rem;border-radius:50%;background:#233633;color:#9ee8d4;display:grid;place-items:center;font-size:.85rem;overflow:hidden;flex:none;border:1px solid #35524c}
+.nav-avatar-img{width:100%;height:100%;object-fit:cover;display:block}
+.nav-caret{color:var(--muted,#c7bbb0);flex:none}
+.nav-menu{position:absolute;right:0;top:calc(100% + .45rem);min-width:190px;padding:.35rem;background:#1d1b19;border:1px solid var(--line,#3d3732);border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.28);z-index:30;display:grid;gap:.1rem}
+.nav-menu[hidden]{display:none !important}
+.nav-menu a,.nav-menu-btn{display:block;width:100%;text-align:left;padding:.65rem .75rem;border:0;border-radius:6px;background:transparent;color:var(--text,#fcf4e9);font:inherit;font-size:.875rem;text-decoration:none;cursor:pointer}
+.nav-menu a:hover,.nav-menu-btn:hover{background:#2a2826}
+.nav-menu-btn{color:#f0b5a3}
+.nav-signin[hidden],.nav-account-btn[hidden]{display:none !important}
+@media (max-width:700px){.recall-nav-account{margin-left:0;width:100%}.nav-account-wrap,.nav-account-btn,.nav-signin{width:100%}.nav-account-btn,.nav-signin{justify-content:center}.nav-menu{left:0;right:0}}
 </style>
