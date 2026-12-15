@@ -52,6 +52,8 @@ jobs:
           npm run check
           npm run build
           npm run validate:links
+      - name: Validate ranked question bank
+        run: node scripts/test-ranked-bank.mjs
       - name: Test desktop, mobile, and accessibility behavior
         run: npm run test:browser
       - name: Verify project and reference routes
@@ -63,6 +65,10 @@ jobs:
           grep -q 'Current version · v2' dist/cisco/index.html
           test -f dist/ccna-recall-lab-modules-5-6.html
           test -f dist/cisco/study/index.html
+          test -f dist/account/index.html
+          test -f dist/profile/index.html
+          test -f dist/cisco/ranked/index.html
+          test -f dist/cisco/leaderboard/index.html
           test -f dist/images/recall-lab.svg
           test -f dist/images/koi.jpg
           test -f dist/cisco/reference/index.html
