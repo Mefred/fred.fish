@@ -1,0 +1,32 @@
+---
+import SiteLayout from "../../../layouts/SiteLayout.astro";
+import {quizzes} from "../../../lib/recall-lab/quizzes.js";
+const categories=[["all","Complete exam"],...quizzes.map(q=>[q.id,q.range]),...Array.from(new Map(quizzes.flatMap(q=>q.topics))).map(([id,name])=>["module-"+id,"Module "+id+" · "+name])];
+---
+<SiteLayout title="Ranked exam — fred.fish" description="Complete a standardized ranked exam.">
+<section class="container ranked">
+<h1>Ranked exam</h1><p><a href="/account/">Account</a> · <a href="/cisco/leaderboard/">Leaderboards</a></p>
+<p>All questions in the selected category are required. Timing is measured on the server, including time between questions. No feedback until submission.</p>
+<label>Exam <select id="board">{categories.map(([id,name])=><option value={id}>{name}</option>)}</select></label>
+<button id="start">Start ranked exam</button>
+<p id="status" role="status"></p>
+<form id="exam" hidden><p id="counter"></p><h2 id="prompt"></h2><p id="exhibit"></p><img id="image" alt="" hidden/><div id="choices"></div><button id="next">Next</button></form>
+</section>
+<script is:inline type="module">
+import {createClient} from "https://esm.sh/@supabase/supabase-js@2.89.0";
+const client=createClient("https://ftlrwltlfwvabpiijknj.supabase.co","sb_publishable_vwrl8iQSjW-3ynx-uTVf5Q_3KsYjyBO");
+const el=id=>document.getElementById(id),status=el("status"),form=el("exam"),start=el("start"),next=el("next");
+let session,questions=[],index=0,answers={},busy=false;
+function render(){
+ const q=questions[index];el("counter").textContent=(index+1)+" / "+questions.length;el("prompt").textContent=q.prompt;el("exhibit").textContent=q.exhibit||"";
+ const img=el("image");img.hidden=true;img.removeAttribute("src");if(typeof q.image==="string"&&(q.image.startsWith("/images/")||/^data:image\/(png|jpeg|webp);base64,/.test(q.image))){img.src=q.image;img.alt=q.exhibit||"Question exhibit";img.hidden=false;}
+ const choices=el("choices");choices.replaceChildren();
+ if(q.rows){for(const row of q.rows){const label=document.createElement("label");label.textContent=row;const select=document.createElement("select");select.required=true;select.add(new Option("Choose…",""));q.options.forEach((o,i)=>select.add(new Option(o,String(i))));label.append(select);choices.append(label);}}
+ else {q.options.forEach((o,i)=>{const label=document.createElement("label"),input=document.createElement("input");input.type="checkbox";input.value=String(i);label.append(input,document.createTextNode(o));choices.append(label);});}
+ next.textContent=index===questions.length-1?"Submit exam":"Next";
+}
+start.addEventListener("click",async()=>{if(busy)return;busy=true;start.disabled=true;try{const {data,error}=await client.rpc("start_ranked",{board:el("board").value});if(error)throw error;session=data.session;questions=data.questions;index=0;answers={};el("board").disabled=true;form.hidden=false;status.textContent="Exam in progress.";render();}catch(e){status.textContent=e.message;start.disabled=false;}finally{busy=false;}});
+form.addEventListener("submit",async e=>{e.preventDefault();if(busy)return;const q=questions[index];const selected=q.rows?[...el("choices").querySelectorAll("select")].map(x=>Number(x.value)):[...el("choices").querySelectorAll("input:checked")].map(x=>Number(x.value));if(!selected.length){status.textContent="Choose an answer.";return;}answers[q.key]=selected;if(index<questions.length-1){index++;render();return;}busy=true;next.disabled=true;try{const {data,error}=await client.rpc("finish_ranked",{session_id:session,answers});if(error)throw error;status.textContent="Completed: "+data.correct+"/"+data.total+" in "+(data.elapsed_ms/1000).toFixed(2)+" seconds.";form.hidden=true;start.disabled=false;el("board").disabled=false;}catch(e){status.textContent=e.message+" — retry submission.";}finally{busy=false;next.disabled=false;}});
+</script>
+<style>.ranked{max-width:65rem;padding-block:3rem}.ranked label{display:block;margin:.75rem 0}.ranked input{margin-right:.6rem}.ranked select,.ranked button{font:inherit;padding:.5rem;background:#141312;color:inherit;border:1px solid #66736f;border-radius:.4rem}.ranked img{max-width:100%;max-height:45vh}.ranked select{max-width:100%}</style>
+</SiteLayout>
