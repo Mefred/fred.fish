@@ -2,98 +2,332 @@
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import RecallNav from "../../components/RecallNav.astro";
 ---
-<SiteLayout title="Account — fred.fish" description="Manage your Recall Lab account." active="projects" favicon="/images/recall-lab.svg">
+<SiteLayout title="Account — fred.fish" description="Manage your Recall Lab account, profile, privacy, and sync settings." active="projects" favicon="/images/recall-lab.svg">
 <section class="container account-page">
   <RecallNav active="account" />
   <div class="page-head">
     <p class="eyebrow">Account</p>
-    <h1>Recall Lab account</h1>
-    <p class="muted">Practice remains available without an account. Sign in for ranked exams, leaderboards, and cloud sync.</p>
+    <h1>Account settings</h1>
+    <p class="muted">Manage your Recall Lab profile, security, privacy, and cloud sync. Practice works without an account.</p>
   </div>
-<form id="auth-form">
-<label>Email <input name="email" type="email" autocomplete="email" required /></label>
-<label>Password <input name="password" type="password" autocomplete="current-password" minlength="8" /></label>
-<button name="action" value="login">Sign in</button>
-<button name="action" value="register">Register</button>
-<button name="action" value="reset" formnovalidate>Forgot password</button>
-</form>
-<form id="recovery" hidden>
-<label>New password <input name="password" type="password" autocomplete="new-password" minlength="8" required /></label>
-<button>Update password</button>
-</form>
-<form id="profile-editor" hidden>
-<h2>Customize profile</h2>
-<label>Username <input name="username" required pattern="[a-z0-9_]{3,24}" maxlength="24" /></label>
-<label>Display name <input name="display_name" maxlength="60" /></label>
-<label>Bio <textarea name="bio" maxlength="300"></textarea></label>
-<label>Accent <input name="accent" type="color" value="#36d8a2" /></label>
-<h2>Privacy</h2>
-<label><input name="is_public" type="checkbox" /> Public profile and leaderboard participation</label>
-<label>Avatar <select name="avatar"><option value="fish">Fish</option><option value="star">Star</option><option value="bolt">Lightning</option><option value="moon">Moon</option><option value="anchor">Anchor</option><option value="wave">Wave</option></select></label>
-<label>Banner color <input name="banner" type="color" value="#142e2a" /></label>
-<button>Save profile</button>
-<p>Custom images are publicly accessible even when your profile is private. Do not upload private photos.</p><label>Custom avatar <input id="avatar-upload" type="file" accept="image/png,image/jpeg,image/webp" /></label><button type="button" id="avatar-remove">Remove custom avatar</button><label>Custom banner <input id="banner-upload" type="file" accept="image/png,image/jpeg,image/webp" /></label><button type="button" id="banner-remove">Remove custom banner</button>
-<a id="public-profile" hidden>View profile</a>
-</form>
-<a href="/cisco/leaderboard/">Leaderboards</a>
-<section id="account-tools" hidden><h2>Cloud progress</h2><p>Automatic sync is opt-in. Choose which copy to keep when devices conflict. Save a manual snapshot before replacing progress.</p><button id="sync-local">Enable sync / keep local copy</button><button id="sync-cloud">Use cloud copy / enable sync</button><button id="sync-off">Disable automatic sync</button><p id="sync-status" role="status"></p><h2>Data management</h2><p>Save a private snapshot of local study records and settings, or restore a previous snapshot. Close other study tabs before restoring.</p><button id="backup">Save cloud snapshot</button><select id="snapshots" aria-label="Saved snapshots"></select><button id="restore">Restore selected snapshot</button><button id="remove-backup">Delete selected snapshot</button><h2>Account security</h2><button id="delete-account">Delete account permanently</button></section>
-<dialog id="delete-dialog" aria-labelledby="delete-title"><form id="delete-form"><h2 id="delete-title">Permanently delete account</h2><p>This removes your ranked results, cloud progress and profile. Local practice records remain.</p><label>Type DELETE <input name="confirmation" required pattern="DELETE" autocomplete="off" /></label><label>Current password <input name="password" type="password" required autocomplete="current-password" /></label><button type="submit">Permanently delete</button><button type="button" id="cancel-delete">Cancel</button></form></dialog>
-<button id="logout" hidden>Sign out</button>
-<p id="status" role="status" aria-live="polite"></p>
+
+  <p id="status" class="status" role="status" aria-live="polite"></p>
+
+  <section id="auth-card" class="card auth-card">
+    <h2>Sign in or create an account</h2>
+    <p class="muted">Use your email to sign in. Ranked exams, leaderboards, and cloud sync require an account.</p>
+    <form id="auth-form" class="stack">
+      <label>Email <input name="email" type="email" autocomplete="email" required /></label>
+      <label>Password <input name="password" type="password" autocomplete="current-password" minlength="8" /></label>
+      <div class="row-actions">
+        <button name="action" value="login" class="primary">Sign in</button>
+        <button name="action" value="register">Create account</button>
+        <button name="action" value="reset" class="ghost" formnovalidate>Forgot password</button>
+      </div>
+    </form>
+    <form id="recovery" class="stack" hidden>
+      <h3>Set a new password</h3>
+      <label>New password <input name="password" type="password" autocomplete="new-password" minlength="8" required /></label>
+      <button class="primary">Update password</button>
+    </form>
+  </section>
+
+  <div id="account-shell" class="account-shell" hidden>
+    <div class="settings-layout" id="settings">
+      <aside class="settings-nav card">
+        <a href="#profile">Profile</a>
+        <a href="#appearance">Appearance</a>
+        <a href="#security">Security</a>
+        <a href="#privacy">Privacy</a>
+        <a href="#sync">Cloud sync</a>
+        <a href="#data">Account management</a>
+      </aside>
+
+      <div class="settings-main">
+        <section id="profile" class="card section">
+          <div class="section-head">
+            <div><p class="eyebrow">Profile</p><h2>Public identity</h2><p class="muted">This information appears on your public profile and leaderboards when visibility is enabled.</p></div>
+            <span id="save-state" class="save-state" aria-live="polite">Saved</span>
+          </div>
+          <form id="profile-editor" class="stack">
+            <div class="field-grid">
+              <label>Username <input name="username" required pattern="[a-z0-9_]{3,24}" maxlength="24" autocomplete="username" /><small class="muted">3–24 characters: lowercase letters, numbers, underscore.</small></label>
+              <label>Display name <input name="display_name" maxlength="60" autocomplete="nickname" /></label>
+            </div>
+            <label>Bio <textarea name="bio" maxlength="300" rows="4" placeholder="A short line about how you study."></textarea></label>
+            <div class="row-actions">
+              <button id="save-profile" class="primary" type="submit">Save changes</button>
+              <button id="reset-profile" type="button" class="ghost">Reset</button>
+              <a id="public-profile" class="button-link ghost" href="#" hidden>View profile</a>
+              <button id="copy-profile-link" type="button" class="ghost" hidden>Copy profile link</button>
+            </div>
+          </form>
+        </section>
+
+        <section id="appearance" class="card section">
+          <div class="section-head">
+            <div><p class="eyebrow">Appearance</p><h2>Profile customization</h2><p class="muted">Click the avatar or banner to crop and position your image. Changes preview live and upload only when you apply.</p></div>
+          </div>
+          <div class="appearance-layout">
+            <div class="editor-controls stack">
+              <div class="image-picker-row">
+                <div>
+                  <p class="label">Avatar</p>
+                  <p class="muted small">Square image, shown as a circle.</p>
+                </div>
+                <div class="row-actions">
+                  <button type="button" id="edit-avatar" class="primary">Customize avatar</button>
+                  <button type="button" id="remove-avatar" class="ghost danger-text">Remove</button>
+                </div>
+              </div>
+              <div class="image-picker-row">
+                <div>
+                  <p class="label">Banner</p>
+                  <p class="muted small">Wide image shown at the top of your profile.</p>
+                </div>
+                <div class="row-actions">
+                  <button type="button" id="edit-banner" class="primary">Customize banner</button>
+                  <button type="button" id="remove-banner" class="ghost danger-text">Remove</button>
+                </div>
+              </div>
+              <label>Accent color <input id="accent-input" name="accent" type="color" value="#36d8a2" form="profile-editor" /></label>
+              <label>Fallback avatar icon
+                <select id="avatar-icon" name="avatar" form="profile-editor">
+                  <option value="fish">Fish</option><option value="star">Star</option><option value="bolt">Lightning</option>
+                  <option value="moon">Moon</option><option value="anchor">Anchor</option><option value="wave">Wave</option>
+                </select>
+              </label>
+              <label>Fallback banner color <input id="banner-color" name="banner" type="color" value="#142e2a" form="profile-editor" /></label>
+              <p class="muted small">Custom images are publicly accessible even when your profile is private. Do not upload private photos.</p>
+            </div>
+
+            <div class="preview-wrap">
+              <p class="label">Live preview</p>
+              <div class="profile-preview card" id="profile-preview">
+                <button type="button" id="preview-banner-btn" class="preview-banner" aria-label="Edit banner image">
+                  <img id="preview-banner-img" alt="" class="preview-banner-img" hidden />
+                  <span class="preview-edit-badge">Edit banner</span>
+                </button>
+                <div class="preview-body">
+                  <button type="button" id="preview-avatar-btn" class="preview-avatar" aria-label="Edit avatar image">
+                    <img id="preview-avatar-img" alt="" class="preview-avatar-img" hidden />
+                    <span id="preview-avatar-fallback" class="preview-avatar-fallback">🐟</span>
+                    <span class="preview-edit-badge avatar-badge">Edit</span>
+                  </button>
+                  <div class="preview-meta">
+                    <p id="preview-name" class="preview-name">Display name</p>
+                    <p id="preview-handle" class="preview-handle">@username</p>
+                    <p id="preview-bio" class="preview-bio muted">Your bio will appear here.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="security" class="card section">
+          <div class="section-head"><div><p class="eyebrow">Security</p><h2>Sign-in and password</h2></div></div>
+          <div class="stack">
+            <div class="info-row"><span class="muted">Email</span><strong id="account-email">—</strong></div>
+            <form id="password-form" class="stack">
+              <label>New password <input name="password" type="password" autocomplete="new-password" minlength="8" required /></label>
+              <div class="row-actions"><button class="primary" type="submit">Update password</button></div>
+            </form>
+          </div>
+        </section>
+
+        <section id="privacy" class="card section">
+          <div class="section-head"><div><p class="eyebrow">Privacy</p><h2>Visibility and leaderboards</h2><p class="muted">Control what other people can see. You can always view your own profile.</p></div></div>
+          <label class="toggle-row"><input id="public-toggle" name="is_public" type="checkbox" form="profile-editor" /><span><strong>Public profile and leaderboard participation</strong><small class="muted">When off, your profile and leaderboard presence are hidden from other users.</small></span></label>
+        </section>
+
+        <section id="sync" class="card section">
+          <div class="section-head"><div><p class="eyebrow">Cloud sync</p><h2>Progress synchronization</h2><p class="muted">Automatic sync is opt-in. Local progress is kept unless you choose to replace it.</p></div></div>
+          <div class="stack">
+            <p id="sync-status" class="status subtle" role="status">Automatic sync status unavailable.</p>
+            <div class="row-actions">
+              <button id="sync-local" type="button" class="primary">Keep this device / enable sync</button>
+              <button id="sync-cloud" type="button">Use cloud copy</button>
+              <button id="sync-off" type="button" class="ghost">Disable automatic sync</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="data" class="card section">
+          <div class="section-head"><div><p class="eyebrow">Account management</p><h2>Backups and account</h2></div></div>
+          <div class="stack">
+            <div>
+              <h3>Manual cloud snapshots</h3>
+              <p class="muted small">Save a private snapshot before restoring or replacing local progress. Close other study tabs before restoring.</p>
+              <div class="row-actions">
+                <button id="backup" type="button">Save cloud snapshot</button>
+                <select id="snapshots" aria-label="Saved snapshots"></select>
+                <button id="restore" type="button">Restore selected</button>
+                <button id="remove-backup" type="button" class="ghost danger-text">Delete snapshot</button>
+              </div>
+            </div>
+            <div class="danger-zone">
+              <h3>Sign out / delete</h3>
+              <div class="row-actions">
+                <button id="logout" type="button">Sign out</button>
+                <button id="delete-account" type="button" class="danger">Delete account permanently</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
 </section>
-<script is:inline type="module">
-import { getSupabase } from "/recall-supabase.js";
-const client = getSupabase();
-const form=document.querySelector("#auth-form"), recovery=document.querySelector("#recovery"), logout=document.querySelector("#logout"), status=document.querySelector("#status");
-let recovering=false, currentUser=null, generation=0, profileExists=false;
-const editor=document.querySelector("#profile-editor"), profileLink=document.querySelector("#public-profile");
-async function loadProfile(user){const ticket=++generation;currentUser=user;profileExists=false;editor.hidden=true;editor.reset();profileLink.hidden=true;if(!user||recovering)return;const {data,error}=await client.from("profiles").select("*").eq("id",user.id).maybeSingle();if(ticket!==generation)return;if(error){status.textContent=error.message;return;}if(data){profileExists=true;for(const key of ["username","display_name","bio","accent","avatar","banner"])editor.elements[key].value=data[key];editor.elements.is_public.checked=data.is_public;profileLink.href="/profile/?user="+encodeURIComponent(data.username);profileLink.hidden=!data.is_public;}editor.hidden=false;syncLabel();}
-editor.addEventListener("submit",async e=>{e.preventDefault();if(!currentUser||recovering)return;const user=currentUser;const d=new FormData(editor);const values={username:String(d.get("username")),display_name:String(d.get("display_name")),bio:String(d.get("bio")),accent:String(d.get("accent")),is_public:d.has("is_public"),avatar:String(d.get("avatar")),banner:String(d.get("banner"))};const {error}=await (profileExists?client.from("profiles").update(values).eq("id",user.id):client.from("profiles").insert({id:user.id,...values}));if(currentUser?.id!==user.id)return;status.textContent=error?error.message:"Profile saved.";if(!error)await loadProfile(user);});
-for(const kind of ["avatar","banner"]){
-const input=document.getElementById(kind+"-upload");input.onchange=()=>runTool(async()=>{const file=input.files?.[0],user=currentUser;if(!file||!user||!profileExists)throw Error("Save your profile first.");if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size>8*1024*1024)throw Error("Choose a PNG, JPEG or WebP under 8 MB.");const bitmap=await createImageBitmap(file);const max=kind==="avatar"?512:1600,scale=Math.min(1,max/Math.max(bitmap.width,bitmap.height));const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));canvas.getContext("2d").drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",0.85));if(!blob||blob.type!=="image/webp"||blob.size>2097152)throw Error("Image conversion failed.");if(currentUser?.id!==user.id)throw Error("Account changed.");const {error}=await client.storage.from("profile-images").upload(user.id+"/"+kind+".webp",blob,{upsert:true,contentType:"image/webp",cacheControl:"60"});if(error)throw error;const update=await client.from("profiles").update({[kind+"_image"]:true}).eq("id",user.id);if(update.error)throw update.error;status.textContent="Image uploaded.";input.value="";});
-document.getElementById(kind+"-remove").onclick=()=>runTool(async()=>{const user=currentUser;if(!user||!confirm("Remove custom "+kind+"?"))return;const update=await client.from("profiles").update({[kind+"_image"]:false}).eq("id",user.id);if(update.error)throw update.error;const {error}=await client.storage.from("profile-images").remove([user.id+"/"+kind+".webp"]);if(error)throw error;status.textContent="Image removed.";});}
-const nextParam=new URLSearchParams(location.search).get("next");
-const nextPath=nextParam&&nextParam.startsWith("/")&&!nextParam.startsWith("//")?nextParam:"/cisco/study/";
-const redirect=location.origin+"/account/?next="+encodeURIComponent(nextPath);
-const tools=document.querySelector("#account-tools"), snapshots=document.querySelector("#snapshots");
-const keys=["ccna-recall-lab-modules-1-4-v1","ccna-recall-lab-modules-5-6-v1","ccna-recall-lab-modules-5-6-preferences-v1"];
-const syncStatus=document.querySelector("#sync-status");
-const syncKey=()=>currentUser?"recall-sync-"+currentUser.id:null;
-async function cloudRow(){const {data,error}=await client.from("study_sync").select("revision,snapshot").maybeSingle();if(error)throw error;return data;}
-async function syncLabel(){const key=syncKey();const m=key?JSON.parse(localStorage.getItem(key)||"null"):null;syncStatus.textContent=m?.conflict?"Conflict: choose local or cloud copy.":m?.enabled&&localStorage.getItem("recall-sync-owner")===currentUser?.id?"Automatic uploads enabled on this device.":"Automatic sync disabled on this device.";if(m?.enabled&&!m.conflict){try{const row=await cloudRow();if(syncKey()!==key)return;if(row&&row.revision!==m.revision)syncStatus.textContent="New cloud revision available. Choose the cloud copy or keep this device’s copy.";}catch{syncStatus.textContent="Cloud status unavailable; local progress retained.";}}}
-document.querySelector("#sync-local").onclick=()=>runTool(async()=>{const key=syncKey();if(!key||!confirm("Use this device’s progress as the cloud copy?"))return;const row=await cloudRow();const snapshot=Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)]));const {data,error}=await client.rpc("push_study_sync",{expected_revision:row?.revision??0,payload:snapshot});if(error)throw error;if(data.conflict)throw Error("Cloud changed; retry after reviewing.");localStorage.setItem("recall-sync-owner",currentUser.id);localStorage.setItem(key,JSON.stringify({enabled:true,revision:data.revision,last:JSON.stringify(snapshot)}));syncLabel();});
-document.querySelector("#sync-cloud").onclick=()=>runTool(async()=>{const key=syncKey();if(!key||!confirm("Replace local progress with cloud progress? Close other study tabs first."))return;const row=await cloudRow();if(!row)throw Error("No cloud copy yet.");const previous=Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)]));try{for(const k of keys){const v=row.snapshot[k];if(v===null)localStorage.removeItem(k);else if(typeof v==="string"){JSON.parse(v);localStorage.setItem(k,v);}else throw Error("Invalid cloud copy");}}catch(e){for(const k of keys){if(previous[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,previous[k]);}throw e;}localStorage.setItem("recall-sync-owner",currentUser.id);localStorage.setItem(key,JSON.stringify({enabled:true,revision:row.revision,last:JSON.stringify(Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)])))}));syncLabel();});
-document.querySelector("#sync-off").onclick=()=>{const key=syncKey();if(key)localStorage.removeItem(key);localStorage.removeItem("recall-sync-owner");syncLabel();};
-async function listBackups(){const {data,error}=await client.from("study_backups").select("id,created_at").order("created_at",{ascending:false}).limit(100);if(error){status.textContent=error.message;return;}snapshots.replaceChildren();for(const row of data||[])snapshots.add(new Option(new Date(row.created_at).toLocaleString(),row.id));}
-async function runTool(fn){try{await fn();}catch(e){status.textContent=e.message||"Request failed.";}}
-document.querySelector("#backup").onclick=()=>runTool(async()=>{const snapshot={};for(const k of keys){const v=localStorage.getItem(k);if(v!==null)snapshot[k]=v;}const {error}=await client.from("study_backups").insert({snapshot});if(error)throw error;status.textContent="Cloud snapshot saved.";await listBackups();});
-document.querySelector("#restore").onclick=()=>runTool(async()=>{if(!snapshots.value||!confirm("Replace local study records with this snapshot? Save a backup first."))return;const {data,error}=await client.from("study_backups").select("snapshot").eq("id",snapshots.value).single();if(error)throw error;const previous=Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)]));try{for(const k of keys){const v=data.snapshot[k];if(v===undefined)continue;if(typeof v!=="string")throw Error("Invalid snapshot");JSON.parse(v);localStorage.setItem(k,v);}}catch(e){for(const k of keys){if(previous[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,previous[k]);}throw e;}status.textContent="Snapshot restored. Reopen the study page.";});
-document.querySelector("#remove-backup").onclick=()=>runTool(async()=>{if(!snapshots.value||!confirm("Delete this cloud snapshot?"))return;const {error}=await client.from("study_backups").delete().eq("id",snapshots.value);if(error)throw error;await listBackups();status.textContent="Snapshot deleted.";});
-const deleteDialog=document.querySelector("#delete-dialog"),deleteForm=document.querySelector("#delete-form");
-document.querySelector("#delete-account").onclick=()=>{deleteForm.reset();deleteDialog.showModal();};
-document.querySelector("#cancel-delete").onclick=()=>deleteDialog.close();
-deleteForm.onsubmit=e=>{e.preventDefault();const fields=new FormData(deleteForm),password=String(fields.get("password"));if(fields.get("confirmation")!=="DELETE"||!password||!currentUser?.email)return;deleteDialog.close();deleteForm.reset();return runTool(async()=>{const auth=await client.auth.signInWithPassword({email:currentUser.email,password});if(auth.error)throw auth.error;const images=await client.storage.from("profile-images").remove([currentUser.id+"/avatar.webp",currentUser.id+"/banner.webp"]);if(images.error)throw images.error;const {error}=await client.rpc("delete_my_account");if(error)throw error;await client.auth.signOut({scope:"local"});location.reload();});};
-function show(session){tools.hidden=!session||recovering;if(!tools.hidden)setTimeout(listBackups,0);form.hidden=!!session;logout.hidden=!session;recovery.hidden=!recovering;}
-client.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY")recovering=true;if(event==="SIGNED_OUT"){recovering=false;localStorage.removeItem("recall-sync-owner");}else if(session&&localStorage.getItem("recall-sync-owner")!==session.user.id){localStorage.removeItem("recall-sync-owner");}show(session);setTimeout(()=>loadProfile(session?.user??null),0);});
-form.addEventListener("submit",async e=>{
- e.preventDefault();const data=new FormData(form),email=String(data.get("email")),password=String(data.get("password")),action=e.submitter?.value;
- if(!email||!form.elements.email.validity.valid){status.textContent="Enter a valid email address.";return;}
- if(action!=="reset"&&password.length<8){status.textContent="Enter a password of at least eight characters.";return;}
- try {
- const result=action==="reset"?await client.auth.resetPasswordForEmail(email,{redirectTo:redirect}):action==="register"?await client.auth.signUp({email,password,options:{emailRedirectTo:redirect}}):await client.auth.signInWithPassword({email,password});
- status.textContent=result.error?result.error.message:action==="reset"?"If an account exists, check your email.":action==="register"?"Check your email to confirm registration.":"Signed in.";
- if(!result.error&&action==="login"&&nextParam) location.assign(nextPath);
- }catch{status.textContent="Authentication unavailable. Try again later.";}
-});
-recovery.addEventListener("submit",async e=>{e.preventDefault();const {error}=await client.auth.updateUser({password:String(new FormData(recovery).get("password"))});status.textContent=error?error.message:"Password updated.";if(!error){recovering=false;const {data}=await client.auth.getSession();show(data.session);await loadProfile(data.session?.user??null);}});
-logout.addEventListener("click",async()=>{const {error}=await client.auth.signOut();status.textContent=error?error.message:"Signed out.";});
-</script>
+
+<dialog id="crop-dialog" class="crop-dialog" aria-labelledby="crop-title">
+  <form id="crop-form" method="dialog" class="crop-form" novalidate>
+    <div class="dialog-head">
+      <div><p class="eyebrow" id="crop-kind-label">Image</p><h2 id="crop-title">Customize image</h2></div>
+      <button type="button" id="crop-close" class="ghost" aria-label="Close">Close</button>
+    </div>
+    <div class="crop-layout">
+      <div class="crop-stage-wrap">
+        <div id="crop-stage" class="crop-stage" tabindex="0" aria-label="Crop image. Drag to reposition. Use slider or arrow keys to adjust.">
+          <img id="crop-image" alt="" draggable="false" />
+          <div id="crop-frame" class="crop-frame"></div>
+        </div>
+        <p class="muted small">Drag to reposition. Use the slider, mouse wheel, or arrow keys. <kbd>Shift</kbd> + arrows moves faster.</p>
+      </div>
+      <div class="crop-controls stack">
+        <label>Zoom <input id="crop-zoom" type="range" min="1" max="3" step="0.001" value="1" /></label>
+        <div class="row-actions">
+          <button type="button" id="crop-zoom-out">-</button>
+          <button type="button" id="crop-zoom-in">+</button>
+          <button type="button" id="crop-reset">Reset</button>
+        </div>
+        <label class="file-pick">Choose image <input id="crop-file" type="file" accept="image/png,image/jpeg,image/webp" /></label>
+        <button type="button" id="crop-replace" class="ghost">Replace image</button>
+        <div class="crop-preview-block">
+          <p class="label">Preview</p>
+          <div id="crop-preview" class="crop-preview"><img id="crop-preview-img" alt="" /></div>
+        </div>
+        <p id="crop-status" class="status subtle" role="status" aria-live="polite"></p>
+        <div class="row-actions dialog-actions">
+          <button type="button" id="crop-apply" class="primary">Apply</button>
+          <button type="button" id="crop-cancel" class="ghost">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="delete-dialog" class="confirm-dialog" aria-labelledby="delete-title">
+  <form id="delete-form" method="dialog" class="stack">
+    <h2 id="delete-title">Permanently delete account</h2>
+    <p class="muted">This removes your ranked results, cloud progress, and profile. Local practice records on this device remain.</p>
+    <label>Type DELETE <input name="confirmation" required pattern="DELETE" autocomplete="off" /></label>
+    <label>Current password <input name="password" type="password" required autocomplete="current-password" /></label>
+    <div class="row-actions">
+      <button type="submit" class="danger">Permanently delete</button>
+      <button type="button" id="cancel-delete" class="ghost">Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<script is:inline type="module" src="/recall-account.js"></script>
 <style>
-.account {max-width: 38rem; padding-block: 3rem;}
-form:not([hidden]) {display:grid;gap:1rem;}
-label {display:grid;gap:.4rem;}
-input,button,textarea {font:inherit;padding:.65rem;border:1px solid #66736f;border-radius:.5rem;background:transparent;color:inherit;}
-button {cursor:pointer;}
-dialog {max-width:min(32rem,90vw);padding:1.5rem;border:1px solid #66736f;border-radius:1rem;background:var(--paper,#142422);color:inherit;}
+.account-page { max-width: 1180px; padding-block: 2rem 3rem; }
+.page-head { margin-bottom: 1rem; }
+.eyebrow { margin: 0 0 .25rem; color: #9bbab2; font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.muted { color: var(--muted, #b9c9c4); }
+.small { font-size: .88rem; }
+.status { min-height: 1.3em; margin: .5rem 0 1rem; color: #b9d7cf; }
+.status[data-kind="error"] { color: #ffb8ad; }
+.status[data-kind="ok"] { color: #9ee8d4; }
+.status.subtle { margin: 0; }
+.card { background: #1a1e1d; border: 1px solid #313a38; border-radius: 14px; padding: 1.1rem; }
+.stack { display: grid; gap: .9rem; }
+.field-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .9rem; }
+label, .label { display: grid; gap: .35rem; font-size: .92rem; font-weight: 600; color: #edf4f1; }
+label > small { font-weight: 400; }
+input, select, textarea, button { font: inherit; }
+input:not([type="checkbox"]):not([type="color"]):not([type="range"]):not([type="file"]), select, textarea {
+  width: 100%; min-height: 44px; padding: .7rem .8rem; color: #f3f7f5; background: #141817; border: 1px solid #46524f; border-radius: 8px;
+}
+textarea { resize: vertical; min-height: 96px; }
+input[type="color"] { width: 100%; min-height: 44px; padding: .2rem; background: #141817; border: 1px solid #46524f; border-radius: 8px; }
+button, .button-link { min-height: 42px; padding: .65rem .95rem; border-radius: 8px; border: 1px solid #4a5754; background: #222826; color: #f3f7f5; cursor: pointer; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+button:hover, .button-link:hover { border-color: #73938b; background: #262d2b; }
+button.primary, .button-link.primary { background: #1f6a5a; border-color: #2a7a68; color: #fff; }
+button.primary:hover { background: #25806d; }
+button.ghost, .button-link.ghost { background: transparent; }
+.danger { border-color: #8a4a44; color: #ffd8d3; background: #2a1d1c; }
+.danger-text { color: #ffbdb2; }
+.row-actions { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+.settings-layout { display: grid; grid-template-columns: 220px minmax(0,1fr); gap: 1rem; align-items: start; }
+.settings-nav { position: sticky; top: 1rem; display: grid; gap: .2rem; padding: .5rem; }
+.settings-nav a { padding: .7rem .8rem; border-radius: 8px; color: #d7e5e0; text-decoration: none; }
+.settings-nav a:hover { background: #232928; color: #fff; }
+.settings-main { display: grid; gap: 1rem; }
+.section-head { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; margin-bottom: 1rem; flex-wrap: wrap; }
+.section-head h2 { margin: 0; font-size: 1.35rem; }
+.save-state { font-size: .85rem; color: #9bbab2; padding: .35rem .6rem; border: 1px solid #34403d; border-radius: 999px; white-space: nowrap; }
+.save-state[data-dirty="true"] { color: #ffe3a3; border-color: #7a6530; background: #2a2418; }
+.appearance-layout { display: grid; grid-template-columns: minmax(0,.95fr) minmax(0,1.05fr); gap: 1.2rem; align-items: start; }
+.image-picker-row { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; padding: .75rem 0; border-bottom: 1px solid #2e3634; }
+.image-picker-row:first-child { padding-top: 0; }
+.image-picker-row .label { margin: 0; }
+.preview-wrap .label { margin-bottom: .5rem; }
+.profile-preview { padding: 0; overflow: hidden; background: #151918; }
+.preview-banner { display: block; width: 100%; height: 170px; border: 0; border-bottom: 1px solid #2f3836; padding: 0; margin: 0; border-radius: 0; background: #142e2a; position: relative; cursor: pointer; overflow: hidden; }
+.preview-banner-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.preview-banner-img[hidden] { display: none !important; }
+.preview-edit-badge { position: absolute; right: .75rem; bottom: .75rem; padding: .35rem .6rem; font-size: .75rem; font-weight: 700; color: #f3f7f5; background: rgba(14,18,17,.72); border: 1px solid rgba(255,255,255,.16); border-radius: 6px; backdrop-filter: blur(4px); }
+.preview-banner:hover .preview-edit-badge, .preview-avatar:hover .preview-edit-badge,
+.preview-banner:focus-visible .preview-edit-badge, .preview-avatar:focus-visible .preview-edit-badge { background: rgba(20,90,78,.9); }
+.preview-body { padding: 0 1rem 1rem; }
+.preview-avatar { width: 96px; height: 96px; margin-top: -48px; border-radius: 50%; border: 3px solid #36d8a2; background: #162322; padding: 0; display: grid; place-items: center; position: relative; cursor: pointer; overflow: visible; }
+.preview-avatar-img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
+.preview-avatar-img[hidden] { display: none !important; }
+.preview-avatar-fallback { font-size: 2.4rem; line-height: 1; }
+.avatar-badge { right: -8px; bottom: -2px; }
+.preview-meta { padding-top: .75rem; }
+.preview-name { margin: 0; font-size: 1.5rem; font-weight: 750; line-height: 1.2; color: #36d8a2; }
+.preview-handle { margin: .2rem 0 0; color: #a8bab5; }
+.preview-bio { margin: .7rem 0 0; white-space: pre-wrap; }
+.info-row { display: flex; justify-content: space-between; gap: 1rem; padding: .5rem 0; border-bottom: 1px solid #2e3634; }
+.toggle-row { display: flex; gap: .8rem; align-items: flex-start; }
+.toggle-row input { width: 1.1rem; height: 1.1rem; margin-top: .2rem; accent-color: #36d8a2; flex: none; }
+.toggle-row span { display: grid; gap: .2rem; }
+.danger-zone { border-top: 1px solid #3a2e2d; padding-top: 1rem; margin-top: .25rem; }
+.auth-card { max-width: 720px; }
+
+/* crop dialog */
+.crop-dialog { width: min(980px, calc(100vw - 2rem)); border: 1px solid #3a4442; border-radius: 14px; background: #171b1a; color: #f3f7f5; padding: 0; }
+.crop-dialog::backdrop { background: rgba(8,10,10,.72); }
+.crop-form { padding: 1rem; }
+.dialog-head { display: flex; justify-content: space-between; gap: 1rem; align-items: start; margin-bottom: 1rem; }
+.dialog-head h2 { margin: 0; }
+.crop-layout { display: grid; grid-template-columns: minmax(0,1.2fr) minmax(280px,.8fr); gap: 1rem; align-items: start; }
+.crop-stage { position: relative; width: 100%; max-width: 560px; height: 360px; margin: 0 auto; background: #0d1110; border: 1px solid #3a4442; border-radius: 10px; overflow: hidden; touch-action: none; user-select: none; cursor: grab; }
+.crop-stage:active { cursor: grabbing; }
+.crop-stage:focus-visible { outline: 2px solid #36d8a2; outline-offset: 2px; }
+.crop-stage img { position: absolute; top: 0; left: 0; max-width: none; transform-origin: top left; pointer-events: none; }
+.crop-frame { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border: 2px solid rgba(255,255,255,.92); box-shadow: 0 0 0 9999px rgba(0,0,0,.5); pointer-events: none; }
+.crop-preview-block { margin-top: .25rem; }
+.crop-preview { overflow: hidden; background: #0d1110; border: 1px solid #3a4442; position: relative; }
+.crop-preview img { position: absolute; top: 0; left: 0; max-width: none; transform-origin: top left; display: block; }
+.file-pick input[type="file"] { margin-top: .35rem; width: 100%; }
+.dialog-actions { margin-top: .5rem; }
+.confirm-dialog { width: min(520px, calc(100vw - 2rem)); border: 1px solid #3a4442; border-radius: 14px; background: #171b1a; color: #f3f7f5; padding: 1.2rem; }
+.confirm-dialog::backdrop { background: rgba(8,10,10,.72); }
+
+@media (max-width: 980px) {
+  .settings-layout, .appearance-layout, .crop-layout { grid-template-columns: 1fr; }
+  .settings-nav { position: static; grid-template-columns: repeat(auto-fit, minmax(140px,1fr)); }
+}
+@media (max-width: 640px) {
+  .field-grid { grid-template-columns: 1fr; }
+  .image-picker-row { flex-direction: column; }
+  .crop-stage { height: 300px; }
+  .row-actions { flex-direction: column; align-items: stretch; }
+  .row-actions > * { width: 100%; }
+}
 </style>
 </SiteLayout>

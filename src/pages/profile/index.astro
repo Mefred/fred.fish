@@ -2,36 +2,271 @@
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import RecallNav from "../../components/RecallNav.astro";
 ---
-<SiteLayout title="Player profile — fred.fish" description="Recall Lab player statistics." active="projects" favicon="/images/recall-lab.svg">
+<SiteLayout title="Player profile — fred.fish" description="Recall Lab player statistics and profile." active="projects" favicon="/images/recall-lab.svg">
 <section class="container player">
   <RecallNav active="profile" />
-  <a class="back-link" href="/cisco/leaderboard/">← Back to leaderboards</a>
-<div id="banner" class="banner"><span id="avatar" role="img" aria-label="Avatar"></span></div><h1 id="name">Player profile</h1><p id="handle"></p><p id="bio"></p>
-<p id="status" role="status">Loading profile…</p>
-<dl id="stats" hidden><dt>Ranked attempts</dt><dd id="attempts"></dd><dt>Accuracy</dt><dd id="accuracy"></dd><dt>Average seconds per question</dt><dd id="speed"></dd></dl>
-<h2>Activity</h2><p id="streak"></p><p>Daily accuracy · last 90 days (UTC)</p><div id="activity" class="activity"></div><h2>Achievements</h2><ul id="achievements"></ul><h2>Personal bests</h2><ul id="bests"></ul>
+  <h1 id="page-heading" class="profile-page-title">Player profile</h1>
+  <div class="profile-top">
+    <a class="back-link" href="/cisco/leaderboard/">← Leaderboards</a>
+    <div class="profile-actions">
+      <button id="copy-link" class="ghost-btn" type="button" hidden>Copy profile link</button>
+      <a id="edit-profile" class="ghost-btn" href="/account/#profile" hidden>Edit profile</a>
+    </div>
+  </div>
+
+  <div id="profile-card" class="profile-card" hidden>
+    <div id="banner" class="banner">
+      <img id="banner-img" class="banner-img" alt="" hidden />
+    </div>
+    <div class="profile-head">
+      <div class="identity">
+        <div id="avatar-wrap" class="avatar-wrap">
+          <img id="avatar-img" class="avatar-img" alt="" hidden />
+          <span id="avatar-fallback" class="avatar-fallback">🐟</span>
+        </div>
+        <div class="identity-text">
+          <p class="eyebrow">Recall Lab profile</p>
+          <h1 id="name">Player profile</h1>
+          <p id="handle" class="handle"></p>
+          <p id="bio" class="bio"></p>
+          <p id="meta" class="meta muted"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p id="status" class="status" role="status">Loading profile…</p>
+
+  <div id="content" class="content" hidden>
+    <section class="stats-grid" aria-label="Stats">
+      <div class="stat"><span class="stat-label">Ranked attempts</span><strong id="attempts">0</strong></div>
+      <div class="stat"><span class="stat-label">Accuracy</span><strong id="accuracy">—</strong></div>
+      <div class="stat"><span class="stat-label">Avg seconds / question</span><strong id="speed">—</strong></div>
+      <div class="stat"><span class="stat-label">Current streak</span><strong id="current-streak">0</strong></div>
+    </section>
+
+    <div class="two-col">
+      <section class="panel">
+        <div class="panel-head"><h2>Activity</h2><p class="muted small">Daily accuracy, last 90 days (UTC)</p></div>
+        <p id="streak-detail" class="muted small"></p>
+        <div id="activity" class="activity"></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>Achievements</h2></div>
+        <ul id="achievements" class="achievements"></ul>
+      </section>
+    </div>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Personal bests</h2><p class="muted small">Best ranked results by category.</p></div>
+      <ul id="bests" class="bests"></ul>
+    </section>
+  </div>
 </section>
 <script is:inline type="module">
 import { getSupabase } from "/recall-supabase.js";
-const client=getSupabase();
-const el=id=>document.getElementById(id);
-async function load(){
-const username=new URLSearchParams(location.search).get("user")||"";
-if(!/^[a-z0-9_]{3,24}$/.test(username))throw Error("Profile not found.");
-const {data:p,error}=await client.from("profiles").select("id,username,display_name,bio,accent,avatar,banner,avatar_image,banner_image").eq("username",username).eq("is_public",true).maybeSingle();
-if(error||!p)throw Error("Profile unavailable or private.");
-el("banner").style.backgroundColor=p.banner;el("avatar").textContent=({fish:"🐟",star:"⭐",bolt:"⚡",moon:"🌙",anchor:"⚓",wave:"🌊"})[p.avatar]||"🐟";for(const kind of ["avatar","banner"]){if(p[kind+"_image"]){const {data}=client.storage.from("profile-images").getPublicUrl(p.id+"/"+kind+".webp");const img=document.createElement("img");img.src=data.publicUrl;img.alt="";img.className="custom-"+kind;img.onload=()=>{if(kind==="avatar")el("avatar").replaceChildren(img);else el("banner").prepend(img);};}}el("name").textContent=p.display_name||p.username;el("name").style.color=p.accent;el("handle").textContent="@"+p.username;el("bio").textContent=p.bio;
-const {data:rows,error:e}=await client.rpc("player_ranked_stats",{player:p.id});if(e)throw Error("Statistics unavailable.");
-const s=rows?.[0];el("attempts").textContent=s?.attempts??0;el("accuracy").textContent=s?.total? (100*s.correct/s.total).toFixed(2)+"%":"—";el("speed").textContent=s?.total?(s.elapsed_ms/s.total/1000).toFixed(2):"—";el("stats").hidden=false;
-const {data:b,error:be}=await client.rpc("player_bests",{player:p.id});if(be)throw Error("Personal bests unavailable.");
-for(const row of b||[]){const li=document.createElement("li");li.textContent=row.category+" · "+row.correct+"/"+row.total+" · "+(row.elapsed_ms/1000).toFixed(2)+"s ("+row.bank_version+")";el("bests").append(li);}
-for(const [earned,label] of [[s?.attempts>=1,"First ranked exam"],[s?.attempts>=10,"Ten ranked exams"],[s?.attempts>=50,"Fifty ranked exams"],[b?.some(r=>r.correct===r.total),"Perfect score"],[b?.some(r=>r.category==="all"&&r.correct===r.total),"Complete exam mastery"]]){if(earned){const li=document.createElement("li");li.textContent=label;el("achievements").append(li);}}
-const [daily,streak]=await Promise.all([client.rpc("player_daily_stats",{player:p.id}),client.rpc("player_streaks",{player:p.id})]);
-if(!streak.error){const t=streak.data?.[0];el("streak").textContent="Current ranked streak: "+(t?.current_streak??0)+" days · Longest: "+(t?.longest_streak??0)+" days";}else el("streak").textContent="Streak unavailable.";
-if(!daily.error){for(const d of daily.data||[]){const row=document.createElement("div"),label=document.createElement("span"),bar=document.createElement("progress"),value=document.createElement("span");const pct=d.total?100*d.correct/d.total:0;label.textContent=d.day;bar.max=100;bar.value=pct;bar.setAttribute("aria-label",d.day+" accuracy");value.textContent=pct.toFixed(1)+"% · "+d.attempts+" exams";row.append(label,bar,value);el("activity").append(row);}}else el("activity").textContent="Activity unavailable.";
-el("status").textContent=b?.length?"":"No ranked results yet.";
+import { initAuth, subscribe, ownProfileUrl, profileImageUrl, avatarFallback } from "/recall-auth.js";
+const client = getSupabase();
+const el = (id) => document.getElementById(id);
+let authState = { status: "loading", user: null, profile: null };
+subscribe((s) => { authState = s; });
+initAuth();
+
+function setStatus(msg) { el("status").textContent = msg; }
+function emoji(a) { return ({ fish:"🐟", star:"⭐", bolt:"⚡", moon:"🌙", anchor:"⚓", wave:"🌊" })[a] || "🐟"; }
+
+async function load() {
+  let username = new URLSearchParams(location.search).get("user") || "";
+  // wait briefly for auth state
+  let tries = 0;
+  while (authState.status === "loading" && tries < 20) { await new Promise(r => setTimeout(r, 50)); tries++; }
+
+  if (!username) {
+    if (authState.user && authState.profile?.username) { location.replace("/profile/?user=" + encodeURIComponent(authState.profile.username)); return; }
+    setStatus("Sign in to view your profile.", "info");
+    const a = document.createElement("a"); a.href = "/account/?next=" + encodeURIComponent("/profile/"); a.textContent = "Sign in"; a.className = "ghost-btn"; a.style.marginLeft = ".75rem";
+    el("status").append(" ", a);
+    return;
+  }
+
+  if (!/^[a-z0-9_]{3,24}$/.test(username)) { setStatus("Profile not found."); return; }
+  const myUsername = authState.profile?.username || null;
+  const isOwn = !!myUsername && myUsername === username;
+
+  let p = null;
+  // Try public view first
+  const pub = await client.from("profiles").select("id,username,display_name,bio,accent,avatar,banner,avatar_image,banner_image,is_public,created_at").eq("username", username).eq("is_public", true).maybeSingle();
+  if (pub.data) p = pub.data;
+  else if (isOwn && authState.user) {
+    const own = await client.from("profiles").select("id,username,display_name,bio,accent,avatar,banner,avatar_image,banner_image,is_public,created_at").eq("id", authState.user.id).maybeSingle();
+    if (own.data && own.data.username === username) p = own.data;
+  }
+  if (!p) {
+    if (authState.user && !myUsername) { location.replace("/account/?next=" + encodeURIComponent(location.pathname + location.search) + "#profile"); return; }
+    // if signed out and maybe private, give sign-in hint
+    if (!authState.user) {
+      setStatus("Profile unavailable or private. If this is your profile, sign in to view it.");
+      const a = document.createElement("a"); a.href = "/account/?next=" + encodeURIComponent(location.pathname + location.search); a.textContent = "Sign in"; a.className = "ghost-btn"; a.style.marginLeft = ".75rem";
+      el("status").append(" ", a);
+    } else {
+      setStatus("Profile unavailable or private.");
+    }
+    return;
+  }
+
+  document.title = (p.display_name || p.username) + " — fred.fish";
+  el("profile-card").hidden = false;
+  el("banner").style.backgroundColor = p.banner || "#142e2a";
+  const bannerUrl = p.banner_image ? `https://ftlrwltlfwvabpiijknj.supabase.co/storage/v1/object/public/profile-images/${p.id}/banner.webp?t=${encodeURIComponent(p.created_at||"")}` : "";
+  if (bannerUrl) { el("banner-img").src = bannerUrl; el("banner-img").hidden = false; el("banner-img").onerror = () => { el("banner-img").hidden = true; }; }
+  const avatarUrl = p.avatar_image ? `https://ftlrwltlfwvabpiijknj.supabase.co/storage/v1/object/public/profile-images/${p.id}/avatar.webp?t=${encodeURIComponent(p.created_at||"")}` : "";
+  if (avatarUrl) { el("avatar-img").src = avatarUrl; el("avatar-img").hidden = false; el("avatar-fallback").hidden = true; el("avatar-img").onerror = () => { el("avatar-img").hidden = true; el("avatar-fallback").hidden = false; }; }
+  else { el("avatar-fallback").textContent = emoji(p.avatar); }
+  el("avatar-wrap").style.borderColor = p.accent || "#36d8a2";
+  el("name").textContent = p.display_name || p.username;
+  el("name").style.color = p.accent || "#36d8a2";
+  el("handle").textContent = "@" + p.username;
+  el("bio").textContent = p.bio || "";
+  el("bio").hidden = !p.bio;
+  const created = p.created_at ? new Date(p.created_at).toLocaleDateString(undefined, { year: "numeric", month: "long" }) : null;
+  el("meta").textContent = (p.is_public ? "Public profile" : "Private profile") + (created ? " · Joined " + created : "");
+
+  const copyBtn = el("copy-link");
+  copyBtn.hidden = false;
+  copyBtn.onclick = async () => {
+    try { await navigator.clipboard.writeText(location.origin + "/profile/?user=" + encodeURIComponent(p.username)); copyBtn.textContent = "Link copied"; setTimeout(()=>copyBtn.textContent="Copy profile link", 1800); }
+    catch { copyBtn.textContent = "Copy failed"; }
+  };
+  if (isOwn) { const edit = el("edit-profile"); edit.hidden = false; edit.href = "/account/#profile"; }
+
+  const { data: rows, error } = await client.rpc("player_ranked_stats", { player: p.id });
+  if (error) { setStatus("Statistics unavailable."); return; }
+  const s = rows?.[0];
+  el("attempts").textContent = s?.attempts ?? 0;
+  el("accuracy").textContent = s?.total ? (100 * s.correct / s.total).toFixed(2) + "%" : "—";
+  el("speed").textContent = s?.total ? (s.elapsed_ms / s.total / 1000).toFixed(2) : "—";
+  el("content").hidden = false;
+
+  const [bestsRes, dailyRes, streakRes] = await Promise.all([
+    client.rpc("player_bests", { player: p.id }),
+    client.rpc("player_daily_stats", { player: p.id }),
+    client.rpc("player_streaks", { player: p.id }),
+  ]);
+  if (!streakRes.error) {
+    const t = streakRes.data?.[0];
+    el("current-streak").textContent = t?.current_streak ?? 0;
+    el("streak-detail").textContent = "Current ranked streak: " + (t?.current_streak ?? 0) + " days · Longest: " + (t?.longest_streak ?? 0) + " days";
+  } else {
+    el("streak-detail").textContent = "Streak unavailable.";
+  }
+
+  const achievements = el("achievements");
+  achievements.replaceChildren();
+  const badges = [
+    [s?.attempts >= 1, "First ranked exam"],
+    [s?.attempts >= 10, "Ten ranked exams"],
+    [s?.attempts >= 50, "Fifty ranked exams"],
+    [bestsRes.data?.some(r => r.correct === r.total), "Perfect score"],
+    [bestsRes.data?.some(r => r.category === "all" && r.correct === r.total), "Complete exam mastery"],
+  ].filter(([ok]) => ok);
+  if (!badges.length) { const li = document.createElement("li"); li.className = "muted"; li.textContent = "No achievements yet."; achievements.append(li); }
+  else for (const [, label] of badges) { const li = document.createElement("li"); li.textContent = label; achievements.append(li); }
+
+  const bests = el("bests");
+  bests.replaceChildren();
+  if (bestsRes.error || !bestsRes.data?.length) {
+    const li = document.createElement("li"); li.className = "muted"; li.textContent = bestsRes.error ? "Personal bests unavailable." : "No ranked results yet."; bests.append(li);
+  } else {
+    for (const row of bestsRes.data) {
+      const li = document.createElement("li");
+      const cat = document.createElement("span"); cat.className = "best-cat"; cat.textContent = row.category;
+      const score = document.createElement("span"); score.className = "best-score"; score.textContent = row.correct + "/" + row.total;
+      const time = document.createElement("span"); time.className = "muted small"; time.textContent = (row.elapsed_ms / 1000).toFixed(2) + "s · " + row.bank_version;
+      li.append(cat, score, time); bests.append(li);
+    }
+  }
+
+  const activity = el("activity");
+  activity.replaceChildren();
+  if (dailyRes.error) { activity.textContent = "Activity unavailable."; activity.className = "activity muted"; }
+  else if (!dailyRes.data?.length) { activity.textContent = "No recent ranked activity."; activity.className = "activity muted"; }
+  else {
+    activity.className = "activity";
+    for (const d of dailyRes.data) {
+      const row = document.createElement("div"); row.className = "activity-row";
+      const label = document.createElement("span"); label.className = "activity-day"; label.textContent = d.day;
+      const bar = document.createElement("div"); bar.className = "activity-bar";
+      const fill = document.createElement("span"); const pct = d.total ? (100 * d.correct / d.total) : 0; fill.style.width = pct + "%"; bar.append(fill);
+      const value = document.createElement("span"); value.className = "activity-val muted small"; value.textContent = pct.toFixed(0) + "% · " + d.attempts + " exam" + (d.attempts === 1 ? "" : "s");
+      row.append(label, bar, value); activity.append(row);
+    }
+  }
+
+  setStatus("");
 }
-load().catch(e=>el("status").textContent=e.message);
+
+load().catch(e => { console.error(e); setStatus(e.message || "Profile unavailable."); });
 </script>
-<style>.banner{position:relative;overflow:hidden}.banner span{position:relative;z-index:1}.custom-banner{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.custom-avatar{width:4rem;height:4rem;object-fit:cover;border-radius:50%;display:block}.activity>div{display:grid;grid-template-columns:7rem minmax(3rem,1fr) 9rem;gap:.5rem;align-items:center;margin:.4rem 0}.activity progress{width:100%}.banner{height:9rem;border-radius:1rem;display:flex;align-items:end;padding:1rem}.banner span{font-size:3rem;background:#141312;border-radius:50%;padding:.5rem}.player{padding-block:3rem;max-width:60rem}dt{opacity:.75}dd{font-size:1.5rem;margin:0 0 1rem}</style>
+<style>
+.player { max-width: 980px; padding-block: 1.5rem 3rem; }
+.profile-top { display:flex; justify-content:space-between; gap:1rem; align-items:center; margin: .25rem 0 1rem; flex-wrap:wrap; }
+.back-link { color:#9ecfc2; text-decoration:none; font-size:.92rem; }
+.back-link:hover { text-decoration:underline; }
+.profile-actions { display:flex; gap:.5rem; flex-wrap:wrap; }
+.ghost-btn { min-height:38px; padding:.55rem .85rem; border-radius:8px; border:1px solid #42504d; background:transparent; color:#eef5f2; text-decoration:none; font:inherit; font-size:.88rem; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; }
+.ghost-btn:hover { background:#232928; border-color:#6b8b84; }
+.profile-card { border:1px solid #313a38; border-radius:14px; overflow:hidden; background:#181c1b; }
+.banner { height: 220px; background:#142e2a; position:relative; overflow:hidden; }
+.banner-img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
+.banner-img[hidden] { display:none !important; }
+.profile-head { padding: 0 1.25rem 1.25rem; }
+.identity { display:flex; gap:1rem; align-items:flex-start; }
+.avatar-wrap { width:112px; height:112px; border-radius:50%; border:4px solid #36d8a2; background:#162322; margin-top:-56px; flex:none; overflow:hidden; display:grid; place-items:center; position:relative; }
+.avatar-img { width:100%; height:100%; object-fit:cover; display:block; }
+.avatar-img[hidden] { display:none !important; }
+.avatar-fallback { font-size:3rem; line-height:1; }
+.identity-text { padding-top:.75rem; min-width:0; }
+.eyebrow { margin:0 0 .2rem; color:#9bbab2; font-size:.74rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
+.identity-text h1 { margin:0; font-size:2rem; line-height:1.15; }
+.handle { margin:.25rem 0 0; color:#aabbb6; font-size:1rem; }
+.bio { margin:.75rem 0 0; color:#dce8e4; white-space:pre-wrap; max-width: 60ch; }
+.meta { margin:.65rem 0 0; font-size:.88rem; }
+.muted { color:#aabbb6; }
+.small { font-size:.86rem; }
+.status { min-height:1.3em; margin: 1rem 0; color:#b9d7cf; }
+.content { display:grid; gap:1rem; margin-top:1rem; }
+.stats-grid { display:grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap:.75rem; }
+.stat { background:#181c1b; border:1px solid #313a38; border-radius:12px; padding:1rem; }
+.stat-label { display:block; color:#aabbb6; font-size:.82rem; margin-bottom:.35rem; }
+.stat strong { font-size:1.7rem; color:#f2f7f5; font-variant-numeric: tabular-nums; }
+.two-col { display:grid; grid-template-columns: minmax(0,1.4fr) minmax(0,.8fr); gap:1rem; }
+.panel { background:#181c1b; border:1px solid #313a38; border-radius:12px; padding:1rem; }
+.panel-head { display:flex; justify-content:space-between; gap:1rem; align-items:baseline; margin-bottom:.75rem; flex-wrap:wrap; }
+.panel-head h2 { margin:0; font-size:1.1rem; }
+.activity { display:grid; gap:.45rem; }
+.activity-row { display:grid; grid-template-columns: 92px minmax(0,1fr) 110px; gap:.75rem; align-items:center; }
+.activity-day { color:#cfdad6; font-size:.84rem; font-variant-numeric: tabular-nums; }
+.activity-bar { height:10px; background:#2a3230; border-radius:999px; overflow:hidden; }
+.activity-bar span { display:block; height:100%; background:#36d8a2; border-radius:999px; }
+.activity-val { text-align:right; font-variant-numeric: tabular-nums; }
+.achievements, .bests { list-style:none; padding:0; margin:0; display:grid; gap:.55rem; }
+.achievements li { padding:.65rem .75rem; background:#1d2322; border:1px solid #2f3836; border-radius:8px; color:#e8f2ee; }
+.bests li { display:grid; grid-template-columns: minmax(0,1fr) auto auto; gap:.75rem; align-items:center; padding:.7rem 0; border-bottom:1px solid #2d3533; }
+.bests li:last-child { border-bottom:0; padding-bottom:0; }
+.best-cat { color:#eef5f2; font-weight:600; }
+.best-score { font-variant-numeric: tabular-nums; color:#9ee8d4; font-weight:700; }
+@media (max-width: 800px) {
+  .stats-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .two-col { grid-template-columns: 1fr; }
+  .banner { height: 170px; }
+}
+@media (max-width: 560px) {
+  .identity { flex-direction: column; gap: .25rem; }
+  .avatar-wrap { width: 96px; height: 96px; margin-top: -48px; }
+  .activity-row { grid-template-columns: 1fr; gap: .25rem; }
+  .activity-val { text-align:left; }
+  .bests li { grid-template-columns: 1fr; gap: .2rem; }
+}
+.profile-page-title { margin: 0 0 1rem; font-size: clamp(1.6rem, 4vw, 2.2rem); line-height: 1.15; }
+</style>
 </SiteLayout>
