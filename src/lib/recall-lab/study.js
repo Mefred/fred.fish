@@ -1,4 +1,5 @@
 import { defaultQuiz, quizzes } from "./quizzes.js";
+import { getSupabase, isSupabaseConfigured } from "./supabase-browser.js";
 
 'use strict';
 
@@ -13,7 +14,7 @@ const storageKey = backupId + '-v1';
 const MINUTE = 60000;
 const DAY = 1440 * MINUTE;
 const intervals = [1, 3, 7, 14, 30, 60].map(days => days * DAY);
-const modeNames = { adaptive: 'Adaptive study', quiz: 'Quiz', cram: 'Cram', exam: 'Exam', timed: 'Timed exam' };
+const modeNames = { adaptive: 'Adaptive study', quiz: 'Quiz', cram: 'Cram', exam: 'Exam', timed: 'Timed exam', ranked: 'Ranked exam' };
 const defaultSettings = {
   pool: 'all', topic: 'all', mode: 'adaptive', size: '0', duration: '10',
   'shuffle-questions': true, 'shuffle-answers': true, grid: false,
@@ -26,6 +27,7 @@ const modeHints = {
   cram: 'Review weak questions first, with fewer intervening questions before retries.',
   exam: 'One minute per question. Review answers after submitting.',
   timed: 'Set your own time limit. Review answers after submitting.',
+  ranked: 'Standardized ranked exam. All questions in the category are required. No feedback until submission. Server timing and grading determine results.',
 };
 
 const countValue = (value, max = Number.MAX_SAFE_INTEGER) =>
@@ -34,6 +36,7 @@ const isObject = value => value !== null && typeof value === 'object' && !Array.
 const isId = id => questions.has(id);
 const isResult = result => ['correct', 'wrong', 'skipped'].includes(result);
 const isContinuous = mode => mode === 'adaptive' || mode === 'cram';
+const isRankableCategory = id => id === 'all' || quizzes.some(q => q.id === id) || /^module-\d+$/.test(id);
 const isGraded = card => card?.result === 'correct' || card?.result === 'wrong';
 
 function normalizeSettings(settings = {}) {
@@ -94,7 +97,7 @@ function normalizeSession(value) {
   const session = {
     mode, deck, grid: value.grid === true, shuffleAnswers: value.shuffleAnswers !== false,
     cards: value.cards.map(card => {
-      const question = questions.get(card.id);
+      const question = qFor(card);
       const rowCount = question.rows?.length ?? 0;
       return {
         id: card.id, retry: card.retry === true,
@@ -119,6 +122,13 @@ function normalizeSession(value) {
     }
   }
   if (['exam', 'timed'].includes(session.mode) && !session.deadline) return null;
+  if (session.mode === 'ranked') {
+    session.rankedSessionId = typeof value.rankedSessionId === 'string' ? value.rankedSessionId : null;
+    session.rankedCategory = typeof value.rankedCategory === 'string' ? value.rankedCategory : '';
+    session.rankedVersion = typeof value.rankedVersion === 'string' ? value.rankedVersion : '';
+    session.startedAtMs = countValue(value.startedAtMs) || Date.now();
+    if (!session.rankedSessionId) return null;
+  }
   if (!session.deck.length && !session.cards.length) return null;
   return session;
 }
@@ -129,7 +139,7 @@ function normalizeAttempts(value) {
     && Object.hasOwn(modeNames, item.mode) && isResult(item.result)).map(item => ({
     id: item.id, at: item.at, mode: item.mode, result: item.result,
     confidence: countValue(item.confidence, 3) || null,
-    selections: normalizeSelection(item.selections, questions.get(item.id)),
+    selections: normalizeSelection(item.selections, questions.get(item.id) || {options:[]}),
     elapsed: item.result === 'correct' ? countValue(item.elapsed) : 0, gap: countValue(item.gap),
     delayed: item.delayed === true,
     credit: ['recognition', 'recall'].includes(item.credit) ? item.credit : null,
@@ -171,6 +181,14 @@ let redrawMatch;
 let historyLimit = 25;
 let pendingImport = null;
 let lastStatsUpdate = 0;
+let supabaseClient = null;
+let authUser = null;
+let rankedMeta = { categories: [], bests: [], leaderboard: [] };
+let rankedSessionId = null;
+let rankedVersion = '';
+let rankedCategory = '';
+let rankedStartMs = 0;
+const rankedStoreKey = 'ccna-recall-lab-ranked-session-v1';
 
 function readSettings() {
   return Object.fromEntries(settingsFields.map(id => {
@@ -188,7 +206,8 @@ function restoreSettings(settings) {
 }
 
 function snapshot() {
-  return { app: backupId, version: 2, records, attempts, session: session ? { ...session, cards: session.cards.map(card => card.result === 'wrong' || card.result === 'skipped' && session.submitted ? { ...card, elapsed: 0, previousElapsed: 0 } : card) } : null, settings: readSettings() };
+  const sess = (session && session.mode !== 'ranked') ? { ...session, cards: session.cards.map(card => card.result === 'wrong' || card.result === 'skipped' && session.submitted ? { ...card, elapsed: 0, previousElapsed: 0 } : card) } : null;
+  return { app: backupId, version: 2, records, attempts, session: sess, settings: readSettings() };
 }
 
 function save({ replace = false } = {}) {
@@ -213,9 +232,166 @@ function save({ replace = false } = {}) {
 function current() {
   return session?.cards[session.position];
 }
+function qFor(card) {
+  if (!card) return null;
+  let q = null;
+  if (session?.questionMap && session.questionMap.has(card.id)) q = session.questionMap.get(card.id);
+  else q = questions.get(card.id);
+  if (!q) return null;
+  // Attach public bank metadata stripped from ranked answer payloads. The bank is
+  // public, so this is safe; server grading remains authoritative.
+  if (q.correct === undefined || q.explanation === undefined) {
+    const local = localQuestionByKey(q.key || q.id);
+    if (local) {
+      const merged = { ...local };
+      for (const [key, value] of Object.entries(q)) if (value !== undefined) merged[key] = value;
+      return merged;
+    }
+  }
+  return q;
+}
+
+function isExamMode(mode = session?.mode) {
+  return ['exam', 'timed', 'ranked'].includes(mode);
+}
+
+function isRankedMode(mode = session?.mode) {
+  return mode === 'ranked';
+}
+
+function rankedCategoryOptions() {
+  const opts = [{ value: 'all', label: 'Complete exam (all modules)' }];
+  for (const q of quizzes) opts.push({ value: q.id, label: q.range + ' · ' + q.title });
+  const seen = new Set();
+  for (const q of quizzes) {
+    for (const [id, name] of q.topics) {
+      const value = 'module-' + id;
+      if (seen.has(value)) continue;
+      seen.add(value);
+      opts.push({ value, label: 'Module ' + id + ' · ' + name });
+    }
+  }
+  return opts;
+}
+
+function getRankedCategory() {
+  const select = byId('ranked-category');
+  const value = select?.value || 'all';
+  return isRankableCategory(value) ? value : 'all';
+}
+
+function rankedBoardLabel(board) {
+  return rankedCategoryOptions().find(o => o.value === board)?.label || board;
+}
+
+function loadRankedLocal() {
+  try {
+    const raw = localStorage.getItem(rankedStoreKey);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    if (!data || typeof data !== 'object') return null;
+    if (typeof data.sessionId !== 'string' || typeof data.category !== 'string') return null;
+    if (!Array.isArray(data.questions) || !data.questions.length) return null;
+    return data;
+  } catch { return null; }
+}
+
+function saveRankedLocal(data) {
+  try {
+    if (data) localStorage.setItem(rankedStoreKey, JSON.stringify(data));
+    else localStorage.removeItem(rankedStoreKey);
+  } catch {}
+}
 
 function isExamOpen() {
-  return ['exam', 'timed'].includes(session?.mode) && !session.submitted;
+  return isExamMode() && !session.submitted;
+}
+
+async function initAuth() {
+  if (!isSupabaseConfigured()) return;
+  supabaseClient = getSupabase();
+  try {
+    const { data } = await supabaseClient.auth.getSession();
+    authUser = data?.session?.user ?? null;
+    supabaseClient.auth.onAuthStateChange((_event, sessionAuth) => {
+      authUser = sessionAuth?.user ?? null;
+      updateAccountUi();
+      refreshRankedInfo();
+    });
+  } catch {}
+  updateAccountUi();
+}
+
+function updateAccountUi() {
+  const link = byId('account-link');
+  const pill = byId('account-pill');
+  if (!link || !pill) return;
+  if (authUser) {
+    link.textContent = 'Account';
+    const name = authUser.user_metadata?.display_name || authUser.email?.split('@')[0] || 'Signed in';
+    pill.hidden = false;
+    pill.textContent = name;
+  } else {
+    link.textContent = 'Sign in';
+    link.href = '/account/?next=' + encodeURIComponent(location.pathname + location.search);
+    pill.hidden = true;
+    pill.textContent = '';
+  }
+}
+
+async function refreshRankedInfo() {
+  const info = byId('ranked-info');
+  if (!info) return;
+  const category = getRankedCategory();
+  const local = loadRankedLocal();
+  const note = byId('ranked-auth-note');
+  if (note) note.hidden = Boolean(authUser);
+  // Count questions for category from known banks.
+  const count = rankedQuestionCount(category);
+  const countEl = byId('ranked-count');
+  if (countEl) countEl.textContent = count ? String(count) : '–';
+  const bestEl = byId('ranked-best');
+  const rankEl = byId('ranked-rank');
+  if (bestEl) bestEl.textContent = '–';
+  if (rankEl) rankEl.textContent = '–';
+  const rules = byId('ranked-rules');
+  if (rules) rules.textContent = 'All questions required. No feedback until submission. Accuracy ranks first, faster completion breaks ties. Timing is measured on the server.';
+
+  if (!supabaseClient || !authUser) return;
+  try {
+    const [{ data: bests }, { data: cats }] = await Promise.all([
+      supabaseClient.rpc('player_bests', { player: authUser.id }),
+      supabaseClient.rpc('leaderboard_categories'),
+    ]);
+    const best = (bests || []).find(b => b.category === category);
+    if (best && bestEl) bestEl.textContent = best.correct + '/' + best.total + ' · ' + (best.elapsed_ms/1000).toFixed(1) + 's';
+    // fetch leaderboard position for this category if a version exists
+    const versionRow = (cats || []).find(c => c.category === category);
+    if (versionRow) {
+      const { data: lb } = await supabaseClient.rpc('ranked_leaderboard', { board: category, version: versionRow.bank_version, period: 'all' });
+      // find by username - we don't know username here easily; skip exact rank if no match, but show total
+      // try to get profile
+      const { data: profile } = await supabaseClient.from('profiles').select('username').eq('id', authUser.id).maybeSingle();
+      const me = (lb || []).find(r => r.username === profile?.username);
+      if (rankEl) rankEl.textContent = me ? '#' + me.rank + ' of ' + (lb||[]).length : ((lb||[]).length ? 'Unranked (' + (lb||[]).length + ')' : 'No entries yet');
+    } else {
+      if (rankEl) rankEl.textContent = 'No entries yet';
+    }
+  } catch {}
+}
+
+function rankedQuestionCount(category) {
+  if (category === 'all') return quizzes.reduce((n,q)=>n+q.bank.length,0);
+  const quizMatch = quizzes.find(q => q.id === category);
+  if (quizMatch) return quizMatch.bank.length;
+  const m = /^module-(\d+)$/.exec(category);
+  if (m) {
+    const mod = m[1];
+    let n = 0;
+    for (const q of quizzes) for (const item of q.bank) if (String(item.topic).split('.')[0] === mod) n++;
+    return n;
+  }
+  return 0;
 }
 
 function isLocked(card) {
@@ -251,14 +427,35 @@ function updateStats(now = Date.now()) {
   byId('due').textContent = all.filter(record => dueAt(record) <= now).length;
   byId('bookmarks').textContent = all.filter(record => record.bookmarked).length;
   const settings = readSettings();
-  const pool = poolFor(settings, now);
+  const ranked = settings.mode === 'ranked';
+  const pool = ranked ? [] : poolFor(settings, now);
   const available = pool.length;
   byId('duration-field').hidden = settings.mode !== 'timed';
+  const sizeField = byId('size-field');
+  if (sizeField) sizeField.hidden = ranked || settings.mode === 'exam';
   byId('size').max = String(available);
-  byId('pool-count').textContent = available + (available === 1 ? ' question' : ' questions')
-    + ' available';
-  byId('mode-hint').textContent = modeHints[settings.mode];
-  byId('round-form').querySelector('[type=submit]').disabled = pool.length === 0 || Number(settings.size) > available;
+  const rankedCatField = byId('ranked-category-field');
+  if (rankedCatField) rankedCatField.hidden = !ranked;
+  const rankedInfo = byId('ranked-info');
+  if (rankedInfo) rankedInfo.hidden = !ranked;
+  // disable incompatible controls in ranked
+  const poolSel = byId('pool');
+  const topicSel = byId('topic');
+  const size = byId('size');
+  const dur = byId('duration');
+  for (const el of [poolSel, topicSel, size, dur]) if (el) el.disabled = ranked;
+  byId('shuffle-questions').disabled = ranked;
+  byId('shuffle-answers').disabled = ranked;
+  byId('pool-count').textContent = ranked ? '' : (available + (available === 1 ? ' question' : ' questions') + ' available');
+  byId('mode-hint').textContent = modeHints[settings.mode] || '';
+  const submit = byId('round-form').querySelector('[type=submit]');
+  if (ranked) {
+    submit.disabled = false;
+    submit.textContent = loadRankedLocal() ? 'Resume ranked exam' : 'Start ranked exam';
+  } else {
+    submit.disabled = pool.length === 0 || Number(settings.size) > available;
+    submit.textContent = 'Start new round';
+  }
 }
 
 function shuffle(values) {
@@ -276,7 +473,7 @@ function shuffledIndices(items, shouldShuffle) {
 }
 
 function newCard(id, retry = false) {
-  const question = questions.get(id);
+  const question = qFor({id}) || questions.get(id);
   return {
     id, retry,
     optionOrder: shuffledIndices(question.options, session.shuffleAnswers),
@@ -300,7 +497,122 @@ function priority(id, mode, now) {
   return 3;
 }
 
+async function startRankedRound() {
+  if (!supabaseClient) { byId('message').textContent = 'Ranked exams are unavailable right now.'; return; }
+  if (!authUser) {
+    byId('message').textContent = '';
+    const note = byId('ranked-auth-note');
+    if (note) { note.hidden = false; note.innerHTML = 'Sign in to start a ranked exam. <a href="/account/?next=' + encodeURIComponent(location.pathname + location.search) + '">Sign in / Register</a>'; }
+    return;
+  }
+  const category = getRankedCategory();
+  const local = loadRankedLocal();
+  if (local && local.category === category && !local.submitted) {
+    // resume existing local session for same category
+    restoreRankedLocal(local);
+    return;
+  }
+  if (local && !local.submitted) {
+    if (!confirm('You have an unfinished ranked exam in another category. Abandon it and start a new one?')) return;
+    try { await supabaseClient.rpc('abandon_ranked', { session_id: local.sessionId }); } catch {}
+    saveRankedLocal(null);
+  }
+  const submit = byId('round-form').querySelector('[type=submit]');
+  submit.disabled = true; submit.textContent = 'Starting…';
+  try {
+    const { data, error } = await supabaseClient.rpc('start_ranked', { board: category });
+    if (error) throw error;
+    const questionsPayload = data.questions || [];
+    const sess = {
+      sessionId: data.session,
+      version: data.version,
+      category,
+      questions: questionsPayload,
+      answers: {},
+      position: 0,
+      startedAtMs: Date.now(), // local display only; server is authoritative
+      submitted: false,
+      result: null,
+    };
+    saveRankedLocal(sess);
+    restoreRankedLocal(sess);
+  } catch (e) {
+    byId('message').textContent = (e?.message || 'Could not start ranked exam.') + (String(e?.message||'').toLowerCase().includes('profile') ? ' Open Account to create your profile.' : '');
+  } finally {
+    submit.disabled = false;
+    updateStats();
+  }
+}
+
+function restoreRankedLocal(local) {
+  rankedSessionId = local.sessionId;
+  rankedVersion = local.version || '';
+  rankedCategory = local.category || 'all';
+  rankedStartMs = local.startedAtMs || Date.now();
+  const submitted = local.submitted === true || Boolean(local.result);
+  // Build question map keyed by server key (string) but we also support numeric ids.
+  const qMap = new Map();
+  const cards = [];
+  for (const q of (local.questions || [])) {
+    // normalize to renderer shape
+    const normalized = {
+      id: q.key, key: q.key, prompt: q.prompt, options: q.options || [], rows: q.rows || undefined,
+      ordered: q.ordered === true, exhibit: q.exhibit || '', image: q.image || null,
+      activity: q.activity || null, topic: q.topic || '', group: q.group || '', correct: q.correct || undefined,
+    };
+    qMap.set(q.key, normalized);
+    const saved = local.answers?.[q.key];
+    const card = {
+      id: q.key,
+      optionOrder: (q.options || []).map((_, i) => i),
+      rowOrder: (q.rows || []).map((_, i) => i),
+      selections: saved ? normalizeSelection(saved, normalized) : (normalized.rows ? normalized.rows.map(() => null) : []),
+      result: null, openedAt: 0, elapsed: 0, previousElapsed: 0,
+    };
+    if (submitted) card.result = rankedCorrectForCard(card) ? 'correct' : 'wrong';
+    cards.push(card);
+  }
+  session = {
+    mode: 'ranked', deck: cards.map(c => c.id), grid: false, shuffleAnswers: false,
+    cards, position: Math.min(local.position || 0, Math.max(0, cards.length - 1)), retries: {}, finished: submitted, closed: false,
+    deadline: 0, submitted, timedOut: false,
+    rankedSessionId: local.sessionId, rankedCategory: local.category, rankedVersion: local.version || '', startedAtMs: local.startedAtMs || Date.now(),
+    rankedResult: local.result || null,
+    questionMap: qMap,
+  };
+  layoutOverride = null;
+  renderRound(true);
+}
+
+function persistRankedLocal() {
+  if (!session || session.mode !== 'ranked') return;
+  const answers = {};
+  for (const card of session.cards) {
+    if (completeSelection(card)) {
+      answers[card.id] = [...card.selections];
+    }
+  }
+  saveRankedLocal({
+    sessionId: session.rankedSessionId,
+    version: session.rankedVersion,
+    category: session.rankedCategory,
+    questions: (session.deck || []).map(id => {
+      const q = session.questionMap.get(id);
+      // store without correct
+      const { correct, ...rest } = q || {};
+      return rest;
+    }),
+    answers,
+    position: session.position,
+    startedAtMs: session.startedAtMs,
+    submitted: session.submitted,
+    result: session.rankedResult || null,
+  });
+}
+
 function startRound(settings, retryIds) {
+  if (settings.mode === 'ranked') { startRankedRound(); return; }
+  // leaving ranked mode clears nothing server-side; local ranked session remains resumable
   const now = Date.now();
   let ids = retryIds ? [...new Set(retryIds)] : poolFor(settings, now).map(question => question.id);
   if (!ids.length) return;
@@ -414,12 +726,12 @@ function remainingLabel(ms) {
 }
 
 function completeSelection(card) {
-  const question = questions.get(card.id);
+  const question = qFor(card);
   return question.rows ? card.selections.every(index => index !== null) : card.selections.length === question.correct.length;
 }
 
 function correctSelection(card) {
-  const question = questions.get(card.id);
+  const question = qFor(card);
   if (!completeSelection(card)) return false;
   return question.rows ? question.correct.every((index, row) => card.selections[row] === index)
     : question.correct.every(index => card.selections.includes(index));
@@ -459,7 +771,11 @@ function showResults() {
   const correct = cards.filter(card => card.result === 'correct').length;
   const wrong = cards.filter(card => card.result === 'wrong').length;
   const unfinished = cards.length - correct - wrong;
-  const isExam = ['exam', 'timed'].includes(mode);
+  const isExam = isExamMode(mode);
+  if (mode === 'ranked') {
+    renderRankedResults();
+    return;
+  }
   byId('result-heading').textContent = isExam ? (timedOut ? 'Time is up' : 'Exam results') : 'Round complete';
   byId('result-summary').textContent = isExam
     ? correct + ' / ' + cards.length + ' correct (' + Math.round(correct / cards.length * 100) + '%) · '
@@ -476,15 +792,132 @@ function showResults() {
   byId('review').hidden = cards.length === 0;
 }
 
+function localQuestionByKey(key) {
+  // key format: "<quiz-id>:<question-id>"
+  const m = /^(.+):(\d+)$/.exec(String(key));
+  if (!m) return null;
+  const quizObj = quizzes.find(q => q.id === m[1]);
+  if (!quizObj) return null;
+  const id = Number(m[2]);
+  return quizObj.bank.find(q => q.id === id) || null;
+}
+
+function rankedCorrectForCard(card) {
+  const local = localQuestionByKey(card.id);
+  const question = local || session.questionMap?.get(card.id);
+  if (!question) return false;
+  // use local correct if available
+  const correct = local?.correct ?? question.correct;
+  if (!correct) return false;
+  if (question.rows || local?.rows) {
+    return correct.every((index, row) => card.selections[row] === index);
+  }
+  return correct.every(index => card.selections.includes(index)) && card.selections.length === correct.length;
+}
+
+function rankedAchievements(snapshot) {
+  const attempts = Number(snapshot?.stats?.attempts) || 0;
+  const bests = Array.isArray(snapshot?.bests) ? snapshot.bests : [];
+  const result = [];
+  if (attempts >= 1) result.push('First ranked exam');
+  if (attempts >= 10) result.push('Ten ranked exams');
+  if (attempts >= 50) result.push('Fifty ranked exams');
+  if (bests.some(best => best.correct === best.total)) result.push('Perfect score');
+  if (bests.some(best => best.category === 'all' && best.correct === best.total)) result.push('Complete exam mastery');
+  return result;
+}
+
+function renderRankedResults() {
+  const r = session.rankedResult || {};
+  const cards = session.cards;
+  // All headline numbers come from the validated server result.
+  const correctCount = Number(r.correct) || 0;
+  const total = Number(r.total) || cards.length;
+  const elapsedMs = Number(r.elapsed_ms) || 0;
+  const accuracy = total ? (correctCount / total * 100) : 0;
+  byId('result-heading').textContent = 'Ranked exam complete';
+  const parts = [];
+  parts.push(correctCount + ' / ' + total + ' correct (' + accuracy.toFixed(1) + '%)');
+  if (elapsedMs) {
+    parts.push((elapsedMs/1000).toFixed(2) + 's total');
+    parts.push((elapsedMs/total/1000).toFixed(2) + 's per question');
+  }
+  byId('result-summary').textContent = parts.join(' · ');
+
+  const next = byId('result-next');
+  next.hidden = false;
+  const lines = [];
+  if (r?.before?.best) {
+    const b = r.before.best;
+    lines.push('Previous best: ' + b.correct + '/' + b.total + ' in ' + (b.elapsed_ms/1000).toFixed(2) + 's.');
+  } else {
+    lines.push('This is your first recorded result for this category/version.');
+  }
+  if (r?.after?.rank) {
+    lines.push('Leaderboard: #' + r.after.rank + ' of ' + r.after.totalPlayers + (r.before?.rank ? ' (was #' + r.before.rank + ')' : '') + '.');
+  }
+  if (r?.after?.best) {
+    const b = r.after.best;
+    const isPb = !r.before?.best || b.correct > r.before.best.correct || (b.correct === r.before.best.correct && b.elapsed_ms <= r.before.best.elapsed_ms);
+    if (isPb) lines.push('Personal best updated.');
+  }
+  const beforeAchievements = rankedAchievements(r?.before);
+  const afterAchievements = rankedAchievements(r?.after);
+  const unlocked = afterAchievements.filter(name => !beforeAchievements.includes(name));
+  if (unlocked.length) lines.push('Newly unlocked: ' + unlocked.join(', ') + '.');
+  lines.push('Category: ' + rankedBoardLabel(session.rankedCategory || 'all') + '.');
+  next.textContent = lines.join(' ');
+
+  // render breakdown + review into results area
+  const results = byId('results');
+  // clean previous ranked extras
+  results.querySelectorAll('.ranked-breakdown, .ranked-actions-extra').forEach(n=>n.remove());
+  const breakdown = document.createElement('div');
+  breakdown.className = 'ranked-breakdown';
+  breakdown.append(Object.assign(document.createElement('h3'), { textContent: 'Module breakdown' }));
+  const list = document.createElement('div'); list.className = 'ranked-breakdown-list';
+  const modules = Array.isArray(r.modules) ? r.modules : [];
+  if (!modules.length) {
+    list.append(Object.assign(document.createElement('p'), { className: 'muted', textContent: 'Breakdown is unavailable for this result.' }));
+  }
+  for (const m of modules) {
+    const row = document.createElement('div'); row.className = 'ranked-breakdown-row';
+    const label = Object.assign(document.createElement('span'), { textContent: 'Module ' + m.module });
+    const val = Object.assign(document.createElement('span'), { textContent: m.correct + '/' + m.total + ' (' + Math.round(m.correct/m.total*100) + '%)' });
+    const bar = document.createElement('div'); bar.className = 'ranked-bar';
+    const fill = document.createElement('span'); fill.style.width = (m.correct/m.total*100)+'%'; bar.append(fill);
+    row.append(label, bar, val); list.append(row);
+  }
+  breakdown.append(list);
+  results.append(breakdown);
+
+  const actions = document.createElement('div');
+  actions.className = 'action-group ranked-actions-extra';
+  const retry = document.createElement('button'); retry.type='button'; retry.className='primary'; retry.textContent='Retry ranked exam';
+  retry.onclick = async () => { saveRankedLocal(null); session=null; byId('mode').value='ranked'; updateStats(); await startRankedRound(); };
+  const lb = document.createElement('a'); lb.className='button-link'; lb.href='/cisco/leaderboard/?category=' + encodeURIComponent(session.rankedCategory||'all'); lb.textContent='View leaderboard';
+  const practice = document.createElement('a'); practice.className='button-link'; practice.href='/cisco/study/'; practice.textContent='Back to practice';
+  actions.append(retry, lb, practice);
+  results.append(actions);
+
+  byId('retry').hidden = true;
+  byId('review').hidden = cards.length === 0;
+}
+
 function renderRound(focus = false) {
   const showCard = Boolean(current() && !session.finished);
   byId('card').hidden = !showCard;
   byId('results').hidden = showCard;
-  byId('bookmark').hidden = !showCard;
+  byId('bookmark').hidden = !showCard || session?.mode === 'ranked';
   byId('jump-open').disabled = !session?.cards.length;
   byId('timer').hidden = !isExamOpen();
+  const ranked = session?.mode === 'ranked';
   byId('stop').hidden = !(isExamOpen() || (isContinuous(session?.mode) && !session.closed && !session.finished));
-  byId('stop').textContent = isExamOpen() ? 'Submit exam' : 'End study';
+  byId('stop').textContent = isExamOpen() ? (ranked ? 'Submit ranked exam' : 'Submit exam') : 'End study';
+  const topAbandon = byId('exam-abandon-top');
+  if (topAbandon) topAbandon.hidden = !(ranked && isExamOpen());
+  const abandonDialog = byId('exam-abandon');
+  if (abandonDialog) abandonDialog.hidden = !ranked;
   picked = null;
   dragging = null;
   byId('message').textContent = '';
@@ -508,11 +941,12 @@ function renderRound(focus = false) {
       showResults();
     } else {
       const card = current();
-      const question = questions.get(card.id);
+      const question = qFor(card);
       if (!isGraded(card) && !session.submitted) card.openedAt ||= Date.now();
-      byId('source-number').textContent = 'Source #' + question.id;
-      byId('source-topic').textContent = conceptFor.get(question.id) + ' · ' + question.topic
-        + (card.retry ? ' · Retry' : '');
+      const sourceLabel = session.mode === 'ranked' ? 'Question' : ('Source #' + question.id);
+      byId('source-number').textContent = sourceLabel;
+      const concept = session.mode === 'ranked' ? rankedBoardLabel(session.rankedCategory || 'all') : (conceptFor.get(question.id) || '');
+      byId('source-topic').textContent = (concept ? concept + ' · ' : '') + (question.topic || '') + (card.retry ? ' · Retry' : '');
       byId('prompt').textContent = question.prompt;
       byId('exhibit').hidden = !question.image;
       byId('exhibit-pending').hidden = !question.exhibit || !!question.image;
@@ -531,7 +965,7 @@ function renderRound(focus = false) {
       const img = byId('exhibit-img');
       if (question.image) {
         img.src = question.image;
-        img.alt = question.exhibit;
+        img.alt = question.exhibit || '';
       } else {
         img.removeAttribute('src');
         img.alt = '';
@@ -555,7 +989,7 @@ function updateBookmark() {
 
 function renderAnswerArea(focusKey) {
   const card = current();
-  const question = questions.get(card.id);
+  const question = qFor(card);
   const exam = isExamOpen();
   const showKey = isGraded(card) || session.submitted;
   const locked = isLocked(card);
@@ -608,7 +1042,7 @@ function renderAnswerArea(focusKey) {
 
 function chooseOption(index, focusKey) {
   const card = current();
-  const question = questions.get(card.id);
+  const question = qFor(card);
   byId('message').textContent = '';
   if (card.selections.includes(index)) card.selections = card.selections.filter(value => value !== index);
   else if (question.correct.length === 1) card.selections = [index];
@@ -620,7 +1054,7 @@ function chooseOption(index, focusKey) {
   if (isExamOpen()) card.result = null;
   renderAnswerArea(focusKey);
   if (isExamOpen()) updateRoundCounts();
-  save();
+  if (session?.mode === 'ranked') persistRankedLocal(); else save();
 }
 
 function selectMatch(index, focusKey) {
@@ -641,7 +1075,7 @@ function setMatch(row, index, focusKey) {
   byId('message').textContent = '';
   renderAnswerArea(focusKey);
   if (isExamOpen()) updateRoundCounts();
-  save();
+  if (session?.mode === 'ranked') persistRankedLocal(); else save();
 }
 function renderMatching(area, question, card, showKey, locked) {
   const match = make('div', 'match');
@@ -819,9 +1253,15 @@ function renderFeedback(question, card) {
   feedback.hidden = false;
 }
 function logAttempt(card, result, now = Date.now()) {
+  if (session?.mode === 'ranked') {
+    card.elapsed = (card.elapsed || 0) + (card.openedAt ? Math.max(0, now - card.openedAt) : 0);
+    card.openedAt = 0;
+    card.result = result;
+    return;
+  }
   const record = records[card.id] ??= {};
   const gap = record.lastExposure ? Math.max(0, now - record.lastExposure) : 0;
-  const study = session.mode !== 'cram' && !['exam', 'timed'].includes(session.mode);
+  const study = session.mode !== 'cram' && !isExamMode(session.mode);
   const delayed = study && record.level > 0 && gap >= DAY && now >= record.due;
   let credit = null;
   if (result !== 'skipped') {
@@ -902,7 +1342,7 @@ function primaryAction() {
   const card = current();
   if (!card || checkExamExpired()) return;
   if (isLocked(card)) return next();
-  const question = questions.get(card.id);
+  const question = qFor(card);
   if (!completeSelection(card)) {
     byId('message').textContent = question.rows ? 'Fill every matching row.'
       : 'Select ' + (question.correct.length === 1 ? 'one answer' : question.correct.length + ' answers') + '.';
@@ -921,7 +1361,7 @@ function skip() {
   const card = current();
   if (!card || checkExamExpired() || isLocked(card)) return;
   if (isExamOpen()) {
-    card.selections = normalizeSelection([], questions.get(card.id));
+    card.selections = normalizeSelection([], qFor(card) || questions.get(card.id) || {options:[]});
     card.result = 'skipped';
   } else {
     logAttempt(card, 'skipped');
@@ -933,6 +1373,7 @@ function skip() {
 function toggleBookmark() {
   const card = current();
   if (!card) return;
+  if (session?.mode === 'ranked') { byId('message').textContent = 'Bookmarks are not used in ranked exams.'; return; }
   const record = records[card.id] ??= {};
   record.bookmarked = !record.bookmarked;
   updateBookmark();
@@ -943,14 +1384,26 @@ function toggleBookmark() {
 function offerExamSubmission() {
   if (!isExamOpen() || checkExamExpired()) return;
   const unanswered = session.cards.filter(card => !completeSelection(card)).length;
-  byId('exam-summary').textContent = unanswered
-    ? unanswered + (unanswered === 1 ? ' question is' : ' questions are') + ' unanswered. Submit to see your score.'
-    : 'All questions are answered. Submit to see your score.';
+  if (session.mode === 'ranked') {
+    if (unanswered) {
+      // go to first unanswered
+      const idx = session.cards.findIndex(card => !completeSelection(card));
+      if (idx >= 0) goTo(idx);
+      byId('message').textContent = 'Answer every question before submitting (' + unanswered + ' remaining).';
+      return;
+    }
+    byId('exam-summary').textContent = 'Submit this ranked exam? Your time and score will be recorded on the server.';
+  } else {
+    byId('exam-summary').textContent = unanswered
+      ? unanswered + (unanswered === 1 ? ' question is' : ' questions are') + ' unanswered. Submit to see your score.'
+      : 'All questions are answered. Submit to see your score.';
+  }
   byId('exam-dialog').showModal();
 }
 
-function submitExam(timedOut = false) {
+async function submitExam(timedOut = false) {
   if (!isExamOpen()) return;
+  if (session.mode === 'ranked') { await submitRankedExam(); return; }
   const now = Date.now();
   session.timedOut = timedOut || now >= session.deadline;
   pauseQuestionClock();
@@ -963,13 +1416,86 @@ function submitExam(timedOut = false) {
   finishRound();
 }
 
+async function submitRankedExam() {
+  if (!session || session.mode !== 'ranked' || session.submitted) return;
+  if (!supabaseClient || !authUser) { byId('message').textContent = 'Sign in to submit ranked results.'; return; }
+  const unanswered = session.cards.filter(card => !completeSelection(card)).length;
+  if (unanswered) { byId('message').textContent = 'Answer every question before submitting (' + unanswered + ' remaining).'; return; }
+  const btn = byId('exam-submit');
+  const oldText = btn.textContent;
+  btn.disabled = true; btn.textContent = 'Submitting…';
+  byId('message').textContent = 'Submitting ranked exam…';
+  const answers = {};
+  for (const card of session.cards) answers[card.id] = [...card.selections];
+  try {
+    const before = await rankedPositionSnapshot(session.rankedCategory);
+    let { data, error } = await supabaseClient.rpc('finish_ranked_with_breakdown', { session_id: session.rankedSessionId, answers });
+    if (error && /function|does not exist|not found/i.test(error.message || '')) {
+      // Backward compatibility until the optional 2.3.0 migration is applied.
+      ({ data, error } = await supabaseClient.rpc('finish_ranked', { session_id: session.rankedSessionId, answers }));
+    }
+    if (error) throw error;
+    const after = await rankedPositionSnapshot(session.rankedCategory, data.bank_version);
+    let modules = [];
+    if (data?.id) {
+      try {
+        const { data: detail } = await supabaseClient.rpc('ranked_result_modules', { result_id: data.id });
+        modules = detail || [];
+      } catch {}
+    }
+    data.modules = modules;
+    session.submitted = true;
+    // mark cards for review using local public answers
+    for (const card of session.cards) {
+      card.result = rankedCorrectForCard(card) ? 'correct' : 'wrong';
+    }
+    session.rankedResult = { ...data, before, after };
+    saveRankedLocal({ sessionId: session.rankedSessionId, version: session.rankedVersion, category: session.rankedCategory,
+      questions: (session.deck||[]).map(id=>{const {correct,...rest}=session.questionMap.get(id)||{}; return rest;}),
+      answers, position: session.position, startedAtMs: session.startedAtMs, submitted: true, result: session.rankedResult });
+    if (byId('exam-dialog').open) byId('exam-dialog').close();
+    finishRound();
+  } catch (e) {
+    byId('message').textContent = (e?.message || 'Submission failed.') + ' Your answers are saved locally; you can retry submission.';
+  } finally {
+    btn.disabled = false; btn.textContent = oldText;
+  }
+}
+
+async function rankedPositionSnapshot(category, version) {
+  try {
+    if (!supabaseClient || !authUser) return null;
+    let ver = version;
+    if (!ver) {
+      const { data: cats } = await supabaseClient.rpc('leaderboard_categories');
+      ver = (cats||[]).find(c=>c.category===category)?.bank_version;
+    }
+    const [{ data: lb }, { data: profile }, { data: bests }, { data: stats }] = await Promise.all([
+      ver ? supabaseClient.rpc('ranked_leaderboard', { board: category, version: ver, period: 'all' }) : Promise.resolve({ data: [] }),
+      supabaseClient.from('profiles').select('username').eq('id', authUser.id).maybeSingle(),
+      supabaseClient.rpc('player_bests', { player: authUser.id }),
+      supabaseClient.rpc('player_ranked_stats', { player: authUser.id }),
+    ]);
+    const me = (lb||[]).find(r => r.username === profile?.username);
+    const best = (bests||[]).find(b => b.category === category && b.bank_version === ver);
+    return { version: ver || null, rank: me?.rank ?? null, totalPlayers: (lb||[]).length, best, bests: bests || [], me, stats: stats?.[0] || null };
+  } catch { return null; }
+}
+
 function checkExamExpired(now = Date.now()) {
-  if (!isExamOpen() || now < session.deadline) return false;
+  if (!isExamOpen()) return false;
+  if (session.mode === 'ranked') return false; // server times; no client deadline
+  if (now < session.deadline) return false;
   submitExam(true);
   return true;
 }
 
 function updateExamClock(now = Date.now()) {
+  if (session?.mode === 'ranked') {
+    const ms = Math.max(0, now - (session.startedAtMs || now));
+    byId('timer').textContent = '· ' + remainingLabel(ms) + ' elapsed';
+    return;
+  }
   byId('timer').textContent = '· ' + remainingLabel(session.deadline - now) + ' left';
 }
 
@@ -1015,7 +1541,7 @@ function onKey(event) {
 
   const card = current();
   const active = card && !session.finished;
-  const question = active ? questions.get(card.id) : null;
+  const question = active ? qFor(card) : null;
   const choice = active && !isLocked(card);
   const scopes = new Set(['any']);
   if (active) scopes.add('quiz');
@@ -1529,7 +2055,7 @@ function setupPreferences() {
     byId(id).addEventListener('change', event => {
       preferences[key] = event.target.checked;
       savePreferences();
-      if (current() && isGraded(current())) renderFeedback(questions.get(current().id), current());
+      if (current() && isGraded(current())) renderFeedback(qFor(current()) || questions.get(current().id), current());
     });
   }
   const refreshAppearance = () => {
@@ -1642,7 +2168,7 @@ function renderHistory() {
   const filtered = matches.slice(-historyLimit).reverse();
   const output = byId('attempt-history');
   output.replaceChildren(...filtered.map(attempt => {
-    const question = questions.get(attempt.id);
+    const question = questions.get(attempt.id) || localQuestionByKey(attempt.id) || session?.questionMap?.get(attempt.id);
     const entry = make('details', 'history-entry');
     const outcome = { correct: 'Correct', wrong: 'Missed', skipped: 'Skipped or unanswered' }[attempt.result];
     entry.append(make('summary', '', '#' + attempt.id + ' · ' + outcome + ' · ' + timeLabel(attempt.at)));
@@ -1742,11 +2268,29 @@ byId('previous').addEventListener('click', () => {
 });
 byId('skip').addEventListener('click', skip);
 byId('bookmark').addEventListener('click', toggleBookmark);
-byId('stop').addEventListener('click', () => {
+byId('stop').addEventListener('click', async () => {
+  if (session?.mode === 'ranked' && isExamOpen()) { offerExamSubmission(); return; }
   if (isExamOpen()) offerExamSubmission();
   else finishRound();
 });
 byId('exam-submit').addEventListener('click', () => submitExam());
+async function abandonRankedExam() {
+  if (!session || session.mode !== 'ranked') return;
+  if (!confirm('Abandon this ranked attempt? Your answers will be discarded and no result will be recorded.')) return;
+  try { if (supabaseClient && session.rankedSessionId) await supabaseClient.rpc('abandon_ranked', { session_id: session.rankedSessionId }); } catch {}
+  saveRankedLocal(null);
+  session = null;
+  if (byId('exam-dialog').open) byId('exam-dialog').close();
+  renderRound();
+  byId('mode').value='ranked';
+  updateStats();
+  byId('message').textContent = 'Ranked attempt abandoned.';
+}
+const abandonBtn = document.getElementById('exam-abandon');
+if (abandonBtn) abandonBtn.addEventListener('click', abandonRankedExam);
+const abandonTop = document.getElementById('exam-abandon-top');
+if (abandonTop) abandonTop.addEventListener('click', abandonRankedExam);
+
 byId('retry').addEventListener('click', () => {
   const mode = ['exam', 'timed'].includes(session.mode) ? 'quiz' : session.mode;
   startRound({ ...readSettings(), mode }, resultRetryIds());
@@ -1804,7 +2348,29 @@ byId('settings').open = !mobile.matches;
 mobile.addEventListener('change', event => { byId('settings').open = !event.matches; });
 restoreSettings(restored.settings);
 setupPreferences();
-if (session) {
+// ranked category select
+const rankedSelect = byId('ranked-category');
+if (rankedSelect) {
+  rankedSelect.replaceChildren(...rankedCategoryOptions().map(o => new Option(o.label, o.value)));
+  rankedSelect.addEventListener('change', () => { updateStats(); refreshRankedInfo(); });
+}
+// URL param ?mode=ranked&category=...
+const params = new URLSearchParams(location.search);
+if (params.get('mode') === 'ranked') {
+  byId('mode').value = 'ranked';
+  const cat = params.get('category');
+  if (cat && rankedSelect && isRankableCategory(cat)) rankedSelect.value = cat;
+}
+byId('mode').addEventListener('change', () => { updateStats(); if (byId('mode').value === 'ranked') refreshRankedInfo(); });
+initAuth().then(() => { if (byId('mode').value === 'ranked') refreshRankedInfo(); });
+
+const pendingRanked = loadRankedLocal();
+if (pendingRanked) {
+  byId('mode').value = 'ranked';
+  if (rankedSelect && pendingRanked.category) rankedSelect.value = pendingRanked.category;
+  updateStats();
+  restoreRankedLocal(pendingRanked);
+} else if (session) {
   if (!checkExamExpired()) renderRound();
 } else if (poolFor(readSettings()).length) {
   startRound(readSettings());
@@ -1815,6 +2381,13 @@ setInterval(tick, 1000);
 
 // Add new releases at the top; the version is the dismissal key.
 const releases = [
+  { version: '2.3.0', date: '2026-12-15', changes: [
+    'Ranked exams now run inside the practice lab with one shared question renderer.',
+    'Ranked setup shows category, question count, personal best, leaderboard position and rules before starting.',
+    'Ranked attempts can be resumed after a refresh, retried after a failed submission, or explicitly abandoned.',
+    'Leaderboards, profiles and account pages now share consistent Recall Lab navigation.',
+    'Ranked results include server-validated module breakdowns and clearer next steps.'
+  ] },
   { version: '2.2.0', date: '2026-12-14', changes: [
     'Optional accounts and customizable player profiles.',
     'Ranked full-bank, module-group and individual-module exams with server grading.',

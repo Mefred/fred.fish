@@ -1,16 +1,46 @@
-# Recall Lab accounts and ranked exams (draft)
-Use a development Supabase project first. Never commit service-role credentials.
-1. Apply all nine SQL migrations in filename order using the SQL editor or Supabase CLI.
-2. From repository root run `node scripts/generate-ranked-bank.mjs ranked-bank.sql` and execute the generated SQL in the SQL editor. Repeat after question-bank changes; previous versions remain available.
-3. In Authentication URL configuration set Site URL to https://fred.fish and allow https://fred.fish/account/. Enable email confirmation and configure custom SMTP before public signup.
-4. Execute every SQL file under `supabase/tests/` as administrator in a disposable development database. The Supabase integration CI workflow automates this. Verify with two test accounts and anonymous access before merging. Test registration, recovery, profile visibility, backup isolation, account deletion, exam grading, duplicate submissions, rate limits and all leaderboard categories.
-5. Run the existing Astro build and browser checks, plus `node scripts/test-ranked-bank.mjs`.
+# Recall Lab accounts, ranked exams and leaderboards
+
+Production uses the Supabase project already configured for fred.fish. Migrations
+`202612140001` through `202612140009` are applied. Version 2.3.0 adds one
+incremental migration, `202612150001_ranked_result_modules.sql`, which stores the
+validated answer payload for server-computed module breakdowns. If the CLI is not
+connected to the project, run `supabase/upgrade-2.3.0.sql` once in the Supabase SQL
+Editor. Never edit an already-applied migration and never reset the production
+database to apply changes.
+
+## Setup checklist
+
+1. Keep email confirmation enabled and the Resend/SMTP configuration in place.
+2. Regenerate and install the ranked bank after question-bank changes:
+   `node scripts/generate-ranked-bank.mjs ranked-bank.sql`, then execute the SQL.
+   Previous bank versions remain available for old results.
+3. Allow `https://fred.fish/account/` in Supabase authentication URL configuration.
+4. Run the SQL files under `supabase/tests/` in a disposable development database
+   and then run `npm run check`, `npm run build`, `npm run test:browser`,
+   `npm run test:ranked-ui`, `npm run validate:links` and
+   `node scripts/test-ranked-bank.mjs`.
+5. Verify with two test accounts: registration, confirmation, password recovery,
+   profile visibility, backup isolation, account deletion, ranked grading,
+   duplicate submissions, rate limits, abandoned/resumed sessions and every
+   leaderboard category.
+
 ## Design
-Starting a new ranked attempt invalidates previous unfinished attempts; abandonment is server-side. Ranked exams use authenticated PostgreSQL RPCs, server timestamps, immutable versioned banks and transactional result insertion. Browser writes to ranked results are denied. Practice answer banks are public, so automation cannot be fully prevented.
-Cloud progress is limited to 30 private snapshots per account. Account deletion requires a password sign-in within five minutes. Ranked starts require confirmed email. Cloud progress supports manual snapshots and opt-in automatic uploads with optimistic revision checks. New remote revisions are detected; downloads require explicit restoration to avoid overwriting active study sessions. Restore only replaces keys present in the snapshot; local records are not ranked results. Close other study tabs before restoring. Account deletion removes server-side profile, results, sessions, sync data and backups, not local practice records. The account UI removes custom images before deletion. Profile images are stored in a public bucket, even for private profiles.
-## Remaining
-- Validate bank generator and migrations against real PostgreSQL/Supabase; verify all question types and exhibits.
-- Verify ranked navigation, timer, accessibility and mobile presentation.
-- Verify ranked streaks and daily analytics; verify synchronization conflict handling and further abuse controls; verify password reauthentication.
-- Add automated database integration tests; verify the 2.2.0 changelog.
-No production migration has been applied. Do not merge until verified.
+
+Ranked exams are server-authoritative: timing, grading, session ownership, bank
+versioning and submission idempotency live in PostgreSQL RPCs. Starting a new
+attempt invalidates prior unfinished attempts; abandonment is explicit and
+server-side. Browser writes to ranked results are denied. The practice bank is
+public, so ranked exams cannot be fully cheat-proof and do not attempt invasive
+monitoring.
+
+Cloud progress is opt-in and limited to 30 private snapshots per account. Account
+deletion requires a recent password sign-in and removes server-side profile,
+results, sessions, sync data and backups; local practice data is not deleted.
+Profile images live in a public storage bucket even when a profile is private.
+
+## Manual verification still required
+
+- Execute the 2.3.0 upgrade SQL and run a ranked exam end to end in production.
+- Confirm `finish_ranked_with_breakdown` and `ranked_result_modules` are executable
+  by `authenticated` and not by anonymous users.
+- Confirm the generated bank contains no `correct` fields in data served to clients.
