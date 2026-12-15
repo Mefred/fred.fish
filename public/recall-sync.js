@@ -8,6 +8,7 @@ async function run(){
  if(busy)return;busy=true;
  try{
  const {data:{session}}=await client.auth.getSession();if(!session)return;
+ if(localStorage.getItem("recall-sync-owner")!==session.user.id)return;
  const key=metaKey(session.user.id),raw=localStorage.getItem(key);if(!raw)return;
  const meta=JSON.parse(raw);if(!meta.enabled||meta.conflict)return;
  const snapshot=read(),serialized=JSON.stringify(snapshot);
