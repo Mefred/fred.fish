@@ -12,8 +12,8 @@ import RecallNav from "../../components/RecallNav.astro";
 <h2>Activity</h2><p id="streak"></p><p>Daily accuracy · last 90 days (UTC)</p><div id="activity" class="activity"></div><h2>Achievements</h2><ul id="achievements"></ul><h2>Personal bests</h2><ul id="bests"></ul>
 </section>
 <script is:inline type="module">
-import {createClient} from "https://esm.sh/@supabase/supabase-js@2.89.0";
-const client=createClient("https://ftlrwltlfwvabpiijknj.supabase.co","sb_publishable_vwrl8iQSjW-3ynx-uTVf5Q_3KsYjyBO");
+import { getSupabase } from "/recall-supabase.js";
+const client=getSupabase();
 const el=id=>document.getElementById(id);
 async function load(){
 const username=new URLSearchParams(location.search).get("user")||"";
