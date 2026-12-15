@@ -15,8 +15,12 @@ begin
   if not exists(select 1 from ranked_private.sessions where id = session_id and user_id = auth.uid() and abandoned_at is null) then
     raise exception 'Session unavailable or abandoned';
   end if;
-  result := public.finish_ranked(session_id, answers);
-  update ranked_private.sessions set answers = answers where id = session_id and user_id = auth.uid() and answers is null;
+  result := public.finish_ranked(session_id, finish_ranked_with_breakdown.answers);
+  update ranked_private.sessions s
+     set answers = finish_ranked_with_breakdown.answers
+   where s.id = session_id
+     and s.user_id = auth.uid()
+     and s.answers is null;
   return result;
 end;
 $$;
