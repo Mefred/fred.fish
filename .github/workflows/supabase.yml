@@ -4,6 +4,7 @@ on:
     paths:
       - 'supabase/**'
       - 'scripts/generate-ranked-bank.mjs'
+      - 'scripts/test-supabase-api.mjs'
       - 'src/lib/recall-lab/**'
       - '.github/workflows/supabase.yml'
   workflow_dispatch:
@@ -34,6 +35,14 @@ jobs:
           for test in supabase/tests/*.sql; do
             docker exec -i "$db" psql -U postgres -d postgres -v ON_ERROR_STOP=1 < "$test"
           done
+      - name: Test authentication and storage API
+        run: |
+          supabase status -o env > /tmp/recall-supabase.env
+          set -a
+          source /tmp/recall-supabase.env
+          set +a
+          node scripts/test-supabase-api.mjs
+          rm -f /tmp/recall-supabase.env
       - name: Stop local Supabase
         if: always()
         run: supabase stop --no-backup
