@@ -66,6 +66,7 @@ import RecallNav from "../../components/RecallNav.astro";
 <script is:inline type="module">
 import { getSupabase } from "/recall-supabase.js";
 import { initAuth, subscribe, ownProfileUrl, profileImageUrl, avatarFallback } from "/recall-auth.js";
+import { resolveCategory, formatAccuracy, formatDuration, formatAvgTime, formatDate, rankPlacementText, createPersonalRecord, groupRecords } from "/recall-format.js";
 const client = getSupabase();
 const el = (id) => document.getElementById(id);
 let authState = { status: "loading", user: null, profile: null };
@@ -148,7 +149,7 @@ async function load() {
   el("content").hidden = false;
 
   const [bestsRes, dailyRes, streakRes] = await Promise.all([
-    client.rpc("player_bests", { player: p.id }),
+    client.rpc("player_best_records", { player: p.id }),
     client.rpc("player_daily_stats", { player: p.id }),
     client.rpc("player_streaks", { player: p.id }),
   ]);
@@ -174,15 +175,24 @@ async function load() {
 
   const bests = el("bests");
   bests.replaceChildren();
-  if (bestsRes.error || !bestsRes.data?.length) {
-    const li = document.createElement("li"); li.className = "muted"; li.textContent = bestsRes.error ? "Personal bests unavailable." : "No ranked results yet."; bests.append(li);
+  if (bestsRes.error) {
+    const li = document.createElement("li"); li.className = "muted"; li.textContent = "Personal bests unavailable."; bests.append(li);
+  } else if (!bestsRes.data?.length) {
+    const li = document.createElement("li"); li.className = "muted"; li.textContent = "No ranked results yet."; bests.append(li);
   } else {
-    for (const row of bestsRes.data) {
-      const li = document.createElement("li");
-      const cat = document.createElement("span"); cat.className = "best-cat"; cat.textContent = row.category;
-      const score = document.createElement("span"); score.className = "best-score"; score.textContent = row.correct + "/" + row.total;
-      const time = document.createElement("span"); time.className = "muted small"; time.textContent = (row.elapsed_ms / 1000).toFixed(2) + "s · " + row.bank_version;
-      li.append(cat, score, time); bests.append(li);
+    const groups = groupRecords(bestsRes.data);
+    const groupLabels = { complete: "Complete exam", "module-group": "Module groups", "individual-module": "Individual modules" };
+    const groupOrder = ["complete", "module-group", "individual-module"];
+    for (const group of groupOrder) {
+      const records = groups[group];
+      if (!records.length) continue;
+      const groupHead = document.createElement("h3");
+      groupHead.className = "personal-record-group";
+      groupHead.textContent = groupLabels[group];
+      bests.append(groupHead);
+      for (const record of records) {
+        bests.append(createPersonalRecord(record));
+      }
     }
   }
 
@@ -249,12 +259,32 @@ load().catch(e => { console.error(e); setStatus(e.message || "Profile unavailabl
 .activity-bar { height:10px; background:#2a3230; border-radius:999px; overflow:hidden; }
 .activity-bar span { display:block; height:100%; background:#36d8a2; border-radius:999px; }
 .activity-val { text-align:right; font-variant-numeric: tabular-nums; }
-.achievements, .bests { list-style:none; padding:0; margin:0; display:grid; gap:.55rem; }
+.achievements { list-style:none; padding:0; margin:0; display:grid; gap:.55rem; }
 .achievements li { padding:.65rem .75rem; background:#1d2322; border:1px solid #2f3836; border-radius:8px; color:#e8f2ee; }
-.bests li { display:grid; grid-template-columns: minmax(0,1fr) auto auto; gap:.75rem; align-items:center; padding:.7rem 0; border-bottom:1px solid #2d3533; }
-.bests li:last-child { border-bottom:0; padding-bottom:0; }
-.best-cat { color:#eef5f2; font-weight:600; }
-.best-score { font-variant-numeric: tabular-nums; color:#9ee8d4; font-weight:700; }
+.bests { display:grid; gap:.65rem; margin-top:.25rem; }
+.personal-record-group { margin:0 0 .4rem; font-size:.8rem; font-weight:750; letter-spacing:.07em; text-transform:uppercase; color:var(--muted,#c7bbb0); grid-column:1/-1; }
+.personal-record { display:grid; grid-template-columns: 1fr auto; gap:.75rem 1rem; align-items:start; padding:.75rem; border:1px solid #2f3836; border-radius:10px; background:#181c1b; }
+.personal-record.perfect { border-color:#3a7d4f; background:#0f241c; }
+.personal-record.first-place { border-color:#b8860b; background:#241d0d; }
+.personal-record.previous-version { opacity:0.95; border-color:#434343; }
+.personal-record.previous-version .personal-record-category::after { content:" · previous question bank"; font-size:0.72rem; font-weight:600; color:#9ca3af; margin-left:.4rem; }
+.personal-record-header { grid-column:1/-1; display:flex; flex-direction:column; gap:.15rem; }
+.personal-record-category { margin:0 0 .1rem; font-size:1.05rem; font-weight:800; color:var(--text,#fcf4e9); letter-spacing:-.02em; text-decoration:none; cursor:pointer; }
+.personal-record-category:hover { color:var(--teal,#8be2cb); text-decoration:underline; }
+.personal-record-category .perfect-tag,
+.personal-record-category .first-tag { font-size:0.72rem; font-weight:800; text-transform:uppercase; letter-spacing:.05em; margin-left:.5rem; white-space:nowrap; }
+.personal-record-range { font-size:0.8rem; color:var(--muted,#c7bbb0); }
+.personal-record-stats { display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap:.5rem; border-top:1px solid #2a3230; padding-top:.65rem; grid-column:1/-1; }
+.personal-stat { display:flex; flex-direction:column; gap:.12rem; }
+.personal-stat-value { font-size:1.15rem; font-weight:800; color:var(--text,#fcf4e9); font-variant-numeric:tabular-nums; line-height:1.15; }
+.personal-stat-value::after { content:""; }
+.personal-stat.perfect .personal-stat-value { color:#8ff0a1; }
+.personal-stat-label { font-size:0.78rem; color:var(--muted,#c7bbb0); }
+.personal-record.perfect .personal-stat-label,
+.personal-record.first-place .personal-stat-label { color:#c7bbb0; }
+.perfect-tag, .first-tag { font-size:0.72rem; font-weight:800; text-transform:uppercase; letter-spacing:.05em; }
+.perfect-tag { color:#8ff0a1; }
+.first-tag { color:#f5b36b; }
 @media (max-width: 800px) {
   .stats-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
   .two-col { grid-template-columns: 1fr; }

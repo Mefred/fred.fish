@@ -1,4 +1,5 @@
 import { defaultQuiz, quizzes } from "./quizzes.js";
+import { formatDuration, formatAccuracy, formatAvgTime, resolveCategory } from "./format.js";
 import { getSupabase, isSupabaseConfigured } from "./supabase-browser.js";
 
 'use strict';
@@ -834,13 +835,12 @@ function renderRankedResults() {
   const correctCount = Number(r.correct) || 0;
   const total = Number(r.total) || cards.length;
   const elapsedMs = Number(r.elapsed_ms) || 0;
-  const accuracy = total ? (correctCount / total * 100) : 0;
   byId('result-heading').textContent = 'Ranked exam complete';
   const parts = [];
-  parts.push(correctCount + ' / ' + total + ' correct (' + accuracy.toFixed(1) + '%)');
+  parts.push(correctCount + ' / ' + total + ' correct (' + formatAccuracy(correctCount, total) + ')');
   if (elapsedMs) {
-    parts.push((elapsedMs/1000).toFixed(2) + 's total');
-    parts.push((elapsedMs/total/1000).toFixed(2) + 's per question');
+    parts.push(formatDuration(elapsedMs) + ' total');
+    parts.push(formatAvgTime(elapsedMs, total));
   }
   byId('result-summary').textContent = parts.join(' · ');
 
@@ -849,7 +849,7 @@ function renderRankedResults() {
   const lines = [];
   if (r?.before?.best) {
     const b = r.before.best;
-    lines.push('Previous best: ' + b.correct + '/' + b.total + ' in ' + (b.elapsed_ms/1000).toFixed(2) + 's.');
+    lines.push('Previous best: ' + b.correct + '/' + b.total + ' in ' + formatDuration(b.elapsed_ms) + '.');
   } else {
     lines.push('This is your first recorded result for this category/version.');
   }
@@ -882,8 +882,9 @@ function renderRankedResults() {
   }
   for (const m of modules) {
     const row = document.createElement('div'); row.className = 'ranked-breakdown-row';
-    const label = Object.assign(document.createElement('span'), { textContent: 'Module ' + m.module });
-    const val = Object.assign(document.createElement('span'), { textContent: m.correct + '/' + m.total + ' (' + Math.round(m.correct/m.total*100) + '%)' });
+    const cat = resolveCategory('module-' + m.module);
+    const label = Object.assign(document.createElement('span'), { textContent: cat.label + (cat.title ? ' · ' + cat.title : '') });
+    const val = Object.assign(document.createElement('span'), { textContent: m.correct + '/' + m.total + ' (' + formatAccuracy(m.correct, m.total) + ')' });
     const bar = document.createElement('div'); bar.className = 'ranked-bar';
     const fill = document.createElement('span'); fill.style.width = (m.correct/m.total*100)+'%'; bar.append(fill);
     row.append(label, bar, val); list.append(row);
@@ -2381,6 +2382,14 @@ setInterval(tick, 1000);
 
 // Add new releases at the top; the version is the dismissal key.
 const releases = [
+  { version: '2.5.0', date: '2026-12-15', changes: [
+    'Leaderboard redesign: player avatars, display names with @username, styled rank icons (gold/silver/bronze), and the current user highlighted.',
+    'Accuracy shown as a percentage with correct/total underneath; completion time as minutes:seconds; average time per question in its own column.',
+    'Category and period selectors show full descriptive names and question counts; your position and personal best are displayed beside the board.',
+    'Start a ranked attempt for the selected category directly from the leaderboard.',
+    'Public profile personal bests grouped into complete exam, module groups and individual modules, with leaderboard placement and date achieved.',
+    'Shared formatting utilities (category names, durations, accuracy, rank indicators) used consistently across leaderboard, profile and ranked results.'
+  ] },
   { version: '2.4.0', date: '2026-12-15', changes: [
     'Polished account settings with profile, appearance, security, privacy, sync and account-management sections.',
     'Interactive avatar and banner cropping: drag, reposition, zoom, apply, cancel, reset, replace and remove.',
