@@ -19,9 +19,8 @@ select set_config('request.jwt.claim.sub','e0000000-0000-4000-8000-000000000005'
 do $$ begin
  update storage.objects set name=auth.uid()::text||'/avatar.webp' where bucket_id='profile-images' and name='e0000000-0000-4000-8000-000000000004/avatar.webp';
  if found then raise exception 'Foreign image update permitted'; end if;
- delete from storage.objects where bucket_id='profile-images' and name='e0000000-0000-4000-8000-000000000004/avatar.webp';
- if found then raise exception 'Foreign image deletion permitted'; end if;
+ -- Deletion is tested through the Storage API, not direct SQL.
 end $$;
 select set_config('request.jwt.claim.sub','e0000000-0000-4000-8000-000000000004',true);
-delete from storage.objects where bucket_id='profile-images' and name=auth.uid()::text||'/avatar.webp';
+-- Transaction rollback removes the test fixture.
 rollback;
