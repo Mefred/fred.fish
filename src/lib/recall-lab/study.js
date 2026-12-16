@@ -2584,7 +2584,7 @@ const releases = [
     'Ranked exams now run inside the practice lab with one shared question renderer.',
     'Ranked setup shows category, question count, personal best, leaderboard position and rules before starting.',
     'Ranked attempts can be resumed after a refresh, retried after a failed submission, or explicitly abandoned.',
-    'Leaderboards, profiles and account pages now share consistent Recall Lab navigation.',
+    'Leaderboards, profiles and account pages now share consistent fred.fish cisco study navigation.',
     'Ranked results include server-validated module breakdowns and clearer next steps.'
   ] },
   { version: '2.2.0', date: '2026-12-14', changes: [
