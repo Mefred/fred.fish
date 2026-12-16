@@ -4,7 +4,141 @@ import { getSupabase, isSupabaseConfigured } from "./supabase-browser.js";
 
 'use strict';
 
-const byId = id => document.getElementById(id);
+const _byId = id => document.getElementById(id);
+const DOM_ALIASES = {
+  'quiz-select': 'ra-quiz-select',
+  'quiz-title-display': 'ra-quiz-title-display',
+  'quiz-title': 'ra-quiz-title',
+  'quiz-description': 'ra-quiz-description',
+  'settings': 'ra-settings',
+  'round-form': 'ra-round-form',
+  'pool': 'ra-pool',
+  'topic': 'ra-topic',
+  'mode': 'ra-mode',
+  'ranked-category-field': 'ra-ranked-category-section',
+  'ranked-category': 'ra-ranked-category',
+  'size-field': 'ra-size-section',
+  'size': 'ra-size',
+  'duration-field': 'ra-duration-section',
+  'duration': 'ra-duration',
+  'shuffle-questions': 'ra-shuffle-questions',
+  'shuffle-answers': 'ra-shuffle-answers',
+  'grid': 'ra-grid',
+  'ranked-info': 'ra-ranked-info',
+  'ranked-count': 'ra-ranked-count',
+  'ranked-best': 'ra-ranked-best',
+  'ranked-rank': 'ra-ranked-rank',
+  'ranked-rules': 'ra-ranked-rules',
+  'ranked-auth-note': 'ra-ranked-auth-note',
+  'pool-count': 'ra-pool-count',
+  'mode-hint': 'ra-mode-hint',
+  'seen': 'ra-seen',
+  'mastered': 'ra-mastered',
+  'due': 'ra-due',
+  'bookmarks': 'ra-bookmarks',
+  'position': 'ra-position',
+  'round-score': 'ra-round-score',
+  'timer': 'ra-timer',
+  'jump-open': 'ra-jump-open',
+  'toggle-expanded': 'ra-toggle-expanded',
+  'expanded-settings': 'ra-expanded-settings',
+  'stop': 'ra-stop',
+  'exam-abandon-top': 'ra-exam-abandon-top',
+  'bookmark': 'ra-bookmark',
+  'bookmark-icon': 'ra-bookmark-icon',
+  'question-timing-notice': 'ra-question-timing-notice',
+  'progress': 'ra-progress',
+  'quiz-stage': 'ra-card',
+  'quiz-content': 'ra-card',
+  'card': 'ra-card',
+  'results': 'ra-results',
+  'source-number': 'ra-source-number',
+  'source-topic': 'ra-source-topic',
+  'prompt': 'ra-prompt',
+  'instruction': 'ra-instruction',
+  'question-body': 'ra-question-body',
+  'question-context': 'ra-question-context',
+  'exhibit': 'ra-exhibit',
+  'zoom': 'ra-zoom',
+  'exhibit-img': 'ra-exhibit-img',
+  'exhibit-title': 'ra-exhibit-title',
+  'exhibit-pending': 'ra-exhibit-pending',
+  'exhibit-source': 'ra-exhibit-source',
+  'packet-tracer': 'ra-packet-tracer',
+  'lab-context': 'ra-lab-context',
+  'question-response': 'ra-question-response',
+  'answers': 'ra-answers',
+  'ra-feedback': 'ra-feedback',
+  'previous': 'ra-previous',
+  'skip': 'ra-skip',
+  'primary': 'ra-primary',
+  'message': 'ra-message',
+  'result-heading': 'ra-result-heading',
+  'result-summary': 'ra-result-summary',
+  'result-next': 'ra-result-next',
+  'retry': 'ra-retry',
+  'review': 'ra-review',
+  'changelog-open': 'ra-changelog-open',
+  'progress-open': 'ra-progress-open',
+  'preferences-open': 'ra-preferences-open',
+  'help-open': 'ra-help-open',
+  'help-key': 'ra-help-key',
+  'account-link': 'ra-account-btn',
+  'account-pill': 'ra-account-label',
+  'study': 'ra-workspace',
+  'exam-submit': 'ra-exam-submit',
+  'exam-abandon': 'ra-exam-abandon',
+  'reset-colors': 'ra-reset-colors',
+  'remove-image': 'ra-remove-image',
+  'dim-control': 'ra-dim-control',
+  'appearance-status': 'ra-appearance-status',
+  'pref-image': 'ra-pref-image',
+  'pref-dim': 'ra-pref-dim',
+  'dim-value': 'ra-dim-value',
+  'pref-theme': 'ra-pref-theme',
+  'pref-accent': 'ra-pref-accent',
+  'pref-page': 'ra-pref-page',
+  'pref-paper': 'ra-pref-paper',
+  'pref-explanation': 'ra-pref-explanation',
+  'pref-time': 'ra-pref-time',
+  'pref-speed': 'ra-pref-speed',
+  'pref-time-precision': 'ra-pref-time-precision',
+  'pref-expand': 'ra-pref-expand',
+  'pref-fit': 'ra-pref-fit',
+  'shortcut-form': 'ra-shortcut-form',
+  'shortcut-status': 'ra-shortcut-status',
+  'restore-keys': 'ra-restore-keys',
+  'reset-scope': 'ra-reset-scope',
+  'reset-review': 'ra-reset-review',
+  'reset-status': 'ra-reset-status',
+  'reset-apply': 'ra-reset-apply',
+  'export-progress': 'ra-export-progress',
+  'import-file': 'ra-import-file',
+  'apply-import': 'ra-apply-import',
+  'import-status': 'ra-import-status',
+  'history-filter': 'ra-history-filter',
+  'history-note': 'ra-history-note',
+  'attempt-history': 'ra-attempt-history',
+  'history-more': 'ra-history-more',
+  'retention-summary': 'ra-retention-summary',
+  'concept-progress': 'ra-concept-progress',
+  'help-keys': 'ra-help-keys',
+  'changelog-entries': 'ra-changelog-entries',
+  'cloud-sync-status': 'ra-cloud-sync-status',
+  'storage-status': 'ra-storage-status',
+  'index-hint': 'ra-index-hint',
+  'question-index': 'ra-question-index',
+  'exam-dialog': 'ra-exam-dialog',
+  'exam-summary': 'ra-exam-summary',
+  'progress-dialog': 'ra-progress-dialog',
+  'preferences-dialog': 'ra-preferences-dialog',
+  'changelog-dialog': 'ra-changelog-dialog',
+  'help-dialog': 'ra-help-dialog',
+  'jump-dialog': 'ra-jump-dialog',
+  'exhibit-dialog': 'ra-exhibit-dialog',
+  'zoom-img': 'ra-zoom-img',
+};
+const byId = id => _byId(DOM_ALIASES[id] ?? id);
 const lab = byId('recall-lab');
 const quizId = new URLSearchParams(window.location.search).get('quiz');
 const quiz = quizzes.find(item => item.id === quizId) ?? defaultQuiz;
@@ -161,11 +295,10 @@ let savedText;
 let savedData;
 
 byId('quiz-select').value = quiz.id;
-byId('quiz-title').textContent = quiz.title;
-byId('quiz-description').textContent = 'CCNA 2 · ' + quiz.range + ' · ' + bank.length + ' questions';
 byId('exhibit-source').href = quiz.source;
-const topic = byId('topic');
-topic.replaceChildren(topic.options[0], ...quiz.topics.map(([value, name]) => new Option(value + ' · ' + name, value)));
+byId('quiz-title-display').textContent = quiz.title;
+const topicSel = byId('topic');
+topicSel.replaceChildren(new Option('All topics', 'all'), ...quiz.topics.map(([value, name]) => new Option(value + ' · ' + name, value)));
 
 try {
   savedText = localStorage.getItem(storageKey);
@@ -998,7 +1131,7 @@ function renderAnswerArea(focusKey) {
   matchObserver?.disconnect();
   redrawMatch = null;
   area.replaceChildren();
-  area.className = 'answers';
+  area.className = 'ra-answers';
   if (question.rows) {
     byId('instruction').textContent = showKey ? 'Review the pairs below.'
       : 'Drag a choice to a prompt, or select a choice and then its prompt.';
@@ -1006,9 +1139,9 @@ function renderAnswerArea(focusKey) {
   } else {
     const count = question.correct.length;
     byId('instruction').textContent = count === 1 ? 'Select one answer.' : 'Select ' + count + ' answers.';
-    area.classList.toggle('grid', session.grid);
+    area.classList.toggle('grid-cols-2', session.grid);
     card.optionOrder.forEach((index, position) => {
-      const option = makeButton('answer', undefined, () => {
+      const option = makeButton('ra-answer', undefined, () => {
         if (!locked && !checkExamExpired()) chooseOption(index, 'option-' + position);
       });
       option.dataset.focus = 'option-' + position;
@@ -1018,17 +1151,17 @@ function renderAnswerArea(focusKey) {
       option.append(make('span', '', question.options[index]));
       if (showKey && question.correct.includes(index)) {
         option.classList.add('good');
-        option.append(make('span', 'verdict', 'Correct answer'));
+        option.append(make('span', 'ra-verdict', 'Correct answer'));
       } else if (showKey && card.selections.includes(index)) {
         option.classList.add('bad');
-        option.append(make('span', 'verdict', 'Selected'));
+        option.append(make('span', 'ra-verdict', 'Selected'));
       }
       area.append(option);
     });
   }
 
   if (showKey) renderFeedback(question, card);
-  else byId('feedback').hidden = true;
+  else byId('ra-feedback').hidden = true;
   byId('previous').disabled = session.position === 0;
   byId('skip').hidden = locked;
   byId('skip').textContent = exam ? 'Leave unanswered' : 'Skip';
@@ -1079,16 +1212,16 @@ function setMatch(row, index, focusKey) {
   if (session?.mode === 'ranked') persistRankedLocal(); else save();
 }
 function renderMatching(area, question, card, showKey, locked) {
-  const match = make('div', 'match');
-  const rows = make('div', 'match-column');
-  const options = make('div', 'match-column');
+  const match = make('div', 'ra-match');
+  const rows = make('div', 'ra-match-column');
+  const options = make('div', 'ra-match-column');
   const rowButtons = [];
   const choiceButtons = [];
   rows.append(make('h3', '', 'Prompts'));
   options.append(make('h3', '', 'Choices'));
   card.rowOrder.forEach((row, position) => {
     const key = 'row-' + position;
-    const slot = makeButton('match-slot', undefined, () => {
+    const slot = makeButton('ra-match-slot', undefined, () => {
       if (!locked && !checkExamExpired()) setMatch(row, picked, key);
     });
     slot.dataset.focus = key;
@@ -1124,7 +1257,7 @@ function renderMatching(area, question, card, showKey, locked) {
   });
   card.optionOrder.forEach((index, position) => {
     const key = 'option-' + position;
-    const choice = makeButton('match-option', undefined, () => {
+    const choice = makeButton('ra-match-option', undefined, () => {
       if (!locked && !checkExamExpired()) selectMatch(index, key);
     });
     choice.dataset.focus = key;
@@ -1135,7 +1268,7 @@ function renderMatching(area, question, card, showKey, locked) {
     choice.append(make('span', '', question.options[index]));
     if (placement >= 0) {
       const placementKey = shortcutText('row-' + placement);
-      choice.append(make('span', 'verdict', placementKey ? 'In ' + placementKey : 'Prompt ' + (placement + 1)));
+      choice.append(make('span', 'ra-verdict', placementKey ? 'In ' + placementKey : 'Prompt ' + (placement + 1)));
     }
     choice.draggable = !locked;
     if (!locked) {
@@ -1164,7 +1297,7 @@ function renderMatching(area, question, card, showKey, locked) {
 }
 
 function drawMatchingConnections(match, pairs) {
-  const canvas = make('canvas', 'match-connections');
+  const canvas = make('canvas', 'ra-match-connections');
   canvas.setAttribute('aria-hidden', 'true');
   match.append(canvas);
   const context = canvas.getContext('2d');
@@ -1215,7 +1348,7 @@ function drawMatchingConnections(match, pairs) {
 }
 
 function renderFeedback(question, card) {
-  const feedback = byId('feedback');
+  const feedback = byId('ra-feedback');
   const grade = isGraded(card);
   const title = grade ? (card.result === 'correct' ? 'Correct' : 'Review this question') : 'Answer';
   feedback.replaceChildren(make('h3', '', title));
@@ -1242,7 +1375,7 @@ function renderFeedback(question, card) {
   }
   if (question.solution) {
     const { image, alt } = question.solution;
-    feedback.append(makeButton('answer-exhibit', 'View answer exhibit', () => openExhibit(image, alt, 'Answer exhibit')));
+    feedback.append(makeButton('ra-answer-exhibit', 'View answer exhibit', () => openExhibit(image, alt, 'Answer exhibit')));
   }
   if (grade && !session.submitted) {
     const record = records[card.id];
@@ -1334,7 +1467,7 @@ function recordAnswer(correct) {
   renderAnswerArea();
   byId('message').textContent = session.retries[card.id] ? 'A retry is queued.' : '';
   updateRoundCounts();
-  byId('feedback').focus();
+  byId('ra-feedback').focus();
   updateStats(now);
   save();
 }
@@ -1547,7 +1680,7 @@ function onKey(event) {
   const scopes = new Set(['any']);
   if (active) scopes.add('quiz');
   if (choice) scopes.add('choice');
-  if (choice && question.rows && picked !== null) scopes.add('match');
+  if (choice && question.rows && picked !== null) scopes.add('ra-match');
 
   const match = [...shortcuts].find(([id, binding]) =>
     scopes.has(binding.scope) && combos(preferences.bindings[id]).includes(combo));
@@ -1612,7 +1745,7 @@ const shortcutGroups = [
     'option-' + i, 'Choice ' + (i + 1), String(i + 1), 'choice',
   ])],
   ['Matching prompts', Array.from('qwerty', (key, i) => [
-    'row-' + i, 'Matching prompt ' + (i + 1), key, 'match',
+    'row-' + i, 'Matching prompt ' + (i + 1), key, 'ra-match',
   ])],
 ];
 const shortcuts = new Map(shortcutGroups.flatMap(([, items]) =>
@@ -1645,7 +1778,7 @@ function combos(binding) {
 
 function scopesOverlap(left, right) {
   return left === right || left === 'any' || right === 'any' || left === 'quiz' || right === 'quiz'
-    || (left === 'choice' && right === 'match') || (left === 'match' && right === 'choice');
+    || (left === 'choice' && right === 'ra-match') || (left === 'ra-match' && right === 'choice');
 }
 
 function findShortcutConflict(bindings, id, key) {
@@ -1885,7 +2018,7 @@ function shortcutText(id) {
 function appendShortcut(element, id, active = true) {
   const key = shortcutText(id);
   if (!key) return;
-  element.append(make('span', 'shortcut', key));
+  element.append(make('span', 'ra-shortcut', key));
   if (active) {
     element.setAttribute('aria-keyshortcuts', combos(preferences.bindings[id])
       .map(binding => binding.replace('Ctrl+', 'Control+')).join(' '));
