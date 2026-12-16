@@ -204,10 +204,11 @@ function normalizeSelection(selections, question) {
   const valid = index => Number.isInteger(index) && index >= 0 && index < question.options.length;
   const selection = Array.isArray(selections) ? selections : [];
   if (!question.rows) return [...new Set(selection.filter(valid))].slice(0, (question.correct?.length || localQuestionByKey(question.key || question.id)?.correct?.length || question.options.length));
+  const reusable = allowsRepeatedMatches(question);
   const taken = new Set();
   return question.rows.map((_, row) => {
     const index = selection[row];
-    if (!valid(index) || taken.has(index)) return null;
+    if (!valid(index) || (!reusable && taken.has(index))) return null;
     taken.add(index);
     return index;
   });
@@ -1180,7 +1181,7 @@ function renderAnswerArea(focusKey) {
   area.className = 'ra-answers';
   if (question.rows) {
     byId('instruction').textContent = showKey ? 'Review the pairs below.'
-      : 'Drag a choice to a prompt, or select a choice and then its prompt.';
+      : allowsRepeatedMatches(question) ? 'Choices can be reused. Drag a choice to a prompt, or select a choice and then its prompt.' : 'Drag a choice to a prompt, or select a choice and then its prompt.';
     renderMatching(area, question, card, showKey, locked);
   } else {
     const count = question.correct.length || question.options.length;
@@ -1243,9 +1244,13 @@ function selectMatch(index, focusKey) {
   renderAnswerArea(focusKey);
 }
 
+function allowsRepeatedMatches(question) {
+  return Boolean(question?.rows && question.rows.length > question.options.length);
+}
+
 function setMatch(row, index, focusKey) {
   const card = current();
-  if (index !== null) {
+  if (index !== null && !allowsRepeatedMatches(qFor(card))) {
     const previousRow = card.selections.indexOf(index);
     if (previousRow >= 0) card.selections[previousRow] = null;
   }
@@ -1309,12 +1314,12 @@ function renderMatching(area, question, card, showKey, locked) {
     choice.dataset.focus = key;
     choice.setAttribute('aria-pressed', String(index === picked));
     choice.setAttribute('aria-disabled', String(locked));
-    const placement = card.rowOrder.indexOf(card.selections.indexOf(index));
+    const placements = card.rowOrder.flatMap((row, position) => card.selections[row] === index ? [position] : []);
     appendShortcut(choice, key, !locked);
     choice.append(make('span', '', question.options[index]));
-    if (placement >= 0) {
-      const placementKey = shortcutText('row-' + placement);
-      choice.append(make('span', 'ra-verdict', placementKey ? 'In ' + placementKey : 'Prompt ' + (placement + 1)));
+    if (placements.length) {
+      const labels = placements.map(position => shortcutText('row-' + position) || String(position + 1));
+      choice.append(make('span', 'ra-verdict', 'In ' + labels.join(', ')));
     }
     choice.draggable = !locked;
     if (!locked) {
