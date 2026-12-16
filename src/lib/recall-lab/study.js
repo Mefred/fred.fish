@@ -296,7 +296,8 @@ let savedText;
 let savedData;
 
 byId('quiz-select').value = quiz.id;
-byId('exhibit-source').href = quiz.source;
+if (/^(https?:\/\/|\/(?!\/))/i.test(quiz.source || '')) byId('exhibit-source').href = quiz.source;
+else byId('exhibit-source').removeAttribute('href');
 byId('quiz-title-display').textContent = quiz.title;
 const topicSel = byId('topic');
 topicSel.replaceChildren(new Option('All topics', 'all'), ...quiz.topics.map(([value, name]) => new Option(value + ' · ' + name, value)));
@@ -346,6 +347,7 @@ function snapshot() {
 }
 
 function save({ replace = false } = {}) {
+  if (session?.mode === 'ranked' && !replace) { persistRankedLocal(); return; }
   if (!storageAvailable && !replace) return;
   try {
     if (!replace && localStorage.getItem(storageKey) !== savedText) {
@@ -755,9 +757,7 @@ function persistRankedLocal() {
   if (!session || session.mode !== 'ranked') return;
   const answers = {};
   for (const card of session.cards) {
-    if (completeSelection(card)) {
-      answers[card.id] = [...card.selections];
-    }
+    answers[card.id] = [...card.selections];
   }
   saveRankedLocal({
     sessionId: session.rankedSessionId,
@@ -894,7 +894,7 @@ function remainingLabel(ms) {
 
 function completeSelection(card) {
   const question = qFor(card);
-  return question.rows ? card.selections.every(index => index !== null) : card.selections.length === (question.correct || []).length;
+  return Boolean(question && (question.rows ? card.selections.length === question.rows.length && card.selections.every(index => index !== null) : question.correct?.length > 0 && card.selections.length === question.correct.length));
 }
 
 function correctSelection(card) {
@@ -965,8 +965,8 @@ function localQuestionByKey(key) {
   if (!m) return null;
   const quizObj = quizzes.find(q => q.id === m[1]);
   if (!quizObj) return null;
-  const id = Number(m[2]);
-  return quizObj.bank.find(q => q.id === id) || null;
+  const id = m[2];
+  return quizObj.bank.find(q => String(q.id) === id) || null;
 }
 
 function rankedCorrectForCard(card) {
@@ -1170,7 +1170,7 @@ function renderAnswerArea(focusKey) {
       : 'Drag a choice to a prompt, or select a choice and then its prompt.';
     renderMatching(area, question, card, showKey, locked);
   } else {
-    const count = question.correct.length;
+    const count = question.correct.length || question.options.length;
     byId('instruction').textContent = count === 1 ? 'Select one answer.' : 'Select ' + count + ' answers.';
     area.classList.toggle('grid-cols-2', session.grid);
     card.optionOrder.forEach((index, position) => {
@@ -1213,7 +1213,7 @@ function chooseOption(index, focusKey) {
   byId('message').textContent = '';
   if (card.selections.includes(index)) card.selections = card.selections.filter(value => value !== index);
   else if (question.correct.length === 1) card.selections = [index];
-  else if (card.selections.length < question.correct.length) card.selections.push(index);
+  else if (card.selections.length < (question.correct.length || question.options.length)) card.selections.push(index);
   else {
     byId('message').textContent = 'Clear one of your selections before choosing another.';
     return;
@@ -1399,7 +1399,7 @@ function renderFeedback(question, card) {
     const note = make('p', 'muted', question.note);
     if (question.noteSource) {
       const source = make('a', '', question.noteSource.label);
-      source.href = question.noteSource.href;
+      if (/^(https?:\/\/|\/(?!\/))/i.test(question.noteSource.href || '')) source.href = question.noteSource.href;
       source.target = '_blank';
       source.rel = 'noopener noreferrer';
       note.append(' ', source);
