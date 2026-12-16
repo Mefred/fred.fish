@@ -565,6 +565,25 @@
     "explanation": "It is VRRP that elects one router as the virtual router master, with the other routers acting as backups in case the virtual router master fails. HSRP is a Cisco-proprietary protocol. IRDP uses ICMP messages to allow IPv4 hosts to locate routers that provide IPv4 connectivity to other (nonlocal) IP networks. HSRP selects active and standby routers to provide gateway services to hosts on a LAN."
   },
   {
+    "id": 36,
+    "topic": "8.3.3",
+    "prompt": "Open the PT Activity. Perform the tasks in the activity instructions and then answer the question. What is the keyword that is displayed on www.netacad.com?",
+    "options": [
+      "DHCP",
+      "switch",
+      "Router",
+      "networking",
+      "Cisco",
+      "IPv6"
+    ],
+    "correct": [
+      2
+    ],
+    "explanation": "The source identifies Router as the keyword. Configure ipv6 nd other-config-flag on GigabitEthernet0/0 so the host obtains DNS information through stateless DHCPv6.",
+    "image": "https://itexamanswers.net/wp-content/uploads/2019/12/2020-03-31_170332.jpg",
+    "note": "The original Packet Tracer activity file was not supplied; keyword is from the source answer."
+  },
+  {
     "id": 37,
     "topic": "7.1.3",
     "prompt": "Match each DHCP message type with its description.",
@@ -862,6 +881,21 @@
     "explanation": "Correct answer: GLBP for IPv6"
   },
   {
+    "id": 52,
+    "topic": "7.2.2",
+    "prompt": "Which set of commands will configure a router as a DHCP server that will assign IPv4 addresses to the 192.168.100.0/23 LAN while reserving the first 10 and the last addresses for static assignment?",
+    "options": [
+      "ip dhcp excluded-address 192.168.100.1 192.168.100.9\nip dhcp excluded-address 192.168.101.254\nip dhcp pool LAN-POOL-100\nip network 192.168.100.0 255.255.254.0\nip default-gateway 192.168.100.1",
+      "dhcp pool LAN-POOL-100\nip dhcp excluded-address 192.168.100.1 192.168.100.9\nip dhcp excluded-address 192.168.100.254\nnetwork 192.168.100.0 255.255.254.0\ndefault-router 192.168.101.1",
+      "ip dhcp excluded-address 192.168.100.1 192.168.100.10\nip dhcp excluded-address 192.168.100.254\nip dhcp pool LAN-POOL-100\nnetwork 192.168.100.0 255.255.255.0\nip default-gateway 192.168.100.1",
+      "ip dhcp excluded-address 192.168.100.1 192.168.100.10\nip dhcp excluded-address 192.168.101.254\nip dhcp pool LAN-POOL-100\nnetwork 192.168.100.0 255.255.254.0\ndefault-router 192.168.100.1"
+    ],
+    "correct": [
+      3
+    ],
+    "explanation": "A /23 uses mask 255.255.254.0 and usable addresses 192.168.100.1 through 192.168.101.254. Exclude the first ten and last usable addresses."
+  },
+  {
     "id": 53,
     "topic": "8.1.2",
     "prompt": "What is a result when the DHCP servers are not operational in a network?",
@@ -1046,6 +1080,38 @@
       0
     ],
     "explanation": "Correct answer: VRRPv2"
+  },
+  {
+    "id": 65,
+    "topic": "7.2.2",
+    "prompt": "The address pool of a DHCP server is configured with 192.168.184.0/26. The network administrator reserves 18 IP addresses for access points. How many IP addresses are left in the pool to be assigned to other hosts?",
+    "options": [
+      "57",
+      "44",
+      "54",
+      "36",
+      "46"
+    ],
+    "correct": [
+      1
+    ],
+    "explanation": "A /26 has 62 usable addresses. 62 − 18 = 44."
+  },
+  {
+    "id": 66,
+    "topic": "7.2.2",
+    "prompt": "The address pool of a DHCP server is configured with 10.19.44.0/24. The network administrator reserves 3 IP addresses for servers. How many IP addresses are left in the pool to be assigned to other hosts?",
+    "options": [
+      "255",
+      "252",
+      "241",
+      "251",
+      "249"
+    ],
+    "correct": [
+      3
+    ],
+    "explanation": "A /24 has 254 usable addresses. 254 − 3 = 251."
   },
   {
     "id": 67,
