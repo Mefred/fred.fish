@@ -11,6 +11,11 @@ const browser = await chromium.launch({ headless: true });
 const baseUrl = externalUrl || `http://127.0.0.1:${server.port}`;
 const page = await browser.newPage();
 
+const errors = [];
+page.on("pageerror", error => errors.push(error.message));
+await page.addInitScript(() => {
+  localStorage.setItem("ccna-recall-lab-modules-5-6-preferences-v1", JSON.stringify({theme:"dark",colors:{accent:"#ff8800",page:"#23252a",paper:"#30343a"}}));
+});
 // Navigate to study page
 await page.goto(new URL("/cisco/study/", baseUrl).href, { waitUntil: "load" });
 
@@ -20,6 +25,13 @@ if (await changelog.isVisible()) {
   await page.getByRole("button", { name: "Close" }).click();
 }
 
+assert.equal(await page.locator("#recall-lab").evaluate(el => getComputedStyle(el).getPropertyValue("--ra-page").trim()), "#23252a");
+await page.locator("#ra-progress-open").click();
+assert.ok(await page.locator("#ra-progress-dialog").isVisible());
+await page.locator("#ra-progress-dialog [data-close]").click();
+await page.locator("#ra-changelog-open").click();
+assert.ok(await changelog.isVisible());
+await changelog.locator("[data-close]").click();
 // Start a quiz round
 await page.getByRole("button", { name: "Start new round" }).click();
 const prompt = await page.locator("#ra-prompt").innerText();
@@ -29,6 +41,7 @@ assert.ok(prompt, "the study round should display a question");
 await page.locator("#ra-toggle-expanded").click();
 assert.equal(await page.locator("#ra-workspace").evaluate((study) => getComputedStyle(study).position), "fixed", "full quiz should fill the viewport");
 
+assert.deepEqual(errors, [], 'study page must not throw runtime errors');
 // Verify results
 await browser.close();
 await server?.stop();
