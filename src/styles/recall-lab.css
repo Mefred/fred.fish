@@ -495,6 +495,33 @@ body:has(.recall-lab.quiz-expanded) { overflow: hidden; }
     color: var(--ra-fail);
   }
   .ra-message--ok { color: var(--ra-pass); }
+  /* Timing feedback is a viewport overlay, never a workspace row. */
+  #ra-question-timing-notice {
+    position: fixed;
+    inset: max(5rem, calc(env(safe-area-inset-top, 0px) + 3rem)) auto auto 50%;
+    translate: -50% 0;
+    z-index: 120;
+    width: max-content;
+    max-width: calc(100vw - 2rem);
+    min-height: 0;
+    margin: 0;
+    padding: 0.3rem 0.65rem;
+    border-radius: var(--ra-radius-sm);
+    background: var(--ra-surface);
+    box-shadow: var(--ra-shadow);
+    color: var(--ra-ink);
+    font-size: 0.95rem;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    pointer-events: none;
+  }
+  #ra-question-timing-notice:empty { display: none; }
+  #ra-question-timing-notice[data-speed="faster"] { color: var(--ra-pass); }
+  #ra-question-timing-notice[data-speed="slower"] { color: var(--ra-fail); }
+  #ra-question-timing-notice[data-speed="same"] { color: #2563eb; }
+  :scope[data-theme="dark"] #ra-question-timing-notice[data-speed="same"] { color: #93c5fd; }
+
 
   /* Rankings */
   .ra-rank-badge {
