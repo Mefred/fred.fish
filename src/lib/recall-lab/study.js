@@ -141,7 +141,15 @@ const DOM_ALIASES = {
 };
 const byId = id => _byId(DOM_ALIASES[id] ?? id);
 const lab = byId('recall-lab');
-const quizId = new URLSearchParams(window.location.search).get('quiz');
+const practiceParams = new URLSearchParams(window.location.search);
+const lastPracticeKey = 'ccna-recall-lab-last-practice-v1';
+let lastPractice = {};
+try { lastPractice = JSON.parse(localStorage.getItem(lastPracticeKey)) || {}; } catch {}
+const quizId = practiceParams.get('quiz') ?? lastPractice.quiz;
+function rememberPractice(category = lastPractice.category) {
+  lastPractice = { quiz: quiz.id, category };
+  try { localStorage.setItem(lastPracticeKey, JSON.stringify(lastPractice)); } catch {}
+}
 const quiz = quizzes.find(item => item.id === quizId) ?? defaultQuiz;
 const { bank, concepts } = quiz;
 const questions = new Map(bank.map(question => [question.id, question]));
@@ -296,6 +304,7 @@ let savedText;
 let savedData;
 
 byId('quiz-select').value = quiz.id;
+rememberPractice();
 if (/^(https?:\/\/|\/(?!\/))/i.test(quiz.source || '')) byId('exhibit-source').href = quiz.source;
 else byId('exhibit-source').removeAttribute('href');
 byId('quiz-title-display').textContent = quiz.title;
@@ -2533,7 +2542,8 @@ setupPreferences();
 const rankedSelect = byId('ranked-category');
 if (rankedSelect) {
   rankedSelect.replaceChildren(...rankedCategoryOptions().map(o => new Option(o.label, o.value)));
-  rankedSelect.addEventListener('change', () => { updateStats(); refreshRankedInfo(); });
+  if (isRankableCategory(lastPractice.category)) rankedSelect.value = lastPractice.category;
+  rankedSelect.addEventListener('change', () => { rememberPractice(rankedSelect.value); updateStats(); refreshRankedInfo(); });
 }
 // URL param ?mode=ranked&category=...
 const params = new URLSearchParams(location.search);
@@ -2541,6 +2551,7 @@ if (params.get('mode') === 'ranked') {
   byId('mode').value = 'ranked';
   const cat = params.get('category');
   if (cat && rankedSelect && isRankableCategory(cat)) rankedSelect.value = cat;
+  if (rankedSelect) rememberPractice(rankedSelect.value);
 }
 byId('mode').addEventListener('change', () => { updateStats(); if (byId('mode').value === 'ranked') refreshRankedInfo(); });
 initAuth().then(() => { if (byId('mode').value === 'ranked') refreshRankedInfo(); });
@@ -2548,7 +2559,10 @@ initAuth().then(() => { if (byId('mode').value === 'ranked') refreshRankedInfo()
 const pendingRanked = loadRankedLocal();
 if (pendingRanked) {
   byId('mode').value = 'ranked';
-  if (rankedSelect && pendingRanked.category) rankedSelect.value = pendingRanked.category;
+  if (rankedSelect && pendingRanked.category) {
+    rankedSelect.value = pendingRanked.category;
+    rememberPractice(rankedSelect.value);
+  }
   updateStats();
   try { restoreRankedLocal(pendingRanked); } catch (error) {
     console.warn('Ranked session could not be restored', error);
@@ -2558,7 +2572,7 @@ if (pendingRanked) {
   }
 } else if (session) {
   if (!checkExamExpired()) renderRound();
-} else if (poolFor(readSettings()).length) {
+} else if (readSettings().mode !== 'ranked' && poolFor(readSettings()).length) {
   startRound(readSettings());
 } else {
   renderRound();
@@ -2567,6 +2581,7 @@ setInterval(tick, 1000);
 
 // Add new releases at the top; the version is the dismissal key.
 const releases = [
+  { version: '2.7.2', date: '2026-12-16', changes: ['Practice remembers your last quiz and ranked category, restoring saved round settings and progress when you return.'] },
   { version: '2.7.1', date: '2026-12-16', changes: [
     'More room for questions in fullscreen and fitted quiz layouts, with compact controls and bottom-anchored navigation.',
     'Progress counters now reflect the current round.'
