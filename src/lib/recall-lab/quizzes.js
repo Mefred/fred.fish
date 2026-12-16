@@ -58,7 +58,7 @@ export const quizzes = [
       ["Verification and troubleshooting", [22, 36, 46]],
     ],
   },
-  { id: "modules-7-9", range: "Modules 7–9", title: "Available and Reliable Networks", href: "/cisco/study/?quiz=modules-7-9", topics: [["7","DHCPv4"],["8","SLAAC and DHCPv6"],["9","First-Hop Redundancy Protocols"]], bank: availabilityBank, concepts: [["DHCPv4",[1,5]],["DHCPv6",[2,6,7]],["FHRP",[3,4,8]]] },
+  { id: "modules-7-9", range: "Modules 7–9", title: "Available and Reliable Networks", href: "/cisco/study/?quiz=modules-7-9", topics: [["7","DHCPv4"],["8","SLAAC and DHCPv6"],["9","First-Hop Redundancy Protocols"]], bank: availabilityBank, concepts: [["DHCPv4",[1,5,9,10,11]],["DHCPv6",[2,6,7,12,14]],["FHRP",[3,4,8,13]]] },
 ];
 
 export const defaultQuiz = quizzes[1];
