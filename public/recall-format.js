@@ -122,13 +122,16 @@ export function rankPlacementText(rank, totalPlayers) {
 export function createPlayerIdentity(profile) {
   const username = profile ? String(profile.username || "") : "";
   const displayName = profile && profile.display_name ? String(profile.display_name) : username || "Player";
+  const accent = profile && profile.accent ? String(profile.accent) : "#36d8a2";
   const link = document.createElement("a");
   link.className = "player-identity";
   link.href = "/profile/?user=" + encodeURIComponent(username);
   link.ariaLabel = "View " + displayName + "'s profile";
+  link.style.setProperty("--player-accent", accent);
 
   const avatarWrap = document.createElement("span");
   avatarWrap.className = "player-avatar";
+  avatarWrap.style.borderColor = accent;
   const avatarUrl = profile && profile.avatar_image ? profileImageUrl(profile, "avatar") : "";
   if (avatarUrl) {
     const img = document.createElement("img");
@@ -138,6 +141,7 @@ export function createPlayerIdentity(profile) {
     img.onerror = () => {
       avatarWrap.replaceChildren();
       avatarWrap.textContent = avatarFallback(profile);
+      avatarWrap.style.borderColor = accent;
     };
     avatarWrap.append(img);
   } else {
