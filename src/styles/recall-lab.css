@@ -385,6 +385,26 @@ body:has(.recall-lab.quiz-expanded) { overflow: hidden; }
   }
   .ra-match-slot.drag-over { border-color: var(--ra-accent); background: var(--ra-accent-surface); }
   .ra-match-option[draggable="true"] { cursor: grab; }
+  .ra-match-option[aria-pressed="true"] {
+    border-color: var(--ra-accent);
+    background: var(--ra-accent-surface);
+    box-shadow: inset 0 0 0 1px var(--ra-accent);
+  }
+  .ra-match-option[aria-pressed="true"] .ra-shortcut {
+    border-color: var(--ra-accent);
+    color: var(--ra-accent);
+  }
+  .ra-match-option:focus-visible,
+  .ra-match-slot:focus-visible {
+    outline: 2px solid var(--ra-accent);
+    outline-offset: 2px;
+  }
+  .ra-match-slot > span:last-child {
+    display: grid;
+    gap: 0.15rem;
+    min-width: 0;
+  }
+
 
   /* Feedback */
   .ra-feedback {
