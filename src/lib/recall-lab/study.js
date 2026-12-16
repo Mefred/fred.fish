@@ -1140,7 +1140,7 @@ function renderRound(focus = false) {
       labContext.hidden = !activity?.output;
       labContext.open = false;
       labContext.querySelector('pre').textContent = activity?.output ?? '';
-      byId('question-context').hidden = !question.exhibit && packetTracer.hidden && labContext.hidden;
+      byId('question-context').hidden = !question.image && !question.exhibit && packetTracer.hidden && labContext.hidden;
       byId('question-body').classList.toggle('with-context', !byId('question-context').hidden);
       const img = byId('exhibit-img');
       if (question.image && /^(https?:\/\/|\/(?!\/)|data:image\/)/i.test(question.image)) {
