@@ -10,7 +10,10 @@
     "preview": "astro preview",
     "test:browser": "node scripts/test-browser.mjs",
     "test:ranked-ui": "node scripts/test-ranked-ui.mjs",
-    "validate:links": "node scripts/validate-links.mjs"
+    "validate:links": "node scripts/validate-links.mjs",
+    "prepare:exhibits": "node scripts/materialize-modules-7-9-exhibits.mjs",
+    "prebuild": "npm run prepare:exhibits",
+    "predev": "npm run prepare:exhibits"
   },
   "dependencies": {
     "astro": "^7.4.7"

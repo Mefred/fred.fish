@@ -1,7 +1,7 @@
 import {readFileSync,writeFileSync} from "node:fs";
 import {createHash} from "node:crypto";
 const questions=[];
-for(const [group,file] of [["modules-1-4","questions-modules-1-4.json"],["modules-5-6","questions.json"]]){
+for(const [group,file] of [["modules-1-4","questions-modules-1-4.json"],["modules-5-6","questions.json"],["modules-7-9","questions-modules-7-9.json"]]){
  const bank=JSON.parse(readFileSync(new URL("../src/lib/recall-lab/"+file,import.meta.url),"utf8"));
  for(const q of bank){
   if(!Array.isArray(q.options)||!Array.isArray(q.correct)||!q.correct.length||q.correct.some(i=>!Number.isInteger(i)||i<0||i>=q.options.length))throw Error("Invalid question "+group+":"+q.id);

@@ -1,6 +1,6 @@
 import { getSupabase } from "./recall-supabase.js";
 const client = getSupabase();
-const keys=["ccna-recall-lab-modules-1-4-v1","ccna-recall-lab-modules-5-6-v1","ccna-recall-lab-modules-5-6-preferences-v1"];
+const keys=["ccna-recall-lab-modules-1-4-v1","ccna-recall-lab-modules-5-6-v1","ccna-recall-lab-modules-7-9-v1","ccna-recall-lab-modules-5-6-preferences-v1"];
 const read=()=>Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)]));
 const metaKey=id=>"recall-sync-"+id;
 let busy=false;

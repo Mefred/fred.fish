@@ -50,7 +50,12 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: recall-lab-supabase-setup
-          path: /tmp/recall-deploy/setup.sql
+          path: |
+            /tmp/recall-deploy/setup.sql
+            /tmp/ranked-bank.sql
       - name: Stop local Supabase
         if: always()
-        run: supabase stop --no-backup
+        run: |
+          if command -v supabase >/dev/null 2>&1; then
+            supabase stop --no-backup
+          fi
