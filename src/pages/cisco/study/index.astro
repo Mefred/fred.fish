@@ -5,284 +5,334 @@ import "../../../styles/recall-lab.css";
 ---
 <SiteLayout title="Study · CCNA Recall Lab v2 — fred.fish" description="Practice CCNA 2 switching, VLANs, inter-VLAN routing, Spanning Tree, and EtherChannel." active="projects" favicon="/images/recall-lab.svg">
 <div class="recall-lab" id="recall-lab">
-<div class="shell">
-  <header class="masthead">
-    <a class="recall-brand" href="/cisco/"><img class="recall-mark" src="/images/recall-lab.svg" width="36" height="36" alt="" /> CCNA Recall Lab v2</a>
-    <div class="action-group">
-      <a href="/cisco/study/">Practice</a>
-      <a href="/cisco/leaderboard/">Leaderboards</a>
-      <a href="/profile/">Profile</a>
-      <a href="/account/" id="account-link">Account</a>
-      <span id="account-pill" class="account-pill" hidden></span>
-      <button type="button" id="changelog-open">What’s new</button>
-      <button type="button" id="progress-open">Progress</button>
-      <button type="button" id="preferences-open">Settings</button>
-      <button type="button" id="help-open">Keyboard help <span class="shortcut" id="help-key" aria-hidden="true">?</span></button>
+  <div class="ra-shell">
+        <header class="ra-app-bar" aria-label="Application toolbar">
+      <a class="ra-brand" href="/cisco/"><img src="/images/recall-lab.svg" width="26" height="26" alt="" /><span>Recall Lab</span></a>
+      <nav class="ra-nav" aria-label="Main navigation">
+        <a href="/cisco/study/" aria-current="page">Practice</a>
+        <a href="/cisco/leaderboard/">Leaderboards</a>
+      </nav>
+      <div class="ra-account" id="ra-account">
+        <button id="ra-account-btn" class="ra-btn ra-btn--ghost" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="ra-account-menu">
+          <span id="ra-account-avatar" class="ra-player-avatar" aria-hidden="true"></span>
+          <span id="ra-account-label" class="ra-small" style="white-space:nowrap">Account</span>
+          <svg class="ra-caret" width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div id="ra-account-menu" class="ra-menu" role="menu" hidden>
+          <a role="menuitem" id="ra-menu-profile" href="/account/" class="ra-menu-item">My profile</a>
+          <a role="menuitem" href="/account/#settings" class="ra-menu-item">Account settings</a>
+          <button role="menuitem" id="ra-menu-signout" type="button" class="ra-menu-btn ra-btn ra-btn--ghost">Sign out</button>
+        </div>
+      </div>
+      <div class="ra-toolbar-utility" style="margin-left:auto;display:flex;gap:0.4rem;align-items:center">
+        <button type="button" id="ra-changelog-open" class="ra-btn ra-btn--ghost" title="What’s new">What’s new</button>
+        <button type="button" id="ra-progress-open" class="ra-btn ra-btn--ghost" title="Study progress">Progress</button>
+        <button type="button" id="ra-preferences-open" class="ra-btn ra-btn--ghost" title="Settings">Settings</button>
+        <button type="button" id="ra-help-open" class="ra-btn ra-btn--ghost" title="Keyboard help"><span id="ra-help-key" class="ra-shortcut" aria-hidden="true">?</span></button>
+      </div>
+    </header>
+
+    <div class="ra-page-head">
+      <p class="ra-eyebrow">Practice</p>
+      <h1 class="ra-page-title">Study round</h1>
+      <h2 id="ra-quiz-title-display" class="ra-quiz-title-display">{defaultQuiz.title}</h2>
+      <p class="ra-page-sub">CCNA 2 · {defaultQuiz.range} · {defaultQuiz.bank.length} questions</p>
     </div>
-  </header>
-  <div class="hero">
-    <h1 id="quiz-title">{defaultQuiz.title}</h1>
-    <p class="muted" id="quiz-description">CCNA 2 · {defaultQuiz.range} · {defaultQuiz.bank.length} questions</p>
-    <form class="quiz-picker" action="/cisco/study/" method="get">
-      <label for="quiz-select">Quiz</label>
-      <select id="quiz-select" name="quiz">
-        {quizzes.map(quiz => <option value={quiz.id} selected={quiz === defaultQuiz}>{quiz.range} · {quiz.title}</option>)}
-      </select>
-      <button type="submit">Switch quiz</button>
-    </form>
-  </div>
-  <div class="workspace">
-    <aside class="panel side" aria-label="Round settings and progress">
-      <details class="settings" id="settings">
-        <summary>Round settings</summary>
-        <form id="round-form">
-          <h2>Round settings</h2>
-          <div class="side-fields">
-            <label>Question pool
-              <select id="pool">
-                <option value="all">All questions</option>
-                <option value="due">Previously answered (review)</option>
-                <option value="missed">Missed last time</option>
-                <option value="bookmarked">Bookmarked</option>
-              </select>
-            </label>
-            <label>Topic
-              <select id="topic">
-                <option value="all">All topics</option>
-                {defaultQuiz.topics.map(([value, name]) => <option value={value}>{value} · {name}</option>)}
-              </select>
-            </label>
-            <label>Study mode
-              <select id="mode">
-                <option value="adaptive">Adaptive study</option>
-                <option value="quiz">Quiz with choices</option>
-                <option value="cram">Cram</option>
-                <option value="exam">Exam simulation</option>
-                <option value="timed">Custom timed exam</option>
-                <option value="ranked">Ranked exam</option>
-              </select>
-            </label>
-            <label id="ranked-category-field" hidden>Ranked category
-              <select id="ranked-category"></select>
-            </label>
-            <label id="size-field">Round size
-              <input id="size" type="number" min="0" step="1" value="0" required>
-              <small>0 = entire pool</small>
-            </label>
-            <label id="duration-field" hidden>Time limit (minutes)<input id="duration" type="number" min="0.1" max="1440" step="0.1" value="10" required></label>
-          </div>
-          <label class="toggle"><input type="checkbox" id="shuffle-questions" checked> Shuffle questions</label>
-          <label class="toggle"><input type="checkbox" id="shuffle-answers" checked> Shuffle answers</label>
-          <label class="toggle"><input type="checkbox" id="grid"> Two-column answers</label>
-          <button class="primary" type="submit">Start new round</button>
-          <div id="ranked-info" class="ranked-info" hidden>
-            <div class="ranked-info-grid">
-              <div><span class="ranked-info-label">Questions</span><strong id="ranked-count">–</strong></div>
-              <div><span class="ranked-info-label">Personal best</span><strong id="ranked-best">–</strong></div>
-              <div><span class="ranked-info-label">Leaderboard</span><strong id="ranked-rank">–</strong></div>
-            </div>
-            <p class="hint" id="ranked-rules"></p>
-            <p class="hint" id="ranked-auth-note" hidden><a href="/account/">Sign in or create an account</a> to submit ranked results. Practice modes remain available without an account.</p>
-          </div>
-          <p class="hint" id="pool-count"></p>
-          <small id="mode-hint"></small>
+
+        <div class="ra-panel">
+      <div class="ra-panel-inner">
+        <form id="ra-quick-pick" class="ra-quick-pick ra-field" style="margin:0;display:flex;flex-wrap:wrap;gap:0.6rem;align-items:center">
+          <label for="ra-quiz-select" style="font-size:0.8rem;font-weight:700;color:var(--ra-muted);text-transform:uppercase;letter-spacing:0.06em;margin:0">Quiz</label>
+          <select id="ra-quiz-select" name="quiz" style="flex:1;min-width:220px">
+            {quizzes.map(quiz => <option value={quiz.id} selected={quiz === defaultQuiz}>{quiz.range} · {quiz.title}</option>)}
+          </select>
+          <button type="submit" class="ra-btn ra-btn--primary" style="white-space:nowrap">Switch quiz</button>
         </form>
-      </details>
-      <dl class="summary-grid" aria-label="Saved progress">
-        <div><dt>Seen</dt><dd id="seen">–</dd></div>
-        <div><dt>Mastered</dt><dd id="mastered">–</dd></div>
-        <div><dt>Due</dt><dd id="due">–</dd></div>
-        <div><dt>Bookmarked</dt><dd id="bookmarks">–</dd></div>
-      </dl>
-    </aside>
-    <section class="panel study" id="study" aria-label="Study round">
-      <div class="topline" id="round-header">
-        <div class="round-counter"><strong id="position"></strong><span id="round-score"></span><span id="timer" hidden></span></div>
-        <div class="action-group">
-          <button type="button" id="jump-open">Question list</button>
-          <button type="button" id="toggle-expanded" aria-pressed="false" hidden>Full quiz</button>
-          <button type="button" id="expanded-settings" hidden>Settings</button>
-          <button type="button" id="stop" hidden>End study</button>
-      <button type="button" id="exam-abandon-top" hidden>Abandon ranked</button>
-          <button type="button" id="bookmark" aria-pressed="false"><span id="bookmark-icon" aria-hidden="true">☆</span> Bookmark</button>
-        </div>
       </div>
-      <div id="question-timing-notice" class="speed-comparison" role="status" aria-live="polite"></div>
-      <progress id="progress" aria-label="Questions checked in this round"></progress>
-      <div class="quiz-stage" id="quiz-stage" role="region" aria-label="Question and answers" tabindex="0">
-      <div class="quiz-content" id="quiz-content">
-      <div id="card">
-        <div class="metadata"><strong id="source-number"></strong><span id="source-topic"></span></div>
-        <h2 id="prompt" tabindex="-1"></h2>
-        <p class="hint" id="instruction"></p>
-        <div class="question-body" id="question-body">
-        <div class="question-context" id="question-context">
-        <figure class="exhibit" id="exhibit" hidden>
-          <button id="zoom" type="button" aria-label="Enlarge exhibit"><img id="exhibit-img" alt=""></button>
-          <figcaption>Source exhibit · click to enlarge</figcaption>
-        </figure>
-        <p class="hint" id="exhibit-pending" hidden>Original exhibit pending. See the <a id="exhibit-source" href={defaultQuiz.source}>source page</a> for the image.</p>
-        <p class="hint" id="packet-tracer" hidden><a target="_blank" rel="noopener noreferrer">Source Packet Tracer activity</a></p>
-        <details class="hint" id="lab-context" hidden>
-          <summary>Read the SW1 output offline</summary>
-          <pre class="lab-output" tabindex="0"></pre>
-        </details>
-        </div>
-        <div class="question-response">
-          <div class="answers" id="answers"></div>
-          <div id="feedback" class="feedback" tabindex="-1" hidden></div>
-        </div>
-        </div>
-        <div class="actions">
-          <div class="action-group">
-            <button type="button" id="previous">← Previous</button>
-            <button type="button" id="skip">Skip</button>
+    </div>
+
+    <div class="ra-main">
+            <aside class="ra-sidebar" aria-label="Round settings and progress">
+        <div class="ra-panel">
+          <div class="ra-panel-inner">
+            <details class="ra-settings" id="ra-settings" open>
+              <summary style="font-weight:700;font-size:0.9rem;color:var(--ra-ink);list-style:none">Round settings</summary>
+              <form id="ra-round-form" style="margin-top:0.6rem">
+                <div class="ra-section">
+                  <div class="ra-section-head"><span class="ra-section-title">Quiz</span></div>
+                  <div class="ra-field">
+                    <label>Mode</label>
+                    <select id="ra-mode">
+                      <option value="adaptive">Adaptive study</option>
+                      <option value="quiz">Quiz with choices</option>
+                      <option value="cram">Cram</option>
+                      <option value="exam">Exam simulation</option>
+                      <option value="timed">Custom timed exam</option>
+                      <option value="ranked">Ranked exam</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div id="ra-ranked-category-section" class="ra-section" hidden>
+                  <div class="ra-section-head"><span class="ra-section-title">Ranked category</span></div>
+                  <div class="ra-field">
+                    <label>Category</label>
+                    <select id="ra-ranked-category"></select>
+                  </div>
+                </div>
+
+                <div id="ra-pool-section" class="ra-section">
+                  <div class="ra-section-head"><span class="ra-section-title">Questions</span></div>
+                  <div class="ra-field">
+                    <label>Pool</label>
+                    <select id="ra-pool">
+                      <option value="all">All questions</option>
+                      <option value="due">Previously answered (review)</option>
+                      <option value="missed">Missed last time</option>
+                      <option value="bookmarked">Bookmarked</option>
+                    </select>
+                  </div>
+                  <div class="ra-field">
+                    <label>Topic</label>
+                    <select id="ra-topic">
+                      <option value="all">All topics</option>
+                      {defaultQuiz.topics.map(([value, name]) => <option value={value}>{value} · {name}</option>)}
+                    </select>
+                  </div>
+                </div>
+
+                <div id="ra-size-section" class="ra-section">
+                  <div class="ra-section-head"><span class="ra-section-title">Configuration</span></div>
+                  <div class="ra-field">
+                    <label>Round size <small>0 = entire pool</small></label>
+                    <input id="ra-size" type="number" min="0" step="1" value="0" required style="width:100%;min-width:0" />
+                  </div>
+                </div>
+
+                <div id="ra-duration-section" class="ra-section" hidden>
+                  <div class="ra-section-head"><span class="ra-section-title">Timing</span></div>
+                  <div class="ra-field">
+                    <label>Time limit (minutes)</label>
+                    <input id="ra-duration" type="number" min="0.1" max="1440" step="0.1" value="10" required style="width:100%;min-width:0" />
+                  </div>
+                </div>
+
+                <div class="ra-section" style="border-bottom:none">
+                  <div class="ra-section-head"><span class="ra-section-title">Behavior</span></div>
+                  <label class="ra-toggle"><input type="checkbox" id="ra-shuffle-questions" checked /> Shuffle questions</label>
+                  <label class="ra-toggle"><input type="checkbox" id="ra-shuffle-answers" checked /> Shuffle answers</label>
+                  <label class="ra-toggle"><input type="checkbox" id="ra-grid" /> Two-column answers</label>
+                  <div style="margin-top:0.7rem">
+                    <button type="submit" class="ra-btn ra-btn--primary" style="width:100%" id="ra-round-submit">Start new round</button>
+                  </div>
+                </div>
+              </form>
+              <p id="ra-pool-count" class="ra-small ra-muted" style="margin-top:0.5rem"></p>
+              <p id="ra-mode-hint" class="ra-small ra-muted" style="margin-top:0.25rem"></p>
+            </details>
           </div>
-          <div class="action-group">
-            <button type="button" class="primary" id="primary">Check answer</button>
+        </div>
+
+        <div class="ra-panel" style="margin-top:0.75rem">
+          <div class="ra-panel-inner">
+            <h3 style="font-size:0.8rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--ra-muted);margin-bottom:0.4rem">Saved progress</h3>
+            <div class="ra-stat-grid">
+              <div class="ra-stat"><span class="ra-stat-label">Seen</span><strong id="ra-seen">–</strong></div>
+              <div class="ra-stat"><span class="ra-stat-label">Mastered</span><strong id="ra-mastered">–</strong></div>
+              <div class="ra-stat"><span class="ra-stat-label">Due</span><strong id="ra-due">–</strong></div>
+              <div class="ra-stat"><span class="ra-stat-label">Bookmarked</span><strong id="ra-bookmarks">–</strong></div>
+            </div>
           </div>
         </div>
-        <div class="messages" id="message" role="status"></div>
-      </div>
-      <div class="results" id="results" hidden>
-        <h2 id="result-heading" tabindex="-1">Round complete</h2>
-        <p id="result-summary"></p>
-        <p id="result-next" class="muted" hidden></p>
-        <div class="action-group">
-          <button class="primary" type="button" id="retry">Retry missed questions</button>
-          <button type="button" id="review">Review round</button>
+
+                <div id="ra-ranked-info" class="ra-panel" hidden style="margin-top:0.75rem">
+          <div class="ra-panel-inner">
+            <h3 style="font-size:0.8rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--ra-muted);margin-bottom:0.4rem">Ranked exam</h3>
+            <div class="ra-stat-grid">
+              <div class="ra-stat"><span class="ra-stat-label">Questions</span><strong id="ra-ranked-count">–</strong></div>
+              <div class="ra-stat"><span class="ra-stat-label">Personal best</span><strong id="ra-ranked-best">–</strong></div>
+              <div class="ra-stat"><span class="ra-stat-label">Leaderboard</span><strong id="ra-ranked-rank">–</strong></div>
+            </div>
+            <p id="ra-ranked-rules" class="ra-small ra-muted" style="margin-top:0.5rem;line-height:1.45">All questions required. No feedback until submission. Accuracy ranks first, faster completion breaks ties. Timing is measured on the server.</p>
+            <p id="ra-ranked-auth-note" class="ra-small ra-muted" hidden style="margin-top:0.4rem">Sign in to submit ranked results. Practice modes remain available without an account.</p>
+          </div>
         </div>
-      </div>
-      <noscript><p>Enable JavaScript in your browser to use this quiz.</p></noscript>
-      </div>
-      </div>
-    </section>
+      </aside>
+
+            <section class="ra-workspace" id="ra-workspace" aria-label="Study round">
+        <div class="ra-round-header">
+          <div class="ra-round-left">
+            <span class="ra-round-counter" id="ra-position"></span>
+            <span id="ra-round-score"></span>
+            <span id="ra-timer" class="ra-round-timer" hidden></span>
+          </div>
+          <div class="ra-btn-group" style="flex-shrink:0">
+            <button type="button" id="ra-jump-open" class="ra-btn ra-btn--ghost" title="Question list">Question list</button>
+            <button type="button" id="ra-toggle-expanded" class="ra-btn ra-btn--ghost" aria-pressed="false" hidden title="Full quiz">Full quiz</button>
+            <button type="button" id="ra-expanded-settings" class="ra-btn ra-btn--ghost" hidden title="Settings">Settings</button>
+            <button type="button" id="ra-stop" class="ra-btn ra-btn--ghost" hidden>End study</button>
+            <button type="button" id="ra-exam-abandon-top" class="ra-btn ra-btn--ghost" hidden>Abandon ranked</button>
+            <button type="button" id="ra-bookmark" class="ra-btn ra-btn--ghost" aria-pressed="false" title="Bookmark"><span id="ra-bookmark-icon" aria-hidden="true">☆</span></button>
+          </div>
+        </div>
+
+        <div id="ra-question-timing-notice" class="ra-message" role="status" aria-live="polite"></div>
+
+        <div class="ra-progress-wrap">
+          <div class="ra-progress-label"><span id="ra-progress-label-left">0</span><span id="ra-progress-label-right">/ 0</span></div>
+          <progress id="ra-progress" value="0" max="100" aria-label="Questions checked in this round"></progress>
+        </div>
+
+        <div class="ra-card" id="ra-card" hidden>
+          <div class="ra-card-body">
+            <div class="ra-meta">
+              <strong id="ra-source-number"></strong>
+              <span id="ra-source-topic"></span>
+            </div>
+            <h2 id="ra-prompt" class="ra-prompt" tabindex="-1"></h2>
+            <p id="ra-instruction" class="ra-small ra-muted"></p>
+            <div class="ra-question-body" id="ra-question-body">
+              <div id="ra-question-context" hidden>
+                <figure class="ra-exhibit" id="ra-exhibit" hidden>
+                  <button id="ra-zoom" type="button" aria-label="Enlarge exhibit"><img id="ra-exhibit-img" alt="" /></button>
+                  <figcaption>Source exhibit · click to enlarge</figcaption>
+                </figure>
+                <p class="ra-small ra-muted" id="ra-exhibit-pending" hidden>Original exhibit pending. See the <a id="ra-exhibit-source" href={defaultQuiz.source}>source page</a> for the image.</p>
+                <p class="ra-small ra-muted" id="ra-packet-tracer" hidden><a target="_blank" rel="noopener noreferrer">Source Packet Tracer activity</a></p>
+                <details id="ra-lab-context" hidden>
+                  <summary>Read the SW1 output offline</summary>
+                  <pre class="ra-lab-output" tabindex="0"></pre>
+                </details>
+              </div>
+              <div id="ra-question-response">
+                <div class="ra-answers" id="ra-answers"></div>
+                <div id="ra-feedback" class="ra-feedback" tabindex="-1" hidden></div>
+              </div>
+            </div>
+          </div>
+          <div class="ra-card-footer">
+            <div class="ra-btn-group">
+              <button type="button" id="ra-previous" class="ra-btn ra-btn--ghost" disabled>← Previous</button>
+              <button type="button" id="ra-skip" class="ra-btn ra-btn--ghost">Skip</button>
+            </div>
+            <div class="ra-btn-group">
+              <button type="button" class="ra-btn ra-btn--primary" id="ra-primary">Check answer</button>
+            </div>
+          </div>
+          <div id="ra-message" class="ra-message" role="status"></div>
+        </div>
+
+        <div class="ra-card" id="ra-results" hidden>
+          <div class="ra-card-body">
+            <h2 id="ra-result-heading">Round complete</h2>
+            <p id="ra-result-summary"></p>
+            <p id="ra-result-next" class="ra-small ra-muted" hidden></p>
+            <div class="ra-btn-group">
+              <button type="button" class="ra-btn ra-btn--primary" id="ra-retry" hidden>Retry missed questions</button>
+              <button type="button" id="ra-review" class="ra-btn ra-btn--ghost" hidden>Review round</button>
+            </div>
+          </div>
+        </div>
+
+        <noscript><p>Enable JavaScript in your browser to use this quiz.</p></noscript>
+      </section>
+    </div>
+
+    <p class="ra-small ra-muted ra-storage-note" id="ra-storage-status" style="margin-top:0.5rem">Progress is saved in this browser.</p>
   </div>
-  <p class="storage-note" id="storage-status" role="status">Progress is saved in this browser.</p>
-</div>
-<dialog id="changelog-dialog" aria-labelledby="changelog-title"><div class="dialog-header"><h2 id="changelog-title">What’s new</h2><button type="button" data-close>Close</button></div><div id="changelog-entries"></div></dialog>
-<dialog id="help-dialog" aria-labelledby="help-title">
-  <div class="dialog-header"><h2 id="help-title">Keyboard help</h2><button type="button" data-close>Close</button></div>
-  <dl class="key-list" id="help-keys"></dl>
-  <p class="hint">Practice and review are available anytime. Adaptive study always shows the answer choices and schedules missed questions to return. Mastery needs at least two correct answers when due after a day or more, including one after at least seven days. A miss resets that question’s mastery. Cram and exam rounds award no mastery credit.</p>
-</dialog>
-<dialog id="jump-dialog" aria-labelledby="jump-title">
-  <div class="dialog-header"><h2 id="jump-title">Questions in this round</h2><button type="button" data-close>Close</button></div>
-  <p class="hint" id="index-hint">Numbers match the source.</p>
-  <div class="index-list" id="question-index"></div>
-</dialog>
-<dialog id="exhibit-dialog" aria-labelledby="exhibit-title">
-  <div class="dialog-header"><h2 id="exhibit-title">Exhibit</h2><button type="button" data-close>Close</button></div>
-  <div class="zoom-scroll" tabindex="0" aria-label="Scrollable exhibit"><img id="zoom-img" alt=""></div>
-</dialog>
-<dialog id="exam-dialog" aria-labelledby="exam-title">
-  <div class="dialog-header"><h2 id="exam-title">Submit exam</h2><button type="button" data-close>Back</button></div>
-  <p id="exam-summary"></p>
-  <div class="action-group">
-    <button type="button" class="primary" id="exam-submit">Submit exam</button>
-    <button type="button" id="exam-abandon">Abandon ranked exam</button>
+
+  <div id="ra-cloud-sync-status" class="ra-shell" style="margin-top:0.5rem"></div>
+
+    <dialog id="ra-changelog-dialog" aria-labelledby="ra-changelog-title"><div class="ra-dialog-head"><h2 id="ra-changelog-title">What’s new</h2><button type="button" data-close>Close</button></div><div id="ra-changelog-entries"></div></dialog>
+  <dialog id="ra-help-dialog" aria-labelledby="ra-help-title"><div class="ra-dialog-head"><h2 id="ra-help-title">Keyboard help</h2><button type="button" data-close>Close</button></div><dl class="ra-key-list" id="ra-help-keys"></dl><p class="ra-small ra-muted">Practice and review are available anytime. Adaptive study always shows the answer choices and schedules missed questions to return. Mastery needs at least two correct answers when due after a day or more, including one after at least seven days. A miss resets that question’s mastery. Cram and exam rounds award no mastery credit.</p></dialog>
+  <dialog id="ra-jump-dialog" aria-labelledby="ra-jump-title"><div class="ra-dialog-head"><h2 id="ra-jump-title">Questions in this round</h2><button type="button" data-close>Close</button></div><p class="ra-small ra-muted" id="ra-index-hint">Numbers match the source.</p><div class="ra-index-list" id="ra-question-index"></div></dialog>
+  <dialog id="ra-exhibit-dialog" aria-labelledby="ra-exhibit-title"><div class="ra-dialog-head"><h2 id="ra-exhibit-title">Exhibit</h2><button type="button" data-close>Close</button></div><div class="ra-zoom-scroll" tabindex="0" aria-label="Scrollable exhibit"><img id="ra-zoom-img" alt="" /></div></dialog>
+  <dialog id="ra-exam-dialog" aria-labelledby="ra-exam-title"><div class="ra-dialog-head"><h2 id="ra-exam-title">Submit exam</h2><button type="button" data-close>Back</button></div><p id="ra-exam-summary"></p><div class="ra-btn-group"><button type="button" class="ra-btn ra-btn--primary" id="ra-exam-submit">Submit exam</button><button type="button" id="ra-exam-abandon" class="ra-btn ra-btn--ghost">Abandon ranked exam</button></div></dialog>
+  <dialog id="ra-progress-dialog" aria-labelledby="ra-progress-title"><div class="ra-dialog-head"><h2 id="ra-progress-title">Study progress</h2><button type="button" data-close>Close</button></div><p id="ra-retention-summary"></p><details class="ra-section-group" open><summary>Concept mastery</summary><div class="ra-table-wrap"><table class="ra-board-table"><thead><tr><th scope="col">Concept</th><th scope="col" class="ra-num-col">Seen</th><th scope="col" class="ra-num-col">Mastered</th><th scope="col" class="ra-num-col">Due</th></tr></thead><tbody id="ra-concept-progress"></tbody></table></div></details><details class="ra-section-group"><summary>Attempt history</summary><div class="ra-field" style="max-width:300px"><label>Question <select id="ra-history-filter"><option value="all">All questions</option></select></label></div><p id="ra-history-note" class="ra-small ra-muted"></p><div id="ra-attempt-history"></div><button type="button" id="ra-history-more" hidden class="ra-btn ra-btn--ghost">Show 25 more</button></details><details class="ra-section-group"><summary>Export or import progress</summary><div class="ra-btn-group"><button type="button" id="ra-export-progress" class="ra-btn ra-btn--ghost">Export JSON</button><label class="ra-field" style="margin:0"><label style="font-size:0.8rem;font-weight:650">Import JSON</label><input id="ra-import-file" type="file" accept=".json,application/json" style="margin-top:0.25rem;width:100%" /></label></div><p id="ra-import-status" class="ra-small ra-muted" role="status"></p><button type="button" id="ra-apply-import" hidden class="ra-btn ra-btn--ghost">Replace saved progress</button></details></dialog>
+  <dialog id="ra-preferences-dialog" aria-labelledby="ra-preferences-title"><div class="ra-dialog-head"><h2 id="ra-preferences-title">Settings</h2><button type="button" data-close>Close</button></div>
+    <details class="ra-section-group" open>
+      <summary>Quiz display</summary>
+      <div class="ra-field"><label>Show explanations <select id="ra-pref-explanation"><option value="always">Yes</option><option value="wrong">Only if wrong</option><option value="never">No</option></select></label></div>
+      <label class="ra-toggle"><input type="checkbox" id="ra-pref-time" /> Show question time</label>
+      <label class="ra-toggle"><input type="checkbox" id="ra-pref-speed" /> Show speed comparison</label>
+      <label class="ra-field"><label style="font-size:0.8rem;font-weight:650">Timing precision</label><select id="ra-pref-time-precision"><option value="0">Whole seconds (5 s)</option><option value="1">Tenths (5.2 s)</option><option value="2" selected>Hundredths (5.24 s)</option><option value="3">Milliseconds (5.243 s)</option></select></label>
+      <label class="ra-toggle"><input type="checkbox" id="ra-pref-expand" /> Maximize the quiz while studying</label>
+      <label class="ra-toggle"><input type="checkbox" id="ra-pref-fit" /> Fit the question, exhibit, and answers on screen</label>
+      <p class="ra-small ra-muted">Fit view uses the available space for each question. Long questions and explanations can scroll. Select an exhibit to enlarge it.</p>
+    </details>
+    <details class="ra-section-group">
+      <summary>Appearance</summary>
+      <div class="ra-field"><label>Theme <select id="ra-pref-theme"><option value="auto">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label></div>
+      <div class="ra-field"><label>Accent <input id="ra-pref-accent" type="color" /></label></div>
+      <div class="ra-field"><label>Page <input id="ra-pref-page" type="color" /></label></div>
+      <div class="ra-field"><label>Panels <input id="ra-pref-paper" type="color" /></label></div>
+      <div class="ra-btn-group" style="margin-top:0.5rem"><button type="button" id="ra-reset-colors" class="ra-btn ra-btn--ghost">Use theme colors</button></div>
+      <div class="ra-field" style="margin-top:0.5rem"><label class="ra-field" style="margin:0"><label style="font-size:0.8rem;font-weight:650">Background image</label><input id="ra-pref-image" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" style="margin-top:0.25rem;width:100%" /></label></div>
+      <button type="button" id="ra-remove-image" hidden class="ra-btn ra-btn--ghost">Remove image</button>
+      <div id="ra-dim-control" class="ra-field" hidden><label style="font-size:0.8rem;font-weight:650">Background dimming</label><input id="ra-pref-dim" type="range" min="0" max="95" step="5" /><output id="ra-dim-value" for="ra-pref-dim"></output></div>
+      <p id="ra-appearance-status" class="ra-small ra-muted" role="status"></p>
+    </details>
+    <details class="ra-section-group">
+      <summary>Keyboard shortcuts</summary>
+      <p class="ra-small ra-muted">Focus a field and press a key or combination. Clear turns off that shortcut. Tab moves between controls.</p>
+      <div id="ra-shortcut-form"></div>
+      <p id="ra-shortcut-status" class="ra-small ra-muted" role="status"></p>
+      <button type="button" id="ra-restore-keys" class="ra-btn ra-btn--ghost">Restore default shortcuts</button>
+    </details>
+    <details class="ra-section-group">
+      <summary>Reset</summary>
+      <div class="ra-field" style="max-width:320px"><label>Reset <select id="ra-reset-scope"><option value="settings">Settings only</option><option value="data">Study data only</option><option value="timing">Timing data only</option><option value="all">Settings and study data</option></select></label></div>
+      <div class="ra-btn-group"><button type="button" id="ra-reset-review" class="ra-btn ra-btn--ghost">Review reset</button></div>
+      <p id="ra-reset-status" class="ra-small ra-muted" role="status"></p>
+      <button type="button" id="ra-reset-apply" hidden class="ra-btn ra-btn--ghost">Confirm reset</button>
+    </details>
+  </dialog>
+
+  <style>
+    .ra-menu {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 0.4rem);
+      min-width: 190px;
+      padding: 0.35rem;
+      background: var(--ra-surface);
+      border: 1px solid var(--ra-border);
+      border-radius: var(--ra-radius);
+      box-shadow: var(--ra-shadow);
+      z-index: 50;
+      display: grid;
+      gap: 0.1rem;
+    }
+    .ra-menu[hidden] { display: none !important; }
+    .ra-menu-item, .ra-menu-btn {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 0.6rem 0.8rem;
+      border: 0;
+      border-radius: var(--ra-radius-sm);
+      background: transparent;
+      color: var(--ra-ink);
+      font: inherit;
+      font-size: 0.875rem;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .ra-menu-item:hover, .ra-menu-btn:hover { background: color-mix(in srgb, var(--ra-accent) 8%, transparent); }
+    .ra-menu-btn { color: var(--ra-fail); }
+    .ra-caret { color: var(--ra-muted); flex: none; }
+    .ra-key-list { display: grid; grid-template-columns: max-content 1fr; gap: 0.4rem 0.8rem; align-items: baseline; margin: 0; }
+    .ra-key-list dd { margin: 0; }
+    .ra-index-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); gap: 0.4rem; margin: 0.5rem 0 0; }
+    .ra-index-list button { border: 1px solid var(--ra-border); border-radius: var(--ra-radius-sm); background: var(--ra-surface); color: var(--ra-ink); font: inherit; font-size: 0.82rem; padding: 0.45rem 0.25rem; cursor: pointer; }
+    .ra-index-list button[aria-current="step"] { border: 2px solid var(--ra-accent); }
+    .ra-index-list button[data-result="correct"] { background: var(--ra-pass-surface); color: var(--ra-pass); }
+    .ra-index-list button[data-result="wrong"] { background: var(--ra-fail-surface); color: var(--ra-fail); }
+    .ra-zoom-scroll { overflow: auto; }
+    .ra-zoom-scroll img { width: 720px; display: block; border-radius: var(--ra-radius-sm); }
+  </style>
   </div>
-</dialog>
-<dialog id="progress-dialog" aria-labelledby="progress-title">
-  <div class="dialog-header"><h2 id="progress-title">Study progress</h2><button type="button" data-close>Close</button></div>
-  <p id="retention-summary"></p>
-  <details class="dialog-section" open>
-    <summary>Concept mastery</summary>
-    <div class="table-wrap">
-      <table class="progress-table">
-        <thead><tr><th scope="col">Concept</th><th scope="col">Seen</th><th scope="col">Mastered</th><th scope="col">Due</th></tr></thead>
-        <tbody id="concept-progress"></tbody>
-      </table>
-    </div>
-  </details>
-  <details class="dialog-section">
-    <summary>Attempt history</summary>
-    <div class="history-controls">
-      <label>Question <select id="history-filter"><option value="all">All questions</option></select></label>
-    </div>
-    <p class="hint" id="history-note"></p>
-    <div id="attempt-history"></div>
-    <button type="button" id="history-more" hidden>Show 25 more</button>
-  </details>
-  <details class="dialog-section">
-    <summary>Export or import progress</summary>
-    <div class="action-group history-controls">
-      <button type="button" id="export-progress">Export JSON</button>
-      <label class="file-label">Import JSON <input id="import-file" type="file" accept=".json,application/json"></label>
-    </div>
-    <p class="hint" id="import-status" role="status"></p>
-    <button type="button" id="apply-import" hidden>Replace saved progress</button>
-  </details>
-</dialog>
-<dialog id="preferences-dialog" aria-labelledby="preferences-title">
-  <div class="dialog-header"><h2 id="preferences-title">Settings</h2><button type="button" data-close>Close</button></div>
-  <details class="dialog-section settings-section" open>
-    <summary>Quiz display</summary>
-    <div class="preference-grid">
-      <label>Show explanations
-        <select id="pref-explanation">
-          <option value="always">Yes</option>
-          <option value="wrong">Only if wrong</option>
-          <option value="never">No</option>
-        </select>
-      </label>
-    </div>
-    <label class="toggle"><input type="checkbox" id="pref-time"> Show question time</label>
-    <label class="toggle"><input type="checkbox" id="pref-speed"> Show speed comparison</label>
-    <label>Timing precision <select id="pref-time-precision"><option value="0">Whole seconds (5 s)</option><option value="1">Tenths (5.2 s)</option><option value="2" selected>Hundredths (5.24 s)</option><option value="3">Milliseconds (5.243 s)</option></select></label>
-    <label class="toggle"><input type="checkbox" id="pref-expand"> Maximize the quiz while studying</label>
-    <label class="toggle"><input type="checkbox" id="pref-fit"> Fit the question, exhibit, and answers on screen</label>
-    <p class="hint">Fit view uses the available space for each question. Long questions and explanations can scroll. Select an exhibit to enlarge it.</p>
-  </details>
-  <details class="dialog-section settings-section">
-    <summary>Appearance</summary>
-    <div class="preference-grid">
-      <label>Theme
-        <select id="pref-theme">
-          <option value="auto">System</option>
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
-        </select>
-      </label>
-      <label>Accent <input id="pref-accent" type="color"></label>
-      <label>Page <input id="pref-page" type="color"></label>
-      <label>Panels <input id="pref-paper" type="color"></label>
-    </div>
-    <div class="action-group preference-actions">
-      <button type="button" id="reset-colors">Use theme colors</button>
-      <label class="file-label">Background image <input id="pref-image" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif"></label>
-      <button type="button" id="remove-image" hidden>Remove image</button>
-    </div>
-    <label class="file-label" id="dim-control" hidden>Background dimming <input id="pref-dim" type="range" min="0" max="95" step="5"><output id="dim-value" for="pref-dim"></output></label>
-    <p class="hint" role="status" id="appearance-status"></p>
-  </details>
-  <details class="dialog-section settings-section">
-    <summary>Keyboard shortcuts</summary>
-    <p class="hint">Focus a field and press a key or combination. Clear turns off that shortcut. Tab moves between controls.</p>
-    <div id="shortcut-form" class="shortcut-form"></div>
-    <p class="hint" role="status" id="shortcut-status"></p>
-    <button type="button" id="restore-keys">Restore default shortcuts</button>
-  </details>
-  <details class="dialog-section settings-section">
-    <summary>Reset</summary>
-    <div class="action-group preference-actions">
-      <label>Reset <select id="reset-scope">
-        <option value="settings">Settings only</option>
-        <option value="data">Study data only</option>
-        <option value="timing">Timing data only</option>
-        <option value="all">Settings and study data</option>
-      </select></label>
-      <button type="button" id="reset-review">Review reset</button>
-    </div>
-    <p id="reset-status" class="hint" role="status"></p>
-    <button type="button" id="reset-apply" hidden>Confirm reset</button>
-  </details>
-</dialog>
-</div>
-<script>
-  import "../../../lib/recall-lab/study.js";
-</script>
-<p id="cloud-sync-status" role="status" class="container"></p>
-<script is:inline type="module">document.addEventListener("recall-sync-status",e=>{document.getElementById("cloud-sync-status").textContent=e.detail;});</script>
-<script is:inline type="module" src="/recall-sync.js"></script>
+  <script type="module">import "../../../lib/recall-lab/study.js";</script>
+  <script is:inline type="module">document.addEventListener("recall-sync-status",e=>{document.getElementById("ra-cloud-sync-status").textContent=e.detail;});</script>
+  <script is:inline type="module" src="/recall-sync.js"></script>
 </SiteLayout>
