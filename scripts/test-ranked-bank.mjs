@@ -17,5 +17,10 @@ try{
  assert.ok(questions.some(q=>q.ordered));
  assert.ok(questions.some(q=>!q.rows&&q.correct.length>1));
  for(const q of questions){assert.ok(q.key.startsWith(q.group+":"));assert.ok(q.correct.every(i=>Number.isInteger(i)&&i>=0&&i<q.options.length));if(q.rows)assert.equal(q.rows.length,q.correct.length);}
+ const availability=questions.filter(q=>q.group==="modules-7-9");
+ assert.equal(availability.length,69);
+ assert.deepEqual(availability.map(q=>Number(q.key.split(":")[1])),Array.from({length:69},(_,i)=>i+1));
+ assert.equal(availability.filter(q=>q.image).length,11);
+ for(const q of availability.filter(q=>q.image))assert.match(q.image,/^\/images\/recall-lab\/modules-7-9\/q\d+\.(png|jpg|webp)$/);
  console.log("Ranked bank checks passed:",questions.length);
 }finally{rmSync(dir,{recursive:true,force:true});}
