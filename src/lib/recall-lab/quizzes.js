@@ -58,7 +58,7 @@ export const quizzes = [
       ["Verification and troubleshooting", [22, 36, 46]],
     ],
   },
-  { id: "modules-7-9", range: "Modules 7–9", title: "Available and Reliable Networks", href: "/cisco/study/?quiz=modules-7-9", topics: [["7","DHCPv4"],["8","SLAAC and DHCPv6"],["9","First-Hop Redundancy Protocols"]], bank: availabilityBank, concepts: [["DHCPv4","7"],["DHCPv6","8"],["FHRP","9"]].map(([name,prefix])=>[name,availabilityBank.filter(q=>q.topic.startsWith(prefix+".")).map(q=>q.id)]) },
+  { id: "modules-7-9", range: "Modules 7–9", title: "Available and Reliable Networks", href: "/cisco/study/?quiz=modules-7-9", source: "https://itexamanswers.net/ccna-2-v7-modules-7-9-available-and-reliable-networks-exam-answers.html", topics: [["7","DHCPv4"],["8","SLAAC and DHCPv6"],["9","First-Hop Redundancy Protocols"]], bank: availabilityBank, concepts: [["DHCPv4","7"],["DHCPv6","8"],["FHRP","9"]].map(([name,prefix])=>[name,availabilityBank.filter(q=>q.topic.startsWith(prefix+".")).map(q=>q.id)]) },
 ];
 
 export const defaultQuiz = quizzes[1];
