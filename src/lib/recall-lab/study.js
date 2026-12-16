@@ -452,29 +452,59 @@ async function initAuth() {
     authUser = data?.session?.user ?? null;
     supabaseClient.auth.onAuthStateChange((_event, sessionAuth) => {
       authUser = sessionAuth?.user ?? null;
-      updateAccountUi();
-      refreshRankedInfo();
+      setTimeout(() => { updateAccountUi(); refreshRankedInfo(); }, 0);
     });
-  } catch {}
-  updateAccountUi();
+  } catch (error) { console.warn('Authentication unavailable', error); }
+  await updateAccountUi();
 }
 
-function updateAccountUi() {
-  const link = byId('account-link');
-  const pill = byId('account-pill');
-  if (!link || !pill) return;
-  if (authUser) {
-    link.textContent = 'Account';
-    const name = authUser.user_metadata?.display_name || authUser.email?.split('@')[0] || 'Signed in';
-    pill.hidden = false;
-    pill.textContent = name;
-  } else {
-    link.textContent = 'Sign in';
-    link.href = '/account/?next=' + encodeURIComponent(location.pathname + location.search);
-    pill.hidden = true;
-    pill.textContent = '';
-  }
+async function updateAccountUi() {
+  const label = byId('account-pill');
+  const avatar = _byId('ra-account-avatar');
+  const profileLink = _byId('ra-menu-profile');
+  const signout = _byId('ra-menu-signout');
+  const user = authUser;
+  if (!label) return;
+  label.textContent = user ? 'Account' : 'Sign in';
+  if (signout) signout.hidden = !user;
+  if (profileLink) profileLink.href = '/account/?next=' + encodeURIComponent(location.pathname + location.search);
+  if (avatar) avatar.replaceChildren();
+  if (!user) return;
+  try {
+    const {data:p,error} = await supabaseClient.from('profiles').select('username,accent,avatar_image').eq('id',user.id).maybeSingle();
+    if (error || authUser?.id !== user.id || !p) return;
+    label.textContent = p.username;
+    if (profileLink) profileLink.href = '/profile/?user=' + encodeURIComponent(p.username);
+    if (avatar) {
+      avatar.style.borderColor = p.accent;
+      if (p.avatar_image) {
+        const img = document.createElement('img');
+        img.alt = '';
+        img.src = supabaseClient.storage.from('profile-images').getPublicUrl(user.id + '/avatar.webp').data.publicUrl;
+        img.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:50%';
+        avatar.append(img);
+      } else avatar.textContent = p.username.slice(0,1).toUpperCase();
+    }
+  } catch (error) { console.warn('Profile unavailable', error); }
 }
+
+const accountButton = _byId('ra-account-btn');
+const accountMenu = _byId('ra-account-menu');
+function closeAccountMenu() {
+  if (accountMenu) accountMenu.hidden = true;
+  accountButton?.setAttribute('aria-expanded','false');
+}
+accountButton?.addEventListener('click', () => {
+  if (!authUser) { location.href = '/account/?next=' + encodeURIComponent(location.pathname + location.search); return; }
+  if (!accountMenu) return;
+  accountMenu.hidden = !accountMenu.hidden;
+  accountButton.setAttribute('aria-expanded', String(!accountMenu.hidden));
+});
+document.addEventListener('click', event => { if (!_byId('ra-account')?.contains(event.target)) closeAccountMenu(); });
+document.addEventListener('keydown', event => { if (event.key === 'Escape') closeAccountMenu(); });
+_byId('ra-menu-signout')?.addEventListener('click', async () => {
+  try { await supabaseClient?.auth.signOut(); closeAccountMenu(); } catch (error) { console.warn('Sign out failed', error); }
+});
 
 async function refreshRankedInfo() {
   const info = byId('ranked-info');
