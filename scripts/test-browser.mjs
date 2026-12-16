@@ -186,6 +186,7 @@ try {
     await page.keyboard.press("Escape");
     assert.ok(await page.locator("#ra-prompt").innerText().length > 0, "still on a question after closing exhibit dialog");
     assert.equal(await page.getByRole("button", { name: "View answer exhibit" }).count(), 0);
+    for (const [row, option] of [[0, 1], [1, 3]]) {
       await page.locator(`[data-focus="option-${option}"]`).click();
       await page.locator(`[data-focus="row-${row}"]`).click();
     }
