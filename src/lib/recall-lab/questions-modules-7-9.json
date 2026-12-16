@@ -118,7 +118,7 @@
       2
     ],
     "explanation": "When a host boots and has been configured for dynamic IP addressing, the device tries to obtain a valid IP address. It sends a DHCPDISCOVER message. This is a broadcast message because the DHCP server address is unknown (by design). The destination IP address in the IP header is 255.255.255.255 and the destination MAC address is FF:FF:FF:FF:FF:FF.",
-    "image": "https://itexamanswers.net/wp-content/uploads/2019/12/i207537v1n2_207537.png"
+    "image": "/images/recall-lab/modules-7-9/q7.png"
   },
   {
     "id": 8,
@@ -344,7 +344,7 @@
       0
     ],
     "explanation": "Client DHCPv6 messages are sent to a multicast address with link-local scope, which means that the messages will not be forwarded by routers. Because the client and server are on different subnets on different interfaces, the message will not reach the server. The router can be configured to relay the DHCPv6 messages from the client to the server by configuring the ipv6 dhcp relay command on the interface that is connected to the client.",
-    "image": "https://itexamanswers.net/wp-content/uploads/2019/12/i210917v1n1_Question-8.png"
+    "image": "/images/recall-lab/modules-7-9/q21.png"
   },
   {
     "id": 22,
@@ -360,7 +360,7 @@
       1
     ],
     "explanation": "The router is configured for SLAAC operation because there is no configuration command to change the RA M and O flag value. By default, both M and O flags are set to 0. In order to permint stateless DHCPv6 operation, the interface command ipv6 nd other-config-flag should be issued. The GigabitEthernet interface is in working condition because clients can get RA messages and configure their IPv6 addresses as expected. Also, the fact that R1 is the DHCPv6 server and clients are getting RA messages indicates that clients can communicate with the DHCP server. The number of active clients is 0 because the DHCPv6 server does not maintain the state of clients IPv6 addresses (it is not configured for stateful DHCPv6 operation). The DNS server address issue is not relevant to the problem.",
-    "image": "https://itexamanswers.net/wp-content/uploads/2019/12/i222841v1n1_210900.png"
+    "image": "/images/recall-lab/modules-7-9/q22.png"
   },
   {
     "id": 23,
@@ -407,7 +407,7 @@
       3
     ],
     "explanation": "The DHCPv6 is for the stateless DHCPv6 operation that is indicated by changing the O flag to 1 and leaving the M flag as default, which is 0. Therefore, it is not configured for stateful DHCPv6 operation. Although the DNS server has the interface ID 0010, clients in stateless DHCPv6 operation will configure their interface IDs either by EUI-64 or a random number. The ACAD_CLASS is the name of the DHCP pool, not the DHCP server name.",
-    "image": "https://itexamanswers.net/wp-content/uploads/2019/12/i210893v1n1_210893.png"
+    "image": "/images/recall-lab/modules-7-9/q25.png"
   },
   {
     "id": 26,
@@ -438,7 +438,7 @@
       0
     ],
     "explanation": "GLBP, or Group Load Balancing Protocol, allows multiple routers to act as a single default gateway for hosts. GLBP load balances the traffic across the individual routers on a per host basis.",
-    "image": "https://itexamanswers.net/wp-content/uploads/2019/12/i216443v1n1_216443.png"
+    "image": "/images/recall-lab/modules-7-9/q27.png"
   },
   {
     "id": 28,
@@ -454,7 +454,7 @@
       3
     ],
     "explanation": "The host default gateway address should be the FHRP (in this case GLBP) virtual IP address.",
-    "image": "https://itexamanswers.net/wp-content/uploads/2019/12/i216427v1n1_216427v2.png"
+    "image": "/images/recall-lab/modules-7-9/q28.png"
   },
   {
     "id": 29,
@@ -470,7 +470,7 @@
       0
     ],
     "explanation": "The IP address of the virtual router acts as the default gateway for all the workstations. Therefore, the MAC address that is returned by the Address Resolution Protocol to the workstation will be the MAC address of the virtual router.",
-    "image": "https://itexamanswers.net/wp-content/uploads/2019/12/i223091v1n1_223091.png"
+    "image": "/images/recall-lab/modules-7-9/q29.png"
   },
   {
     "id": 30,
@@ -581,7 +581,7 @@
       2
     ],
     "explanation": "The source identifies Router as the keyword. Configure ipv6 nd other-config-flag on GigabitEthernet0/0 so the host obtains DNS information through stateless DHCPv6.",
-    "image": "https://itexamanswers.net/wp-content/uploads/2019/12/2020-03-31_170332.jpg",
+    "image": "/images/recall-lab/modules-7-9/q36.jpg",
     "note": "The original Packet Tracer activity file was not supplied; keyword is from the source answer."
   },
   {
@@ -864,7 +864,7 @@
       0
     ],
     "explanation": "Stateful DHCPv6 pools are configured with address prefixes for hosts via the address command, whereas stateless DHCPv6 pools typically only contain information such as DNS server addresses and the domain name. RA messages that are sent from routers that are configured as stateful DHCPv6 servers have the M flag set to 1 with the command ipv6 nd managed-config-flag, whereas stateless DHCPv6 servers are indicated by setting the O flag to 1 with the ipv6 nd other-config-flag command.",
-    "image": "https://itexamanswers.net/wp-content/uploads/2019/12/CCNA-2-v7-Modules-7-9-Available-and-Reliable-Networks-Exam-Answers-50.png"
+    "image": "/images/recall-lab/modules-7-9/q50.png"
   },
   {
     "id": 51,
@@ -956,7 +956,7 @@
       0
     ],
     "explanation": "The ipv6 dhcp relay command must be applied to the interface where the clients are located. The ipv6 dhcp relay command can use either the link-local or global unicast address of the DHCPv6 server, or even a multicast address. The ipv6 nd managed-config-flag indicates to the clients that they should use stateful DHCPv6 and is also applied to the interface where the clients are located.",
-    "image": "https://itexamanswers.net/wp-content/uploads/2019/12/download.png"
+    "image": "/images/recall-lab/modules-7-9/q56.png"
   },
   {
     "id": 57,
@@ -972,7 +972,7 @@
       3
     ],
     "explanation": "Under the stateless DHCPv6 configuration, indicated by the command ipv6 nd other-config-flag, the DHCPv6 server does not maintain the state information, because client IPv6 addresses are not managed by the DHCP server. Because the clients will configure their IPv6 addresses by combining the prefix/prefix-length and a self-generated interface ID, the ipv6 dhcp pool configuration does not need to specify the valid IPv6 address range. And because clients will use the link-local address of the router interface as the default gateway address, the default gateway address is not necessary.",
-    "image": "https://itexamanswers.net/wp-content/uploads/2016/02/i210895v1n1_210895.jpg"
+    "image": "/images/recall-lab/modules-7-9/q57.jpg"
   },
   {
     "id": 58,
