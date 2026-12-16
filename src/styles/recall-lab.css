@@ -518,7 +518,7 @@ body:has(.recall-lab.quiz-expanded) { overflow: hidden; }
   /* Timing feedback is a viewport overlay, never a workspace row. */
   #ra-question-timing-notice {
     position: fixed;
-    inset: max(5rem, calc(env(safe-area-inset-top, 0px) + 3rem)) auto auto 50%;
+    inset: calc(env(safe-area-inset-top, 0px) + 4px) auto auto 50%;
     translate: -50% 0;
     z-index: 120;
     width: max-content;
