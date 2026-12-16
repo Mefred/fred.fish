@@ -1,5 +1,5 @@
-import {createClient} from "https://esm.sh/@supabase/supabase-js@2.89.0";
-const client = globalThis.__recallSupabase ??= createClient("https://ftlrwltlfwvabpiijknj.supabase.co","sb_publishable_vwrl8iQSjW-3ynx-uTVf5Q_3KsYjyBO",{auth:{storageKey:"sb-ftlrwltlfwvabpiijknj-auth-token"}});
+import { getSupabase } from "./recall-supabase.js";
+const client = getSupabase();
 const keys=["ccna-recall-lab-modules-1-4-v1","ccna-recall-lab-modules-5-6-v1","ccna-recall-lab-modules-5-6-preferences-v1"];
 const read=()=>Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)]));
 const metaKey=id=>"recall-sync-"+id;

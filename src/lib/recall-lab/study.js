@@ -379,8 +379,10 @@ function qFor(card) {
     if (local) {
       const merged = { ...local };
       for (const [key, value] of Object.entries(q)) if (value !== undefined) merged[key] = value;
-      return merged;
+      q = merged;
     }
+    if (q.correct === undefined) q.correct = [];
+    if (q.explanation === undefined) q.explanation = '';
   }
   return q;
 }
