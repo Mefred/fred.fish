@@ -256,6 +256,7 @@ function normalizeSession(value) {
     retries: {}, position: Math.min(countValue(value.position), Math.max(0, value.cards.length - 1)),
     closed: value.closed === true || value.finished === true,
     finished: value.finished === true,
+    startedAtMs: countValue(value.startedAtMs), finishedAtMs: countValue(value.finishedAtMs), resultTiming: value.resultTiming && typeof value.resultTiming === 'object' ? { shortest: countValue(value.resultTiming.shortest), longest: countValue(value.resultTiming.longest) } : null,
     deadline: countValue(value.deadline), submitted: value.submitted === true, timedOut: value.timedOut === true,
   };
   for (const id of deck) {
@@ -746,7 +747,7 @@ function restoreRankedLocal(local) {
       optionOrder: (q.options || []).map((_, i) => i),
       rowOrder: (q.rows || []).map((_, i) => i),
       selections: saved ? normalizeSelection(saved, normalized) : (normalized.rows ? normalized.rows.map(() => null) : []),
-      result: null, openedAt: 0, elapsed: 0, previousElapsed: 0,
+      result: null, openedAt: submitted ? 0 : countValue(local.questionTiming?.[normalized.key]?.openedAt), elapsed: countValue(local.questionTiming?.[normalized.key]?.elapsed), previousElapsed: 0,
     };
     if (submitted && normalized.correct) card.result = normalized.correct.length === card.selections.length && normalized.correct.every((index, row) => normalized.rows ? card.selections[row] === index : card.selections.includes(index)) ? 'correct' : 'wrong';
     cards.push(card);
@@ -780,6 +781,7 @@ function persistRankedLocal() {
       return rest;
     }),
     answers,
+    questionTiming: Object.fromEntries(session.cards.map(card => [card.id, { elapsed: card.elapsed, openedAt: card.openedAt }])),
     position: session.position,
     startedAtMs: session.startedAtMs,
     submitted: session.submitted,
@@ -801,6 +803,7 @@ function startRound(settings, retryIds) {
   session = {
     mode: settings.mode, deck: ids, grid: settings.grid, shuffleAnswers: settings['shuffle-answers'],
     cards: [], position: 0, retries: {}, finished: false, closed: false,
+    startedAtMs: now,
     deadline: settings.mode === 'timed' ? now + Number(settings.duration) * MINUTE : settings.mode === 'exam' ? now + ids.length * MINUTE : 0, submitted: false, timedOut: false,
   };
   if (isContinuous(settings.mode)) advanceAdaptive(now);
@@ -945,6 +948,17 @@ function updateRoundCounts() {
   document.getElementById('ra-progress-label-right').textContent = '/ ' + planned;
 }
 
+function questionTimingSummary(cards) {
+  const times = cards.filter(card => completeSelection(card) && Number.isFinite(card.elapsed) && card.elapsed > 0).map(card => card.elapsed);
+  return times.length ? { shortest: Math.min(...times), longest: Math.max(...times) } : null;
+}
+
+function timingParts(timing) {
+  return timing?.shortest > 0 && timing?.longest > 0
+    ? ['Shortest: ' + formatDuration(timing.shortest), 'Longest: ' + formatDuration(timing.longest)]
+    : [];
+}
+
 function showResults() {
   const { cards, deck, mode, timedOut } = session;
   const correct = cards.filter(card => card.result === 'correct').length;
@@ -962,6 +976,16 @@ function showResults() {
     : cards.length
       ? correct + ' correct · ' + wrong + ' missed · ' + unfinished + ' skipped or unanswered'
       : 'No questions in this pool.';
+  if (mode === 'timed') {
+    const parts = [];
+    if (session.startedAtMs && session.finishedAtMs >= session.startedAtMs) {
+      const elapsed = session.finishedAtMs - session.startedAtMs;
+      parts.push(formatDuration(elapsed) + ' total');
+      if (correct + wrong) parts.push(formatAvgTime(elapsed, correct + wrong));
+    }
+    parts.push(...timingParts(session.resultTiming));
+    if (parts.length) byId('result-summary').textContent += ' · ' + parts.join(' · ');
+  }
   const upcoming = Math.min(...deck.map(id => dueAt(records[id])).filter(time => time > Date.now()));
   const nextMessage = byId('result-next');
   nextMessage.hidden = isExam || !Number.isFinite(upcoming);
@@ -1020,6 +1044,7 @@ function renderRankedResults() {
     parts.push(formatDuration(elapsedMs) + ' total');
     parts.push(formatAvgTime(elapsedMs, total));
   }
+  parts.push(...timingParts(r.questionTiming));
   byId('result-summary').textContent = parts.join(' · ');
 
   const next = byId('result-next');
@@ -1592,6 +1617,8 @@ async function submitExam(timedOut = false) {
   const now = Date.now();
   session.timedOut = timedOut || now >= session.deadline;
   pauseQuestionClock();
+  session.finishedAtMs = Math.min(now, session.deadline);
+  session.resultTiming = questionTimingSummary(session.cards);
   session.submitted = true;
   for (const card of session.cards) {
     const result = completeSelection(card) ? (correctSelection(card) ? 'correct' : 'wrong') : 'skipped';
@@ -1606,6 +1633,9 @@ async function submitRankedExam() {
   if (!supabaseClient || !authUser) { byId('message').textContent = 'Sign in to submit ranked results.'; return; }
   const unanswered = session.cards.filter(card => !completeSelection(card)).length;
   if (unanswered) { byId('message').textContent = 'Answer every question before submitting (' + unanswered + ' remaining).'; return; }
+  pauseQuestionClock();
+  const questionTiming = questionTimingSummary(session.cards);
+  persistRankedLocal();
   const btn = byId('exam-submit');
   const oldText = btn.textContent;
   btn.disabled = true; btn.textContent = 'Submitting…';
@@ -1634,7 +1664,7 @@ async function submitRankedExam() {
     for (const card of session.cards) {
       card.result = rankedCorrectForCard(card) ? 'correct' : 'wrong';
     }
-    session.rankedResult = { ...data, before, after };
+    session.rankedResult = { ...data, before, after, questionTiming };
     saveRankedLocal({ sessionId: session.rankedSessionId, version: session.rankedVersion, category: session.rankedCategory,
       questions: (session.deck||[]).map(id=>{const {correct,...rest}=session.questionMap.get(id)||{}; return rest;}),
       answers, position: session.position, startedAtMs: session.startedAtMs, submitted: true, result: session.rankedResult });
@@ -1643,6 +1673,7 @@ async function submitRankedExam() {
   } catch (e) {
     byId('message').textContent = (e?.message || 'Submission failed.') + ' Your answers are saved locally; you can retry submission.';
   } finally {
+    if (!session.submitted && current()) current().openedAt ||= Date.now();
     btn.disabled = false; btn.textContent = oldText;
   }
 }
@@ -2586,6 +2617,7 @@ setInterval(tick, 1000);
 
 // Add new releases at the top; the version is the dismissal key.
 const releases = [
+  { version: '2.7.3', date: '2026-12-16', changes: ['Custom timed results now show total and average time; timed and ranked results show shortest and longest answered-question times.'] },
   { version: '2.7.2', date: '2026-12-16', changes: ['Practice remembers your last quiz and ranked category, restoring saved round settings and progress when you return.'] },
   { version: '2.7.1', date: '2026-12-16', changes: [
     'More room for questions in fullscreen and fitted quiz layouts, with compact controls and bottom-anchored navigation.',
