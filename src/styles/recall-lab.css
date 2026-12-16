@@ -557,7 +557,7 @@ body:has(.recall-lab.quiz-expanded) { overflow: hidden; }
     flex-direction: column;
     height: calc(100dvh - 1rem);
   }
-  :scope.quiz-expanded.quiz-fitted .ra-workspace { height: auto; }
+  :scope.quiz-expanded.quiz-fitted .ra-workspace { height: 100dvh; }
   :scope.quiz-fitted .ra-workspace > :not(.ra-card) { flex: none; }
   :scope.quiz-fitted .ra-card {
     flex: 1;
@@ -580,6 +580,57 @@ body:has(.recall-lab.quiz-expanded) { overflow: hidden; }
   :scope.quiz-fitted .ra-answer { padding-block: 0.45rem; }
   :scope.quiz-fitted .ra-answers { margin-block: 0.6rem; gap: 0.4rem; }
   :scope.quiz-fitted .ra-message:empty { min-height: 0; margin: 0; }
+  /* Keep navigation outside the scrollable question body. */
+  :scope.quiz-expanded .ra-workspace,
+  :scope.quiz-fitted .ra-workspace {
+    gap: 0.25rem;
+    overflow: hidden;
+    box-sizing: border-box;
+  }
+  :scope.quiz-expanded .ra-workspace { height: 100dvh; }
+  :scope.quiz-expanded .ra-workspace > :not(.ra-card),
+  :scope.quiz-fitted .ra-workspace > :not(.ra-card) { flex: 0 0 auto; }
+  :scope.quiz-expanded #ra-card,
+  :scope.quiz-fitted #ra-card {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
+    padding: 0;
+  }
+  :scope.quiz-expanded #ra-card .ra-card-body,
+  :scope.quiz-fitted #ra-card .ra-card-body {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 0.5rem 0.75rem;
+  }
+  :scope.quiz-expanded #ra-card .ra-card-footer,
+  :scope.quiz-fitted #ra-card .ra-card-footer {
+    flex: 0 0 auto;
+    padding: 0.35rem 0.75rem;
+    margin-top: auto;
+  }
+  :scope.quiz-expanded .ra-round-header,
+  :scope.quiz-fitted .ra-round-header { padding: 0.3rem 0.5rem; flex-wrap: wrap; gap: 0.25rem; }
+  :scope.quiz-expanded .ra-round-header .ra-btn-group,
+  :scope.quiz-fitted .ra-round-header .ra-btn-group { flex-wrap: wrap; max-width: 100%; }
+  :scope.quiz-expanded .ra-round-header .ra-btn,
+  :scope.quiz-expanded .ra-card-footer .ra-btn,
+  :scope.quiz-fitted .ra-round-header .ra-btn,
+  :scope.quiz-fitted .ra-card-footer .ra-btn { padding: 0.35rem 0.6rem; min-height: 32px; font-size: 0.85rem; }
+  :scope.quiz-expanded .ra-prompt,
+  :scope.quiz-fitted .ra-prompt { font-size: 1rem; line-height: 1.35; margin-bottom: 0.35rem; }
+  :scope.quiz-expanded .ra-meta,
+  :scope.quiz-fitted .ra-meta { margin-bottom: 0.25rem; }
+  :scope.quiz-expanded .ra-answers,
+  :scope.quiz-fitted .ra-answers { gap: 0.3rem; margin-block: 0.35rem; }
+  :scope.quiz-expanded .ra-answer,
+  :scope.quiz-fitted .ra-answer { min-height: 36px; padding: 0.35rem 0.55rem; font-size: 0.9rem; line-height: 1.35; align-items: center; }
+  :scope.quiz-expanded .ra-message:empty,
+  :scope.quiz-fitted .ra-message:empty { display: none; }
+  :scope.quiz-expanded #ra-message:not(:empty),
+  :scope.quiz-fitted #ra-message:not(:empty) { flex: 0 0 auto; margin: 0; padding: 0.2rem 0.75rem; }
   @container quiz (min-width: 620px) {
     :scope.quiz-fitted .ra-question-body.with-context { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 1.15rem; }
   }
