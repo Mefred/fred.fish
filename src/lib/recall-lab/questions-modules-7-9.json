@@ -62,6 +62,31 @@
     "explanation": "Correct answer: DHCPDISCOVER"
   },
   {
+    "id": 5,
+    "topic": "7.1.3",
+    "prompt": "Order the DHCPv4 message types during initial lease acquisition.",
+    "options": [
+      "DHCPDISCOVER",
+      "DHCPOFFER",
+      "DHCPREQUEST",
+      "DHCPACK"
+    ],
+    "correct": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "explanation": "Discover, Offer, Request, Acknowledge.",
+    "rows": [
+      "Step 1",
+      "Step 2",
+      "Step 3",
+      "Step 4"
+    ],
+    "ordered": true
+  },
+  {
     "id": 6,
     "topic": "7.1.1",
     "prompt": "Which protocol automates assignment of IP addresses on a network, and which port number does it use? (Choose two.)",
@@ -124,6 +149,22 @@
       1
     ],
     "explanation": "The ip address dhcp interface configuration command configures an Ethernet interface as a DHCP client. The service dhcp global configuration command enables the DHCPv4 server process on the router. The ip helper-address command is issued to enable DHCP relay on the router. The ip dhcp pool command creates the name of a pool of addresses that the server can assign to hosts."
+  },
+  {
+    "id": 10,
+    "topic": "7.1.4",
+    "prompt": "Which message does a DHCP client normally send when its lease renewal timer (T1) expires?",
+    "options": [
+      "DHCPDISCOVER unicast",
+      "DHCPREQUEST broadcast",
+      "DHCPREQUEST unicast",
+      "DHCPDISCOVER broadcast"
+    ],
+    "correct": [
+      2
+    ],
+    "explanation": "At T1 the client attempts unicast renewal. After actual lease expiration it must stop using the address.",
+    "note": "Source question incorrectly describes lease expiration rather than renewal."
   },
   {
     "id": 11,
@@ -249,6 +290,31 @@
     "explanation": "The client broadcasts a DHCPDISCOVER message to identify any available DHCP servers on the network. A DHCP server replies with a DHCPOFFER message. This message offers to the client a lease that contains such information as the IP address and subnet mask to be assigned, the IP address of the DNS server, and the IP address of the default gateway. After the client receives the lease, the received information must be renewed through another DHCPREQUEST message prior to the lease expiration."
   },
   {
+    "id": 19,
+    "topic": "7.1.3",
+    "prompt": "Order the DHCPv4 message types during initial lease acquisition.",
+    "options": [
+      "DHCPDISCOVER",
+      "DHCPOFFER",
+      "DHCPREQUEST",
+      "DHCPACK"
+    ],
+    "correct": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "explanation": "Discover, Offer, Request, Acknowledge.",
+    "rows": [
+      "Step 1",
+      "Step 2",
+      "Step 3",
+      "Step 4"
+    ],
+    "ordered": true
+  },
+  {
     "id": 20,
     "topic": "8.3.2",
     "prompt": "A network administrator configures a router to send RA messages with M flag as 0 and O flag as 1. Which statement describes the effect of this configuration when a PC tries to configure its IPv6 address?",
@@ -294,6 +360,22 @@
     ],
     "explanation": "The router is configured for SLAAC operation because there is no configuration command to change the RA M and O flag value. By default, both M and O flags are set to 0. In order to permint stateless DHCPv6 operation, the interface command ipv6 nd other-config-flag should be issued. The GigabitEthernet interface is in working condition because clients can get RA messages and configure their IPv6 addresses as expected. Also, the fact that R1 is the DHCPv6 server and clients are getting RA messages indicates that clients can communicate with the DHCP server. The number of active clients is 0 because the DHCPv6 server does not maintain the state of clients IPv6 addresses (it is not configured for stateful DHCPv6 operation). The DNS server address issue is not relevant to the problem.",
     "image": "https://itexamanswers.net/wp-content/uploads/2019/12/i222841v1n1_210900.png"
+  },
+  {
+    "id": 23,
+    "topic": "8.3.1",
+    "prompt": "Which message would a stateless DHCPv6 client send to obtain additional configuration?",
+    "options": [
+      "SOLICIT",
+      "INFORMATION-REQUEST",
+      "ADVERTISE",
+      "REPLY"
+    ],
+    "correct": [
+      1
+    ],
+    "explanation": "INFORMATION-REQUEST obtains configuration without requesting an address.",
+    "note": "Adapted from source statement; original options unavailable."
   },
   {
     "id": 24,
@@ -390,6 +472,22 @@
     "image": "https://itexamanswers.net/wp-content/uploads/2019/12/i223091v1n1_223091.png"
   },
   {
+    "id": 30,
+    "topic": "9.1.4",
+    "prompt": "Which Cisco-proprietary protocol provides transparent first-hop IPv4 failover using active and standby routers?",
+    "options": [
+      "VRRP",
+      "HSRP",
+      "STP",
+      "LACP"
+    ],
+    "correct": [
+      1
+    ],
+    "explanation": "HSRP provides first-hop redundancy.",
+    "note": "Adapted from source statement."
+  },
+  {
     "id": 31,
     "topic": "9.1.4",
     "prompt": "Which FHRP implementation is a Cisco-proprietary protocol that suppports IPv4 load sharing?",
@@ -421,6 +519,22 @@
     "explanation": "Calculate the maximum number of hosts available for the slash value and subtract the required static IP addresses required for the devices.\n\n/24 = 254 hosts\n\n/25 = 126 hosts\n\n/26 = 62 hosts\n\n/27 = 30 hosts\n\n/28 = 14 hosts"
   },
   {
+    "id": 33,
+    "topic": "7.1.3",
+    "prompt": "Which DHCPv4 message follows DHCPOFFER in initial lease acquisition?",
+    "options": [
+      "DHCPDISCOVER",
+      "DHCPOFFER",
+      "DHCPREQUEST",
+      "DHCPACK"
+    ],
+    "correct": [
+      2
+    ],
+    "explanation": "The client sends DHCPREQUEST.",
+    "note": "Adapted from source explanation."
+  },
+  {
     "id": 34,
     "topic": "8.2.6",
     "prompt": "After a host has generated an IPv6 address by using the DHCPv6 or SLAAC process, how does the host verify that the address is unique and therefore usable?",
@@ -449,6 +563,155 @@
       0
     ],
     "explanation": "It is VRRP that elects one router as the virtual router master, with the other routers acting as backups in case the virtual router master fails. HSRP is a Cisco-proprietary protocol. IRDP uses ICMP messages to allow IPv4 hosts to locate routers that provide IPv4 connectivity to other (nonlocal) IP networks. HSRP selects active and standby routers to provide gateway services to hosts on a LAN."
+  },
+  {
+    "id": 37,
+    "topic": "7.1.3",
+    "prompt": "Match each DHCP message type with its description.",
+    "options": [
+      "DHCPDISCOVER",
+      "DHCPOFFER",
+      "DHCPREQUEST",
+      "DHCPACK",
+      "DHCPNAK"
+    ],
+    "correct": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "explanation": "The four messages form the initial lease exchange.",
+    "rows": [
+      "Client finds a DHCP server",
+      "Server responds with an offer",
+      "Client accepts an offered address",
+      "Server confirms the lease"
+    ]
+  },
+  {
+    "id": 38,
+    "topic": "7.1.3",
+    "prompt": "Match the purpose with its DHCP message type.",
+    "options": [
+      "DHCPDISCOVER",
+      "DHCPOFFER",
+      "DHCPREQUEST",
+      "DHCPACK",
+      "DHCPNAK"
+    ],
+    "correct": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "explanation": "DISCOVER locates servers; OFFER proposes a lease; REQUEST selects it; ACK confirms it; NAK rejects it.",
+    "rows": [
+      "Locate available servers",
+      "Suggest a lease",
+      "Identify the selected server and lease",
+      "Confirm a successful lease",
+      "Reject an invalid lease"
+    ],
+    "note": "Corrected inconsistent source matching table."
+  },
+  {
+    "id": 39,
+    "topic": "8.3.1",
+    "prompt": "Order the stateful DHCPv6 messages.",
+    "options": [
+      "DHCPv6 SOLICIT",
+      "DHCPv6 ADVERTISE",
+      "DHCPv6 REQUEST",
+      "DHCPv6 REPLY"
+    ],
+    "correct": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "explanation": "The client solicits, receives an advertisement, requests and receives a reply.",
+    "rows": [
+      "Step 1",
+      "Step 2",
+      "Step 3",
+      "Step 4"
+    ],
+    "ordered": true
+  },
+  {
+    "id": 40,
+    "topic": "9.1.3",
+    "prompt": "Order the stages of HSRP failover.",
+    "options": [
+      "The forwarding router fails.",
+      "The standby router stops seeing hello messages.",
+      "The standby router assumes the forwarding role.",
+      "The new forwarding router assumes the virtual IP and MAC addresses."
+    ],
+    "correct": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "explanation": "The standby takes over the virtual gateway after detecting failure.",
+    "rows": [
+      "Step 1",
+      "Step 2",
+      "Step 3",
+      "Step 4"
+    ],
+    "ordered": true
+  },
+  {
+    "id": 41,
+    "topic": "9.1.4",
+    "prompt": "Match the FHRP protocols to their descriptions.",
+    "options": [
+      "GLBP",
+      "HSRP",
+      "VRRP"
+    ],
+    "correct": [
+      0,
+      1,
+      2
+    ],
+    "explanation": "GLBP supports load sharing; HSRP uses active/standby; VRRP is an open standard.",
+    "rows": [
+      "Cisco proprietary redundancy with load sharing",
+      "Cisco proprietary active and standby devices",
+      "Open standard master and backups"
+    ]
+  },
+  {
+    "id": 42,
+    "topic": "7.1.3",
+    "prompt": "Order the DHCPv4 message types during initial lease acquisition.",
+    "options": [
+      "DHCPDISCOVER",
+      "DHCPOFFER",
+      "DHCPREQUEST",
+      "DHCPACK"
+    ],
+    "correct": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "explanation": "Discover, Offer, Request, Acknowledge.",
+    "rows": [
+      "Step 1",
+      "Step 2",
+      "Step 3",
+      "Step 4"
+    ],
+    "ordered": true
   },
   {
     "id": 43,
@@ -542,6 +805,32 @@
     "explanation": "The ip dhcp excluded-address command is followed by the first and the last addresses to be excluded from being leased to DHCP clients."
   },
   {
+    "id": 49,
+    "topic": "8.1.3",
+    "prompt": "Match the characteristics to the corresponding DHCPv6 server type.",
+    "options": [
+      "Stateless DHCPv6",
+      "Stateful DHCPv6"
+    ],
+    "correct": [
+      0,
+      0,
+      0,
+      1,
+      1,
+      1
+    ],
+    "explanation": "Stateless DHCPv6 supplements SLAAC; stateful DHCPv6 assigns addresses.",
+    "rows": [
+      "ipv6 nd other-config-flag",
+      "INFORMATION-REQUEST",
+      "ipv6 address autoconfig",
+      "M flag set to 1",
+      "address command in DHCPv6 pool",
+      "ipv6 address dhcp"
+    ]
+  },
+  {
     "id": 50,
     "topic": "8.4.2",
     "prompt": "Refer to the exhibit. Based on the output that is shown, what kind of IPv6 addressing is being configured?",
@@ -586,6 +875,21 @@
       2
     ],
     "explanation": "When workstations are configured with obtaining IP address automatically but DHCP servers are not available to respond to the requests, a workstation can assign itself an IP addresses from the 169.254.0.0/16 network."
+  },
+  {
+    "id": 54,
+    "topic": "8.2.3",
+    "prompt": "Which additional command enables a router to send IPv6 router advertisements for SLAAC?",
+    "options": [
+      "ipv6 dhcp pool",
+      "ipv6 enable",
+      "ipv6 unicast-routing",
+      "ipv6 nd other-config-flag"
+    ],
+    "correct": [
+      2
+    ],
+    "explanation": "Enable IPv6 routing globally."
   },
   {
     "id": 55,
@@ -648,6 +952,37 @@
       2
     ],
     "explanation": "Correct answer: HSRP for IPv6"
+  },
+  {
+    "id": 59,
+    "topic": "9.1.4",
+    "prompt": "Which FHRP implementation is a nonproprietary IPv4-only election protocol with one master router per group?",
+    "options": [
+      "HSRP for IPv6",
+      "GLBP",
+      "VRRPv2",
+      "VRRPv3"
+    ],
+    "correct": [
+      2
+    ],
+    "explanation": "VRRPv2 supports IPv4."
+  },
+  {
+    "id": 60,
+    "topic": "7.2.2",
+    "prompt": "A DHCP pool uses 172.18.93.0/25 and reserves 10 addresses for web servers. How many usable addresses remain?",
+    "options": [
+      "106",
+      "117",
+      "114",
+      "120",
+      "116"
+    ],
+    "correct": [
+      4
+    ],
+    "explanation": "126 usable host addresses minus 10 reserved equals 116."
   },
   {
     "id": 61,
