@@ -1,4 +1,4 @@
-import assert from "node:assert/strict";
+import assert from "assert";
 import { createRequire } from "node:module";
 import { readdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
@@ -54,7 +54,6 @@ try {
       }
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
       assert.equal(overflow, false, `${viewport.name}: ${route} has horizontal overflow`);
-
       await page.addScriptTag({ path: require.resolve("axe-core/axe.min.js") });
       const audit = await page.evaluate(async () => window.axe.run(document, {
         runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "best-practice"] },
@@ -218,7 +217,7 @@ try {
 
     assert.equal(pageErrors.length, 0, `${viewport.name} browser errors: ${pageErrors.join("; ")}`);
     await context.close();
-  }
+    }
 
   console.log(JSON.stringify({
     browser: "Chromium",
