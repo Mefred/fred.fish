@@ -2563,6 +2563,11 @@ setInterval(tick, 1000);
 
 // Add new releases at the top; the version is the dismissal key.
 const releases = [
+  { version: '2.7.0', date: '2026-12-16', changes: [
+    'Added Modules 7–9: Available and Reliable Networks, with new practice questions and ranked exams.',
+    'New module content includes DHCPv4, SLAAC and DHCPv6, and first-hop redundancy concepts.',
+    'Reduced the quiz progress bar to a thin, compact indicator to leave more room for questions and answers.'
+  ] },
   { version: '2.5.1', date: '2026-12-15', changes: ['Fixed ranked session restoration, custom theme colors, and study toolbar controls.'] },
   { version: '2.5.0', date: '2026-12-15', changes: [
     'Leaderboard redesign: player avatars, display names with @username, styled rank icons (gold/silver/bronze), and the current user highlighted.',
