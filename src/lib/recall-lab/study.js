@@ -130,6 +130,7 @@ const DOM_ALIASES = {
   'question-index': 'ra-question-index',
   'exam-dialog': 'ra-exam-dialog',
   'exam-summary': 'ra-exam-summary',
+  'progress-title': 'ra-progress-title',
   'progress-dialog': 'ra-progress-dialog',
   'preferences-dialog': 'ra-preferences-dialog',
   'changelog-dialog': 'ra-changelog-dialog',
@@ -194,7 +195,7 @@ function validOrder(order, length) {
 function normalizeSelection(selections, question) {
   const valid = index => Number.isInteger(index) && index >= 0 && index < question.options.length;
   const selection = Array.isArray(selections) ? selections : [];
-  if (!question.rows) return [...new Set(selection.filter(valid))].slice(0, question.correct.length);
+  if (!question.rows) return [...new Set(selection.filter(valid))].slice(0, (question.correct?.length || localQuestionByKey(question.key || question.id)?.correct?.length || question.options.length));
   const taken = new Set();
   return question.rows.map((_, row) => {
     const index = selection[row];
@@ -295,7 +296,8 @@ let savedText;
 let savedData;
 
 byId('quiz-select').value = quiz.id;
-byId('exhibit-source').href = quiz.source;
+if (/^(https?:\/\/|\/(?!\/))/i.test(quiz.source || '')) byId('exhibit-source').href = quiz.source;
+else byId('exhibit-source').removeAttribute('href');
 byId('quiz-title-display').textContent = quiz.title;
 const topicSel = byId('topic');
 topicSel.replaceChildren(new Option('All topics', 'all'), ...quiz.topics.map(([value, name]) => new Option(value + ' · ' + name, value)));
@@ -345,6 +347,7 @@ function snapshot() {
 }
 
 function save({ replace = false } = {}) {
+  if (session?.mode === 'ranked' && !replace) { persistRankedLocal(); return; }
   if (!storageAvailable && !replace) return;
   try {
     if (!replace && localStorage.getItem(storageKey) !== savedText) {
@@ -451,29 +454,59 @@ async function initAuth() {
     authUser = data?.session?.user ?? null;
     supabaseClient.auth.onAuthStateChange((_event, sessionAuth) => {
       authUser = sessionAuth?.user ?? null;
-      updateAccountUi();
-      refreshRankedInfo();
+      setTimeout(() => { updateAccountUi(); refreshRankedInfo(); }, 0);
     });
-  } catch {}
-  updateAccountUi();
+  } catch (error) { console.warn('Authentication unavailable', error); }
+  await updateAccountUi();
 }
 
-function updateAccountUi() {
-  const link = byId('account-link');
-  const pill = byId('account-pill');
-  if (!link || !pill) return;
-  if (authUser) {
-    link.textContent = 'Account';
-    const name = authUser.user_metadata?.display_name || authUser.email?.split('@')[0] || 'Signed in';
-    pill.hidden = false;
-    pill.textContent = name;
-  } else {
-    link.textContent = 'Sign in';
-    link.href = '/account/?next=' + encodeURIComponent(location.pathname + location.search);
-    pill.hidden = true;
-    pill.textContent = '';
-  }
+async function updateAccountUi() {
+  const label = byId('account-pill');
+  const avatar = _byId('ra-account-avatar');
+  const profileLink = _byId('ra-menu-profile');
+  const signout = _byId('ra-menu-signout');
+  const user = authUser;
+  if (!label) return;
+  label.textContent = user ? 'Account' : 'Sign in';
+  if (signout) signout.hidden = !user;
+  if (profileLink) profileLink.href = '/account/?next=' + encodeURIComponent(location.pathname + location.search);
+  if (avatar) avatar.replaceChildren();
+  if (!user) return;
+  try {
+    const {data:p,error} = await supabaseClient.from('profiles').select('username,accent,avatar_image').eq('id',user.id).maybeSingle();
+    if (error || authUser?.id !== user.id || !p) return;
+    label.textContent = p.username;
+    if (profileLink) profileLink.href = '/profile/?user=' + encodeURIComponent(p.username);
+    if (avatar) {
+      avatar.style.borderColor = p.accent;
+      if (p.avatar_image) {
+        const img = document.createElement('img');
+        img.alt = '';
+        img.src = supabaseClient.storage.from('profile-images').getPublicUrl(user.id + '/avatar.webp').data.publicUrl;
+        img.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:50%';
+        avatar.append(img);
+      } else avatar.textContent = p.username.slice(0,1).toUpperCase();
+    }
+  } catch (error) { console.warn('Profile unavailable', error); }
 }
+
+const accountButton = _byId('ra-account-btn');
+const accountMenu = _byId('ra-account-menu');
+function closeAccountMenu() {
+  if (accountMenu) accountMenu.hidden = true;
+  accountButton?.setAttribute('aria-expanded','false');
+}
+accountButton?.addEventListener('click', () => {
+  if (!authUser) { location.href = '/account/?next=' + encodeURIComponent(location.pathname + location.search); return; }
+  if (!accountMenu) return;
+  accountMenu.hidden = !accountMenu.hidden;
+  accountButton.setAttribute('aria-expanded', String(!accountMenu.hidden));
+});
+document.addEventListener('click', event => { if (!_byId('ra-account')?.contains(event.target)) closeAccountMenu(); });
+document.addEventListener('keydown', event => { if (event.key === 'Escape') closeAccountMenu(); });
+_byId('ra-menu-signout')?.addEventListener('click', async () => {
+  try { await supabaseClient?.auth.signOut(); closeAccountMenu(); } catch (error) { console.warn('Sign out failed', error); }
+});
 
 async function refreshRankedInfo() {
   const info = byId('ranked-info');
@@ -692,20 +725,20 @@ function restoreRankedLocal(local) {
   for (const q of (local.questions || [])) {
     // normalize to renderer shape
     const normalized = {
-      id: q.key, key: q.key, prompt: q.prompt, options: q.options || [], rows: q.rows || undefined,
+      id: q.key || q.id, key: q.key || q.id, prompt: q.prompt, options: q.options || [], rows: q.rows || undefined,
       ordered: q.ordered === true, exhibit: q.exhibit || '', image: q.image || null,
-      activity: q.activity || null, topic: q.topic || '', group: q.group || '', correct: q.correct || undefined,
+      activity: q.activity || null, topic: q.topic || '', group: q.group || '', correct: q.correct || localQuestionByKey(q.key || q.id)?.correct || undefined,
     };
-    qMap.set(q.key, normalized);
-    const saved = local.answers?.[q.key];
+    qMap.set(normalized.key, normalized);
+    const saved = local.answers?.[normalized.key];
     const card = {
-      id: q.key,
+      id: normalized.key,
       optionOrder: (q.options || []).map((_, i) => i),
       rowOrder: (q.rows || []).map((_, i) => i),
       selections: saved ? normalizeSelection(saved, normalized) : (normalized.rows ? normalized.rows.map(() => null) : []),
       result: null, openedAt: 0, elapsed: 0, previousElapsed: 0,
     };
-    if (submitted) card.result = rankedCorrectForCard(card) ? 'correct' : 'wrong';
+    if (submitted && normalized.correct) card.result = normalized.correct.length === card.selections.length && normalized.correct.every((index, row) => normalized.rows ? card.selections[row] === index : card.selections.includes(index)) ? 'correct' : 'wrong';
     cards.push(card);
   }
   session = {
@@ -724,9 +757,7 @@ function persistRankedLocal() {
   if (!session || session.mode !== 'ranked') return;
   const answers = {};
   for (const card of session.cards) {
-    if (completeSelection(card)) {
-      answers[card.id] = [...card.selections];
-    }
+    answers[card.id] = [...card.selections];
   }
   saveRankedLocal({
     sessionId: session.rankedSessionId,
@@ -863,7 +894,7 @@ function remainingLabel(ms) {
 
 function completeSelection(card) {
   const question = qFor(card);
-  return question.rows ? card.selections.every(index => index !== null) : card.selections.length === (question.correct || []).length;
+  return Boolean(question && (question.rows ? card.selections.length === question.rows.length && card.selections.every(index => index !== null) : question.correct?.length > 0 && card.selections.length === question.correct.length));
 }
 
 function correctSelection(card) {
@@ -934,8 +965,8 @@ function localQuestionByKey(key) {
   if (!m) return null;
   const quizObj = quizzes.find(q => q.id === m[1]);
   if (!quizObj) return null;
-  const id = Number(m[2]);
-  return quizObj.bank.find(q => q.id === id) || null;
+  const id = m[2];
+  return quizObj.bank.find(q => String(q.id) === id) || null;
 }
 
 function rankedCorrectForCard(card) {
@@ -1090,7 +1121,7 @@ function renderRound(focus = false) {
       const packetTracer = byId('packet-tracer');
       packetTracer.hidden = !activity?.href || isExamOpen();
       const activityLink = packetTracer.querySelector('a');
-      if (activity?.href) activityLink.href = activity.href;
+      if (activity?.href && /^(https?:\/\/|\/(?!\/))/i.test(activity.href)) activityLink.href = activity.href;
       else activityLink.removeAttribute('href');
       const labContext = byId('lab-context');
       labContext.hidden = !activity?.output;
@@ -1099,7 +1130,7 @@ function renderRound(focus = false) {
       byId('question-context').hidden = !question.exhibit && packetTracer.hidden && labContext.hidden;
       byId('question-body').classList.toggle('with-context', !byId('question-context').hidden);
       const img = byId('exhibit-img');
-      if (question.image) {
+      if (question.image && /^(https?:\/\/|\/(?!\/)|data:image\/)/i.test(question.image)) {
         img.src = question.image;
         img.alt = question.exhibit || '';
       } else {
@@ -1139,7 +1170,7 @@ function renderAnswerArea(focusKey) {
       : 'Drag a choice to a prompt, or select a choice and then its prompt.';
     renderMatching(area, question, card, showKey, locked);
   } else {
-    const count = question.correct.length;
+    const count = question.correct.length || question.options.length;
     byId('instruction').textContent = count === 1 ? 'Select one answer.' : 'Select ' + count + ' answers.';
     area.classList.toggle('grid-cols-2', session.grid);
     card.optionOrder.forEach((index, position) => {
@@ -1182,7 +1213,7 @@ function chooseOption(index, focusKey) {
   byId('message').textContent = '';
   if (card.selections.includes(index)) card.selections = card.selections.filter(value => value !== index);
   else if (question.correct.length === 1) card.selections = [index];
-  else if (card.selections.length < question.correct.length) card.selections.push(index);
+  else if (card.selections.length < (question.correct.length || question.options.length)) card.selections.push(index);
   else {
     byId('message').textContent = 'Clear one of your selections before choosing another.';
     return;
@@ -1292,7 +1323,7 @@ function renderMatching(area, question, card, showKey, locked) {
   const pairs = card.rowOrder.flatMap((row, position) => {
     const selection = card.selections[row];
     if (selection === null) return [];
-    const color = showKey ? (selection === question.correct[row] ? '--pass' : '--fail') : '--accent';
+    const color = showKey ? (selection === question.correct[row] ? '--ra-pass' : '--ra-fail') : '--ra-accent';
     return [{ row: rowButtons[row], choice: choiceButtons[selection], position, color }];
   });
   if (pairs.length) drawMatchingConnections(match, pairs);
@@ -1368,7 +1399,7 @@ function renderFeedback(question, card) {
     const note = make('p', 'muted', question.note);
     if (question.noteSource) {
       const source = make('a', '', question.noteSource.label);
-      source.href = question.noteSource.href;
+      if (/^(https?:\/\/|\/(?!\/))/i.test(question.noteSource.href || '')) source.href = question.noteSource.href;
       source.target = '_blank';
       source.rel = 'noopener noreferrer';
       note.append(' ', source);
@@ -1878,14 +1909,16 @@ function applyAppearance() {
   const root = lab;
   const theme = preferences.theme === 'auto' ? (darkPreference.matches ? 'dark' : 'light') : preferences.theme;
   root.dataset.theme = theme;
+  const tokenMap = {accent:'accent', 'accent-fill':'accent', 'accent-ink':'accent-ink', page:'page', paper:'surface', ink:'ink', muted:'muted', line:'border', wash:'wash', pass:'pass', fail:'fail', 'fail-bg':'fail-surface', 'page-ink':'ink', 'page-muted':'muted', 'page-link':'accent'};
   const customTokens = [
     '--accent', '--accent-fill', '--accent-ink', '--page', '--paper', '--ink', '--muted', '--line',
     '--wash', '--pass', '--fail', '--fail-bg', '--page-ink', '--page-muted', '--page-link',
   ];
-  customTokens.forEach(name => root.style.removeProperty(name));
+  customTokens.forEach(name => root.style.removeProperty('--ra-' + tokenMap[name.slice(2)]));
+  for (const name of ['surface-2','panel','accent-surface','border-soft','ink-soft','pass-surface']) root.style.removeProperty('--ra-' + name);
   const css = getComputedStyle(root);
   const base = name => {
-    const value = css.getPropertyValue('--' + name).trim();
+    const value = css.getPropertyValue('--ra-' + (tokenMap[name] || name)).trim();
     return /^#[\da-f]{3}$/i.test(value) ? '#' + [...value.slice(1)].map(channel => channel.repeat(2)).join('') : value;
   };
   appliedPalette = Object.fromEntries(colorFields.map(name => [name, preferences.colors[name] || base(name)]));
@@ -1915,11 +1948,19 @@ function applyAppearance() {
     tokens['page-muted'] = readable(base('muted'), page, pageInk);
     tokens['page-link'] = readable(accent, page, pageInk);
   }
-  Object.entries(tokens).forEach(([name, value]) => root.style.setProperty('--' + name, value));
+  Object.entries(tokens).forEach(([name, value]) => { if (!name.startsWith('page-') && name !== 'accent-fill') root.style.setProperty('--ra-' + tokenMap[name], value); });
+  if (preferences.colors.paper) {
+    root.style.setProperty('--ra-panel', paper);
+    root.style.setProperty('--ra-surface-2', mixColors(paper, panelInk, .05));
+    root.style.setProperty('--ra-ink-soft', tokens.ink);
+    root.style.setProperty('--ra-border-soft', tokens.line);
+    root.style.setProperty('--ra-pass-surface', mixColors(paper, tokens.pass, .12));
+  }
+  if (tokens.wash) root.style.setProperty('--ra-accent-surface', tokens.wash);
   lab.classList.toggle('has-background', Boolean(preferences.image));
-  if (preferences.image) root.style.setProperty('--background-image', 'url("' + preferences.image + '")');
-  else root.style.removeProperty('--background-image');
-  root.style.setProperty('--image-dim', preferences.dim + '%');
+  if (preferences.image) root.style.setProperty('--ra-background-image', 'url("' + preferences.image + '")');
+  else root.style.removeProperty('--ra-background-image');
+  root.style.setProperty('--ra-image-dim', preferences.dim + '%');
   redrawMatch?.();
 }
 
@@ -2422,9 +2463,9 @@ async function abandonRankedExam() {
   updateStats();
   byId('message').textContent = 'Ranked attempt abandoned.';
 }
-const abandonBtn = document.getElementById('exam-abandon');
+const abandonBtn = byId('exam-abandon');
 if (abandonBtn) abandonBtn.addEventListener('click', abandonRankedExam);
-const abandonTop = document.getElementById('exam-abandon-top');
+const abandonTop = byId('exam-abandon-top');
 if (abandonTop) abandonTop.addEventListener('click', abandonRankedExam);
 
 byId('retry').addEventListener('click', () => {
@@ -2505,7 +2546,12 @@ if (pendingRanked) {
   byId('mode').value = 'ranked';
   if (rankedSelect && pendingRanked.category) rankedSelect.value = pendingRanked.category;
   updateStats();
-  restoreRankedLocal(pendingRanked);
+  try { restoreRankedLocal(pendingRanked); } catch (error) {
+    console.warn('Ranked session could not be restored', error);
+    session = null;
+    renderRound();
+    byId('message').textContent = 'Could not restore ranked exam. Your saved attempt has been retained.';
+  }
 } else if (session) {
   if (!checkExamExpired()) renderRound();
 } else if (poolFor(readSettings()).length) {
@@ -2517,6 +2563,7 @@ setInterval(tick, 1000);
 
 // Add new releases at the top; the version is the dismissal key.
 const releases = [
+  { version: '2.5.1', date: '2026-12-15', changes: ['Fixed ranked session restoration, custom theme colors, and study toolbar controls.'] },
   { version: '2.5.0', date: '2026-12-15', changes: [
     'Leaderboard redesign: player avatars, display names with @username, styled rank icons (gold/silver/bronze), and the current user highlighted.',
     'Accuracy shown as a percentage with correct/total underneath; completion time as minutes:seconds; average time per question in its own column.',
