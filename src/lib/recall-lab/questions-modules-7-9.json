@@ -1,0 +1,170 @@
+[
+  {
+    "id": 1,
+    "topic": "7.1.1",
+    "prompt": "Arrange the four messages used to obtain an initial DHCPv4 lease.",
+    "options": [
+      "DHCPDISCOVER",
+      "DHCPOFFER",
+      "DHCPREQUEST",
+      "DHCPACK"
+    ],
+    "rows": [
+      "Step 1",
+      "Step 2",
+      "Step 3",
+      "Step 4"
+    ],
+    "correct": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "ordered": true,
+    "explanation": "The initial exchange follows DORA."
+  },
+  {
+    "id": 2,
+    "topic": "8.3.1",
+    "prompt": "Arrange the messages in a stateful DHCPv6 address allocation exchange.",
+    "options": [
+      "SOLICIT",
+      "ADVERTISE",
+      "REQUEST",
+      "REPLY"
+    ],
+    "rows": [
+      "Step 1",
+      "Step 2",
+      "Step 3",
+      "Step 4"
+    ],
+    "correct": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "ordered": true,
+    "explanation": "The client solicits servers, selects an offer, and receives a reply."
+  },
+  {
+    "id": 3,
+    "topic": "9.1.1",
+    "prompt": "Arrange the events during first-hop router failover.",
+    "options": [
+      "Forwarding router fails",
+      "Standby stops receiving hello messages",
+      "Standby takes over forwarding",
+      "New forwarding router uses the virtual IP and MAC"
+    ],
+    "rows": [
+      "Step 1",
+      "Step 2",
+      "Step 3",
+      "Step 4"
+    ],
+    "correct": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "ordered": true,
+    "explanation": "The virtual gateway identity remains available after failover."
+  },
+  {
+    "id": 4,
+    "topic": "9.1.2",
+    "prompt": "Match each first-hop redundancy protocol to its characteristics.",
+    "rows": [
+      "HSRP",
+      "VRRP",
+      "GLBP"
+    ],
+    "options": [
+      "Cisco active/standby redundancy",
+      "Standards-based virtual router redundancy",
+      "Cisco gateway redundancy with load sharing"
+    ],
+    "correct": [
+      0,
+      1,
+      2
+    ],
+    "explanation": "HSRP and GLBP originated with Cisco; VRRP is standardized."
+  },
+  {
+    "id": 5,
+    "topic": "7.1.1",
+    "prompt": "Match each DHCPv4 message to its purpose.",
+    "rows": [
+      "DHCPDISCOVER",
+      "DHCPOFFER",
+      "DHCPREQUEST",
+      "DHCPACK",
+      "DHCPNAK"
+    ],
+    "options": [
+      "Locate servers",
+      "Propose a lease",
+      "Request a selected lease",
+      "Confirm a lease",
+      "Reject an invalid request"
+    ],
+    "correct": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "explanation": "A NAK rejects a request rather than confirming a successful lease."
+  },
+  {
+    "id": 6,
+    "topic": "8.2.1",
+    "prompt": "Which configuration tells IPv6 hosts to use SLAAC for addressing and DHCPv6 for additional configuration?",
+    "options": [
+      "ipv6 nd managed-config-flag",
+      "ipv6 nd other-config-flag",
+      "ipv6 address dhcp",
+      "ipv6 dhcp relay destination"
+    ],
+    "correct": [
+      1
+    ],
+    "explanation": "The other-configuration flag indicates additional information is available through DHCPv6."
+  },
+  {
+    "id": 7,
+    "topic": "8.3.1",
+    "prompt": "On which router interface should a DHCPv6 relay be configured?",
+    "options": [
+      "The interface receiving client requests",
+      "Only the interface facing the server",
+      "Every loopback interface",
+      "No interface"
+    ],
+    "correct": [
+      0
+    ],
+    "explanation": "The relay receives client messages on the client-facing interface."
+  },
+  {
+    "id": 8,
+    "topic": "9.1.2",
+    "prompt": "Which FHRP can distribute gateway forwarding among multiple routers?",
+    "options": [
+      "HSRP",
+      "VRRP",
+      "GLBP",
+      "STP"
+    ],
+    "correct": [
+      2
+    ],
+    "explanation": "GLBP provides gateway load sharing in addition to redundancy."
+  }
+]
