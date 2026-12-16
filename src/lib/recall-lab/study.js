@@ -863,14 +863,14 @@ function remainingLabel(ms) {
 
 function completeSelection(card) {
   const question = qFor(card);
-  return question.rows ? card.selections.every(index => index !== null) : card.selections.length === question.correct.length;
+  return question.rows ? card.selections.every(index => index !== null) : card.selections.length === (question.correct || []).length;
 }
 
 function correctSelection(card) {
   const question = qFor(card);
   if (!completeSelection(card)) return false;
   return question.rows ? question.correct.every((index, row) => card.selections[row] === index)
-    : question.correct.every(index => card.selections.includes(index));
+    : question.correct.every(index => card.selections.includes(index)) && card.selections.length === (question.correct || []).length;
 }
 
 function resultRetryIds() {
