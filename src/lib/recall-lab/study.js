@@ -931,6 +931,8 @@ function updateRoundCounts() {
     byId('round-score').textContent = '· ' + graded + ' graded';
     byId('progress').value = graded;
   }
+  document.getElementById('ra-progress-label-left').textContent = String(byId('progress').value);
+  document.getElementById('ra-progress-label-right').textContent = '/ ' + planned;
 }
 
 function showResults() {
@@ -1093,6 +1095,8 @@ function renderRound(focus = false) {
     byId('position').textContent = '';
     byId('round-score').textContent = '';
     byId('progress').value = 0;
+    document.getElementById('ra-progress-label-left').textContent = '0';
+    document.getElementById('ra-progress-label-right').textContent = '/ 0';
     byId('result-heading').textContent = 'Choose a question pool';
     byId('result-summary').textContent = 'Start a round when questions are available.';
     byId('result-next').hidden = byId('retry').hidden = byId('review').hidden = true;
@@ -2566,7 +2570,8 @@ const releases = [
   { version: '2.7.0', date: '2026-12-16', changes: [
     'Added Modules 7–9: Available and Reliable Networks, with new practice questions and ranked exams.',
     'New module content includes DHCPv4, SLAAC and DHCPv6, and first-hop redundancy concepts.',
-    'Reduced the quiz progress bar to a thin, compact indicator to leave more room for questions and answers.'
+    'Reduced the quiz progress bar and fixed its question counters.',
+    'Compact fullscreen quiz layout keeps navigation at the bottom and gives questions more space.'
   ] },
   { version: '2.5.1', date: '2026-12-15', changes: ['Fixed ranked session restoration, custom theme colors, and study toolbar controls.'] },
   { version: '2.5.0', date: '2026-12-15', changes: [
