@@ -23,9 +23,10 @@ const settings = [
     <div>
       <p class="eyebrow">Current version · v2</p>
       <h1>fred.fish cisco study</h1>
-      <p class="hero-lede">Practice CCNA 2 Modules 1–6 with {quizzes.reduce((total, quiz) => total + quiz.bank.length, 0)} questions. Use adaptive review, take a full quiz, or run a timed practice exam.</p>
+      <p class="hero-lede">Practice CCNA 2 Modules 1–9 with {quizzes.reduce((total, quiz) => total + quiz.bank.length, 0)} questions. Use adaptive review, take a full quiz, or run a timed practice exam.</p>
       <div class="hero-actions">
         <a class="button button-primary" href="/cisco/study/">Launch study lab</a>
+        <a class="button" href="/cisco/pt-solver/">PT solver · Account required</a>
       </div>
     </div>
     <WorkGraphic kind="network" />
@@ -39,7 +40,7 @@ const settings = [
           <dt><a class="text-link" href={quiz.href}>{quiz.range}</a><br />{quiz.bank.length} questions</dt>
           <dd>
             <strong>{quiz.title}</strong>
-            <p>{quiz === defaultQuiz
+            <p>{quiz.id === "modules-7-9" ? "DHCPv4, IPv6 address assignment, and first-hop redundancy." : quiz === defaultQuiz
               ? "Spanning Tree, loop prevention, and EtherChannel configuration and troubleshooting."
               : "Basic device configuration, Ethernet switching, VLANs and trunks, and inter-VLAN routing. Includes a bonus DHCPv4 question."}</p>
             <a class="text-link" href={quiz.source}>ITExamAnswers source for {quiz.range}</a>
@@ -78,6 +79,7 @@ const settings = [
       {settings.map(([name, detail]) => <div><dt>{name}</dt><dd>{detail}</dd></div>)}
     </dl>
     <a class="button button-primary" href="/cisco/study/">Launch study lab</a>
+        <a class="button" href="/cisco/pt-solver/">PT solver · Account required</a>
   </section>
 </SiteLayout>
 

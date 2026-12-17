@@ -1,0 +1,30 @@
+---
+import SiteLayout from "../../../layouts/SiteLayout.astro";
+---
+<SiteLayout title="PT solver — fred.fish" description="Review a Packet Tracer practice activity with the PT solver. Account required." active="projects">
+  <header class="page-intro container">
+    <a class="text-link" href="/cisco/">Cisco study</a>
+    <h1>PT solver</h1>
+    <p class="hero-lede">Compare your work with a generated solution for a Packet Tracer activity (.pka). An account is required to run the solver.</p>
+  </header>
+  <section class="container subpage-section guide">
+    <h2 class="subpage-heading">Before you upload</h2>
+    <p>Use only practice activities you have permission to solve. Follow your course rules and avoid graded assessments. This independent tool is unaffiliated with Cisco. Results may be incomplete or incorrect. Verify them in Packet Tracer.</p>
+    <p>The server processes your file in memory. Each run logs your account ID, filename and time for site administrators, including failed solves. File contents and results are not saved by the solver. Avoid sensitive files and personal details in filenames.</p>
+    <a id="signin" class="button button-primary" href="/account/?next=%2Fcisco%2Fpt-solver%2F">Sign in or create an account</a>
+    <form hidden>
+      <p><label>Practice activity (.pka, up to 8 MiB) <input type="file" accept=".pka" required /></label></p>
+      <p><label><input type="checkbox" required /> I have permission to solve this activity and understand what gets logged.</label></p>
+      <button class="button button-primary">Generate solution</button>
+    </form>
+    <p role="status" id="solver-status"></p>
+    <pre hidden tabindex="0" aria-label="Generated solution"></pre>
+  </section>
+  <script is:inline type="module" src="/pt-solver.js"></script>
+</SiteLayout>
+<style>
+  form, #signin { margin-top: 1.5rem }
+  [hidden] { display: none }
+  input { max-width: 100% }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 1rem; border: 1px solid currentColor }
+</style>

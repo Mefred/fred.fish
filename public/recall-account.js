@@ -33,7 +33,7 @@ const imageState = {
 let activeCrop = null;
 
 const nextParam = new URLSearchParams(location.search).get("next");
-const nextPath = nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "/cisco/study/";
+const nextPath = nextParam && nextParam.startsWith("/") && !/^\/[/\\]|[\x00-\x1f]/.test(nextParam) ? nextParam : "/cisco/study/";
 const redirect = location.origin + "/account/?next=" + encodeURIComponent(nextPath);
 const keys = ["ccna-recall-lab-modules-1-4-v1", "ccna-recall-lab-modules-5-6-v1", "ccna-recall-lab-modules-5-6-preferences-v1"];
 

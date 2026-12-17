@@ -1,0 +1,5 @@
+project_id = "fred-fish"
+
+[functions.pt-solver]
+verify_jwt = false # The handler validates the bearer token with Auth before reading the upload.
+static_files = ["./functions/pt-solver/pka_solver.wasm"]

@@ -44,3 +44,13 @@ Profile images live in a public storage bucket even when a profile is private.
 - Confirm `finish_ranked_with_breakdown` and `ranked_result_modules` are executable
   by `authenticated` and not by anonymous users.
 - Confirm the generated bank contains no `correct` fields in data served to clients.
+
+## PT solver
+
+Apply `migrations/202612170001_pt_solver.sql` in the project SQL editor after the existing migrations. From the repository root, deploy with `supabase functions deploy pt-solver --project-ref ftlrwltlfwvabpiijknj`. The function bundles the supplied WASM from its own directory. GitHub Pages only publishes the UI. The function verifies tokens through Auth itself and uses the server service role to insert logs.
+
+Administrators can review requests in the SQL editor with
+`select requested_at, user_id, filename from public.pt_solver_log order by requested_at desc limit 100;`
+Filenames are client supplied. Entries record attempts before execution and are deleted when the account is deleted. No automatic time limit is configured.
+
+Run `node scripts/test-pt-solver.mjs` with Node 22.18+ for local checks with mocked Auth and database calls. After deployment, verify a permitted practice file at /cisco/pt-solver/ and confirm the log entry.
