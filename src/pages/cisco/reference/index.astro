@@ -82,7 +82,7 @@ import { sources } from "../../../data/ios/sources";
           {group.commands.map(item=>{
             const labs=entries.filter(entry=>entry.used.has(item));
             return (
-              <div class="command-row" id={commandId(item)}>
+              <div class="command-row" data-command-row id={commandId(item)}>
                 <div class="command-copy">
                   <small>{item.mode}</small>
                   <code>{item.syntax}</code>
@@ -105,7 +105,7 @@ import { sources } from "../../../data/ios/sources";
   <script>
     const search = document.querySelector<HTMLInputElement>("#reference-search")!;
     const all = (selector:string) => [...document.querySelectorAll<HTMLElement>(selector)];
-    const rows = all(".command-row");
+    const rows = all("[data-command-row]");
     const labs = all("[data-guide]");
     const groups = [...document.querySelectorAll<HTMLDetailsElement>("[data-category]")];
     const normalize = (text:string) => text.toLowerCase().replace(/[^a-z0-9.:/]+/g," ").trim();
