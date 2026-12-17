@@ -1,0 +1,7 @@
+name = "fred-fish-supabase-proxy"
+main = "index.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = false
+routes = [{ pattern = "fred.fish/api/supabase/*", zone_name = "fred.fish" }, { pattern = "www.fred.fish/api/supabase/*", zone_name = "fred.fish" }]
+[vars]
+SUPABASE_ORIGIN = "https://ftlrwltlfwvabpiijknj.supabase.co"

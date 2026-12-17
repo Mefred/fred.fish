@@ -1,4 +1,4 @@
-import { getSupabase } from "/recall-supabase.js";
+import { getSupabase, SUPABASE_URL } from "/recall-supabase.js";
 
 const state = { status: "loading", user: null, profile: null };
 const listeners = new Set();
@@ -24,7 +24,7 @@ const imageVersion = { v: Date.now() };
 export function bumpImageVersion() { imageVersion.v = Date.now(); }
 export function profileImageUrl(profile, kind) {
   if (!profile?.id || !profile?.[kind + "_image"]) return "";
-  return `https://ftlrwltlfwvabpiijknj.supabase.co/storage/v1/object/public/profile-images/${profile.id}/${kind}.webp?v=${imageVersion.v}`;
+  return `${SUPABASE_URL}/storage/v1/object/public/profile-images/${profile.id}/${kind}.webp?v=${imageVersion.v}`;
 }
 
 export function displayName(profile, user) {
