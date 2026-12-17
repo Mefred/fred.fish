@@ -30,6 +30,11 @@ if (await changelog.isVisible()) {
   await page.getByRole("button", { name: "Close" }).click();
 }
 
+// The local SDK loads asynchronously before the study module applies preferences.
+await page.waitForFunction(() => {
+  const lab = document.querySelector("#recall-lab");
+  return lab && getComputedStyle(lab).getPropertyValue("--ra-page").trim() === "#23252a";
+}, undefined, { timeout: 15000 });
 assert.equal(await page.locator("#recall-lab").evaluate(el => getComputedStyle(el).getPropertyValue("--ra-page").trim()), "#23252a");
 await page.locator("#ra-progress-open").click();
 assert.ok(await page.locator("#ra-progress-dialog").isVisible());
