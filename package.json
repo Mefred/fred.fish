@@ -12,8 +12,9 @@
     "test:ranked-ui": "node scripts/test-ranked-ui.mjs",
     "validate:links": "node scripts/validate-links.mjs",
     "prepare:exhibits": "node scripts/materialize-modules-7-9-exhibits.mjs",
-    "prebuild": "npm run prepare:exhibits",
-    "predev": "npm run prepare:exhibits"
+    "prebuild": "npm run prepare:exhibits && npm run prepare:supabase",
+    "predev": "npm run prepare:exhibits && npm run prepare:supabase",
+    "prepare:supabase": "node scripts/prepare-supabase-sdk.mjs"
   },
   "dependencies": {
     "astro": "^7.4.7"
