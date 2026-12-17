@@ -6,5 +6,5 @@ export function solve(module, bytes) {
   new Uint8Array(memory.buffer, pointer, bytes.length).set(bytes);
   const length = run();
   if (length <= 0) throw new Error("Unsupported activity");
-  return new TextDecoder().decode(new Uint8Array(memory.buffer, output(), length));
+  return new Uint8Array(memory.buffer, output(), length).slice();
 }

@@ -11,7 +11,11 @@ let generation = 0;
 
 function clearResult() {
   generation++;
-  status.textContent = result.textContent = "";
+  status.textContent = "";
+  if (result.hasAttribute("href")) {
+    URL.revokeObjectURL(result.href);
+    result.removeAttribute("href");
+  }
   result.hidden = true;
   button.disabled = false;
 }
@@ -51,9 +55,14 @@ form.addEventListener("submit", async event => {
         : "Solver unavailable. Please try again later.";
       return;
     }
-    result.textContent = data;
+    if (!(data instanceof Blob) || !data.size) {
+      status.textContent = "The solver did not return a downloadable file. Try again later.";
+      return;
+    }
+    result.download = file.name.replace(/\.pka$/i, "-solved.pka");
+    result.href = URL.createObjectURL(data);
     result.hidden = false;
-    status.textContent = "Solution ready. Verify it in Packet Tracer.";
+    status.textContent = "Solution ready. Download it and open it in Packet Tracer.";
   } catch {
     if (current === generation) status.textContent = "Unable to reach the solver.";
   } finally {

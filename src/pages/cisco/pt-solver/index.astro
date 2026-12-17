@@ -18,7 +18,7 @@ import SiteLayout from "../../../layouts/SiteLayout.astro";
       <button class="button button-primary">Generate solution</button>
     </form>
     <p role="status" id="solver-status"></p>
-    <pre hidden tabindex="0" aria-label="Generated solution"></pre>
+    <a hidden class="button button-primary" download>Download solved activity (.pka)</a>
   </section>
   <script is:inline type="module" src="/pt-solver.js"></script>
 </SiteLayout>
@@ -26,5 +26,4 @@ import SiteLayout from "../../../layouts/SiteLayout.astro";
   form, #signin { margin-top: 1.5rem }
   [hidden] { display: none }
   input { max-width: 100% }
-  pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 1rem; border: 1px solid currentColor }
 </style>

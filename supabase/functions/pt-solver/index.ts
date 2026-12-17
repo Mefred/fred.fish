@@ -59,7 +59,13 @@ Deno.serve(async request => {
     });
     if (!log.ok) return reply(503, "Unable to record this request. Try again later.");
     try {
-      return reply(200, solve(wasm, bytes));
+      return new Response(solve(wasm, bytes), {
+        headers: {
+          ...headers,
+          "Content-Type": "application/octet-stream",
+          "Content-Disposition": 'attachment; filename="solution.pka"',
+        },
+      });
     } catch {
       return reply(422, "Unable to solve this activity. Check the file and Packet Tracer version.");
     }

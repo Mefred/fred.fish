@@ -37,3 +37,31 @@ writable = true;
 assert.equal(await attempt("Bearer valid"), 422);
 assert.equal(logs.length, 2);
 assert.deepEqual(logs[1], { user_id: "verified", filename: "practice 1.pka" });
+
+// Simulate a successful solve containing bytes that cannot round-trip through UTF-8.
+const binary = Uint8Array.of(0x78, 0xff, 0, 0x80, 0x42);
+const original = WebAssembly.Instance;
+try {
+  WebAssembly.Instance = class {
+    exports = {
+      memory: { buffer: new ArrayBuffer(1024) },
+      prepare: () => 1,
+      run: () => {
+        new Uint8Array(this.exports.memory.buffer, 600).set(binary);
+        return binary.length;
+      },
+      output: () => 600,
+    };
+  };
+  const response = await handle(new Request("https://example.org", {
+    method: "POST",
+    headers: { authorization: "Bearer valid", "x-filename": "practice.pka" },
+    body: new Uint8Array(512),
+  }));
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("content-type"), "application/octet-stream");
+  assert.match(response.headers.get("content-disposition"), /^attachment/);
+  assert.deepEqual(new Uint8Array(await response.arrayBuffer()), binary);
+} finally {
+  WebAssembly.Instance = original;
+}
