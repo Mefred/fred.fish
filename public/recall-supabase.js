@@ -1,5 +1,4 @@
-await import("/vendor/supabase-2.89.0.js");
-const { createClient } = globalThis.supabase;
+import { createClient } from "/vendor/supabase-2.89.0.js";
 
 export const SUPABASE_URL = `${location.origin}/api/supabase`;
 export const SUPABASE_ANON_KEY = "sb_publishable_vwrl8iQSjW-3ynx-uTVf5Q_3KsYjyBO";
