@@ -24,6 +24,8 @@ await page.addInitScript(() => {
 // Navigate to study page
 await page.goto(new URL("/cisco/study/", baseUrl).href, { waitUntil: "load" });
 
+assert.deepEqual(cdnRequests, [], "Study module must not import esm.sh");
+assert.deepEqual(errors, [], "Study module must initialize without errors");
 // Dismiss changelog dialog if open
 const changelog = page.locator("#ra-changelog-dialog");
 if (await changelog.isVisible()) {
@@ -34,7 +36,7 @@ if (await changelog.isVisible()) {
 await page.waitForFunction(() => {
   const lab = document.querySelector("#recall-lab");
   return lab && getComputedStyle(lab).getPropertyValue("--ra-page").trim() === "#23252a";
-}, undefined, { timeout: 15000 });
+}, undefined, { timeout: 15000 }).catch(error => { throw new Error("Study initialization failed: " + JSON.stringify({ errors, cdnRequests }), { cause: error }); });
 assert.equal(await page.locator("#recall-lab").evaluate(el => getComputedStyle(el).getPropertyValue("--ra-page").trim()), "#23252a");
 await page.locator("#ra-progress-open").click();
 assert.ok(await page.locator("#ra-progress-dialog").isVisible());
