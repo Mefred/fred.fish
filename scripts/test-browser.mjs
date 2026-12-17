@@ -52,7 +52,7 @@ await page.locator("#ra-toggle-expanded").click();
 assert.equal(await page.locator("#ra-workspace").evaluate((study) => getComputedStyle(study).position), "fixed", "full quiz should fill the viewport");
 
 assert.deepEqual(errors, [], 'study page must not throw runtime errors');
-await page.waitForFunction(() => typeof globalThis.supabase?.createClient === "function");
+assert.equal(await page.evaluate(async () => typeof (await import("/vendor/supabase-2.89.0.js")).createClient), "function");
 assert.deepEqual(cdnRequests, [], "Supabase must not request esm.sh");
 // Verify results
 await browser.close();
