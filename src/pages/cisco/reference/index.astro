@@ -1,180 +1,206 @@
 ---
 import SiteLayout from "../../../layouts/SiteLayout.astro";
 import Eyebrow from "../../../components/Eyebrow.astro";
-
-const groups = [
-  {
-    id: "device",
-    title: "Device and system",
-    description: "Identify the platform, software, hardware, uptime, and system state.",
-    mode: "EXEC MODE",
-    commands: [
-      { command: "show version", detail: "IOS XE release, uptime, model, memory, and boot information.", keywords: "software ios xe platform release version uptime" },
-      { command: "show inventory", detail: "Installed hardware, modules, product identifiers, and serial numbers.", keywords: "hardware modules serial pid" },
-      { command: "show platform", detail: "Platform-specific hardware and operating state.", keywords: "hardware chassis modules status" },
-      { command: "show clock", detail: "Current device clock and time source status.", keywords: "time ntp date" },
-      { command: "show running-config", detail: "Active configuration currently held in memory.", keywords: "configuration config startup saved" },
-      { command: "show startup-config", detail: "Configuration used at the next reload.", keywords: "configuration config save boot" }
-    ]
-  },
-  {
-    id: "interfaces",
-    title: "Interfaces and IP addressing",
-    description: "Check link state, addressing, counters, errors, and interface configuration.",
-    mode: "EXEC MODE",
-    commands: [
-      { command: "show ip interface brief", detail: "Quick IPv4 address and interface up/down summary.", keywords: "ipv4 status up down brief" },
-      { command: "show ipv6 interface brief", detail: "Quick IPv6 address and interface state summary.", keywords: "ipv6 status address" },
-      { command: "show interfaces", detail: "Detailed interface counters, errors, duplex, speed, and line protocol.", keywords: "errors crc drops counters duplex speed physical" },
-      { command: "show interfaces description", detail: "Interface descriptions and operational status at a glance.", keywords: "port label description status" },
-      { command: "show ip interface", detail: "IPv4 interface settings, ACLs, helper addresses, and protocol state.", keywords: "ipv4 acl access-list helper" },
-      { command: "show running-config | section interface", detail: "Configured interface blocks from the active configuration.", keywords: "interface config port" }
-    ]
-  },
-  {
-    id: "switching",
-    title: "Layer 2 switching",
-    description: "Inspect VLAN membership, trunking, MAC learning, and spanning tree.",
-    mode: "EXEC MODE",
-    commands: [
-      { command: "show vlan brief", detail: "VLAN IDs, names, status, and access-port membership.", keywords: "vlan access port membership" },
-      { command: "show interfaces trunk", detail: "Operational trunks, native VLANs, and allowed VLANs.", keywords: "802.1q trunk native allowed tagging" },
-      { command: "show mac address-table", detail: "Learned MAC addresses and their associated VLANs and ports.", keywords: "mac forwarding table layer 2" },
-      { command: "show spanning-tree", detail: "Spanning Tree root, port roles, states, and timers.", keywords: "stp rstp root bridge loop portfast bpdu" },
-      { command: "show etherchannel summary", detail: "Port-channel membership and negotiation state.", keywords: "lacp pagp aggregation bundle link" }
-    ]
-  },
-  {
-    id: "routing",
-    title: "Routing and reachability",
-    description: "Verify route selection, routing protocols, and end-to-end connectivity.",
-    mode: "EXEC MODE",
-    commands: [
-      { command: "show ip route", detail: "IPv4 routing table, route sources, metrics, and next hops.", keywords: "ipv4 routes gateway next hop static ospf" },
-      { command: "show ipv6 route", detail: "IPv6 routing table and selected forwarding paths.", keywords: "ipv6 routes prefix next hop" },
-      { command: "show ip protocols", detail: "Active IPv4 routing protocols and their advertised networks.", keywords: "ospf rip eigrp routing protocol" },
-      { command: "show ip ospf neighbor", detail: "OSPF neighbor relationships and adjacency state.", keywords: "ospf adjacency neighbor routing" },
-      { command: "ping 192.0.2.1", detail: "Test IP reachability; replace the documentation address with your target.", keywords: "icmp connectivity test reachability" },
-      { command: "traceroute 192.0.2.1", detail: "Discover Layer 3 hops toward a destination.", keywords: "path trace hops troubleshoot" }
-    ]
-  },
-  {
-    id: "security",
-    title: "Security and access control",
-    description: "Review access policies and common Layer 2 security state.",
-    mode: "EXEC MODE",
-    commands: [
-      { command: "show access-lists", detail: "Configured ACL entries and match counters.", keywords: "acl access control list filtering firewall" },
-      { command: "show port-security", detail: "Port-security configuration and violation state.", keywords: "switchport mac sticky violation" },
-      { command: "show ip ssh", detail: "SSH server version and configuration status.", keywords: "secure shell remote management" },
-      { command: "show users", detail: "Active terminal sessions connected to the device.", keywords: "login sessions vty console" }
-    ]
-  },
-  {
-    id: "services",
-    title: "Network services and operations",
-    description: "Check DHCP, NAT, time synchronization, and operational logging.",
-    mode: "EXEC MODE",
-    commands: [
-      { command: "show ip dhcp binding", detail: "Current IPv4 DHCP address leases and client bindings.", keywords: "dhcp lease pool client address" },
-      { command: "show ip dhcp pool", detail: "DHCP pool utilization and available address counts.", keywords: "dhcp scope allocation" },
-      { command: "show ip nat translations", detail: "Active NAT translation entries.", keywords: "nat pat overload translation address" },
-      { command: "show ip nat statistics", detail: "NAT hit counts, misses, and configured interfaces.", keywords: "nat statistics pat" },
-      { command: "show ntp status", detail: "NTP synchronization state and reference clock.", keywords: "time synchronization clock" },
-      { command: "show logging", detail: "Buffered system messages and logging configuration.", keywords: "syslog logs events troubleshooting" }
-    ]
-  },
-  {
-    id: "configuration",
-    title: "Configuration workflows",
-    description: "A small, safe starting point for common configuration and save operations.",
-    mode: "CONFIGURATION MODE",
-    commands: [
-      { command: "configure terminal", detail: "Enter global configuration mode.", keywords: "global config mode" },
-      { command: "interface GigabitEthernet1/0/1", detail: "Select an interface; adjust the identifier to match your device.", keywords: "interface port select" },
-      { command: " description Example connection", detail: "Add a human-readable interface description.", keywords: "label port documentation" },
-      { command: " ip address 192.0.2.1 255.255.255.0", detail: "Assign an example documentation IPv4 address and mask.", keywords: "ipv4 subnet mask address" },
-      { command: " no shutdown", detail: "Administratively enable the selected interface.", keywords: "enable up interface" },
-      { command: "end", detail: "Return directly to privileged EXEC mode.", keywords: "exit config mode" },
-      { command: "copy running-config startup-config", detail: "Save the active configuration for the next reload.", keywords: "write memory save persist startup" }
-    ]
-  }
-];
-const commandCount = groups.reduce((total, group) => total + group.commands.length, 0);
+import { groups, collections, commands, entries, commandId } from "../../../data/ios";
+import { sources } from "../../../data/ios/sources";
 ---
-<SiteLayout title="IOS XE Reference — fred.fish" description="Organized, searchable Cisco IOS XE commands, configuration patterns, and verification workflows." active="cisco">
+<SiteLayout title="IOS & IOS XE command reference — fred.fish" description="Search Cisco IOS and IOS XE syntax, CCNA and CCNP lab configurations, verification commands and troubleshooting steps." active="cisco">
   <div class="workspace-page">
     <div class="workspace-breadcrumb"><a href="/">fred.fish</a><span>/</span><strong>reference</strong></div>
     <header class="workspace-hero">
       <Eyebrow index="02" label="CISCO / QUICK LOOKUP" />
-      <h1>IOS XE command<br /><span>reference.</span></h1>
-      <p>A structured command index organized by the job you are trying to do. Search command syntax, protocols, features, or troubleshooting tasks, then copy a command or a complete category.</p>
-      <div class="reference-meta"><span>7 CATEGORIES</span><span>{commandCount} COMMANDS</span><span>IOS XE</span></div>
+      <h1>IOS &amp; IOS XE<br /><span>command reference.</span></h1>
+      <p>Find a command by task or syntax, or follow a complete lab from cabling to verification.</p>
+      <div class="reference-meta"><span>{entries.length} GUIDES</span><span>{commands.length} COMMANDS</span><span>CCNA / CCNP</span></div>
     </header>
-    <div class="reference-warning"><strong>Platform scope</strong><p>Examples use Cisco IOS XE CLI conventions. Command availability, syntax, and interface names vary by device, feature set, and software release. Review the platform documentation and understand each command before applying configuration changes.</p></div>
+    <details class="reference-warning" open>
+      <summary>Before you paste</summary>
+      <p>Use a fresh, isolated lab. Start each block at privileged EXEC (#). Match port names with <code>show ip interface brief</code> and check release support with <code>show version</code> and <code>?</code>. Verify before saving with <code>copy running-config startup-config</code>.</p>
+      <p>Syntax uses CAPITALS for values, [ ] for optional arguments and braces with | for choices. Copy buttons use concrete examples. See <a href={sources["IOS XE command references"]}>Cisco’s command references ↗</a>.</p>
+    </details>
     <div class="reference-toolbar">
-      <label class="reference-search"><span aria-hidden="true">⌕</span><span class="sr-only">Search IOS XE commands</span><input id="reference-search" type="search" placeholder="Search commands, VLANs, OSPF, DHCP, interface errors..." autocomplete="off" /></label>
-      <p class="reference-count" id="reference-count" aria-live="polite">Showing {commandCount} of {commandCount} commands across 7 categories</p>
+      <label class="reference-search"><span aria-hidden="true">⌕</span><span class="sr-only">Search guides and commands</span><input id="reference-search" type="search" placeholder="Search VLANs, BGP, show ip route…" autocomplete="off" /></label>
+      <nav aria-label="Reference sections">
+        <a href="#guides">Guides <span id="guide-total">{entries.length}</span></a>
+        <a href="#commands">Commands <span id="command-total">{commands.length}</span></a>
+        <select id="jump" aria-label="Jump to a guide or category">
+          <option value="">Jump to…</option>
+          {collections.map(c=><optgroup label={c.title}>{c.guides.map(g=><option value={g.id}>{g.title}</option>)}</optgroup>)}
+          <optgroup label="Commands">{groups.map(group=><option value={"category-"+group.id}>{group.title}</option>)}</optgroup>
+        </select>
+        <button id="reset" type="button">Reset</button>
+        <span class="sr-only" id="result-count" role="status"></span>
+      </nav>
     </div>
-    <div class="reference-groups">
-      {groups.map((group, index) => (
-        <section class="reference-group" data-reference-group data-category={group.id}>
-          <div class="reference-group-heading">
-            <div><Eyebrow label={`CATEGORY / 0${index + 1}`} /><h2>{group.title}</h2><p>{group.description}</p></div>
-            <span>{group.mode}</span>
-          </div>
-          <div class="command-list">
-            {group.commands.map((item) => (
-              <div class="command-row" data-command-row data-search={`${item.command} ${item.detail} ${item.keywords} ${group.title} ${group.description}`.toLowerCase()}>
-                <div class="command-copy"><code>{item.command}</code><p>{item.detail}</p></div>
-                <button type="button" class="copy-command" data-copy={item.command.trim()}>Copy</button>
+    <section id="guides">
+      <h2>Configuration guides</h2>
+      {collections.map(collection=>(
+        <section data-collection>
+          <h3>{collection.title}</h3>
+          {entries.filter(entry=>collection.guides.some(g=>g.id===entry.id)).map(entry=>(
+            <details class="reference-group" data-guide id={entry.id}>
+              <summary>{entry.title}<small>{Object.keys(entry.devices).join(" · ")}</small></summary>
+              <div class="guide-body">
+                <p>{entry.setup}</p>
+                {entry.id==="ssh" && <button class="copy-command" id="password">Generate new lab password</button>}
+                <p><strong>Platform</strong> {entry.platform}</p>
+                {entry.blocks.map(block=>(
+                  <div class="snippet">
+                    <header><strong>{block.name}</strong><button class="copy-command" data-copy>Copy config</button></header>
+                    <pre><code>{block.config}</code></pre>
+                  </div>
+                ))}
+                <div class="snippet">
+                  <header><strong>Verify &amp; troubleshoot</strong><button class="copy-command" data-copy>Copy checks</button></header>
+                  <pre><code>{entry.checks}</code></pre>
+                </div>
+                <p>{entry.test}</p>
+                <p><strong>Common mistakes</strong> {entry.fault}</p>
+                <details class="syntax">
+                  <summary>Syntax, modes &amp; options ({entry.used.size})</summary>
+                  {[...entry.used].map(item=>(
+                    <div class="command-copy">
+                      <small>{item.mode}</small>
+                      <a href={"#"+commandId(item)}><code>{item.syntax}</code></a>
+                      <p>{item.detail}</p>
+                    </div>
+                  ))}
+                </details>
+                <div class="links related">Related {entry.related.map(g=><a href={"#"+g.id}>{g.title}</a>)}</div>
+                <div class="links">Cisco {entry.sources.map(s=><a href={sources[s]}>{s} ↗</a>)}</div>
               </div>
-            ))}
-          </div>
-          <button type="button" class="copy-group" data-copy-group>Copy category commands <span aria-hidden="true">↗</span></button>
+            </details>
+          ))}
         </section>
       ))}
-    </div>
-    <p class="reference-empty" id="reference-empty" hidden>No commands match that search. Try a command, protocol, feature, or a broader term.</p>
-    <p class="reference-feedback" id="copy-feedback" role="status" aria-live="polite"></p>
+    </section>
+    <section id="commands">
+      <h2>Command index</h2>
+      {groups.map(group=>(
+        <details class="reference-group" data-category id={"category-"+group.id}>
+          <summary>{group.title}<small>{group.commands.length}</small></summary>
+          {group.commands.map(item=>{
+            const labs=entries.filter(entry=>entry.used.has(item));
+            return (
+              <div class="command-row" id={commandId(item)}>
+                <div class="command-copy">
+                  <small>{item.mode}</small>
+                  <code>{item.syntax}</code>
+                  <p>{item.detail}</p>
+                  {item.syntax!==item.command && <code class="example">{item.command}</code>}
+                  {labs.length>0 && labs.length<=8 && <div class="links related">{labs.map(g=><a href={"#"+g.id}>{g.title}</a>)}</div>}
+                </div>
+                <button type="button" class="copy-command" data-copy={item.command}>Copy</button>
+              </div>
+            )
+          })}
+          <div class="links sources">Cisco {group.sources.map(s=><a href={sources[s]}>{s} ↗</a>)}</div>
+          {group.commands.some(c=>c.command.startsWith("show ")) && <button class="copy-group">Copy visible show commands</button>}
+        </details>
+      ))}
+    </section>
+    <p class="reference-empty" id="reference-empty" hidden>No matches. Try a shorter command or protocol name.</p>
+    <p id="copy-feedback" role="status"></p>
   </div>
   <script>
-    const search = document.querySelector<HTMLInputElement>("#reference-search");
-    const categories = [...document.querySelectorAll<HTMLElement>("[data-reference-group]")];
-    const rows = [...document.querySelectorAll<HTMLElement>("[data-command-row]")];
-    const count = document.querySelector<HTMLElement>("#reference-count");
-    const empty = document.querySelector<HTMLElement>("#reference-empty");
-    const feedback = document.querySelector<HTMLElement>("#copy-feedback");
-    search?.addEventListener("input", () => {
-      const query = search.value.trim().toLowerCase();
-      let visible = 0;
-      rows.forEach((row) => {
-        const match = !query || (row.dataset.search || "").includes(query);
-        row.hidden = !match;
-        if (match) visible++;
-      });
-      categories.forEach((category) => {
-        category.hidden = !category.querySelector("[data-command-row]:not([hidden])");
-      });
-      if (count) count.textContent = `Showing ${visible} of ${rows.length} commands across ${categories.filter((category) => !category.hidden).length} categories`;
-      if (empty) empty.hidden = visible > 0;
+    const search = document.querySelector<HTMLInputElement>("#reference-search")!;
+    const all = (selector:string) => [...document.querySelectorAll<HTMLElement>(selector)];
+    const rows = all(".command-row");
+    const labs = all("[data-guide]");
+    const groups = [...document.querySelectorAll<HTMLDetailsElement>("[data-category]")];
+    const normalize = (text:string) => text.toLowerCase().replace(/[^a-z0-9.:/]+/g," ").trim();
+    const searchable = [...rows,...labs].map(node=>{
+      const copy=node.cloneNode(true) as HTMLElement;
+      copy.querySelectorAll("button,.related").forEach(el=>el.remove());
+      const heading=node.parentElement?.querySelector("summary,h3")?.firstChild?.textContent;
+      const text=[...copy.querySelectorAll("summary,small,code,p,.links")].map(el=>el.textContent).join(" ");
+      return {node,text:normalize(heading+" "+text)};
     });
-    const copy = async (value: string) => {
-      try {
-        await navigator.clipboard.writeText(value);
-        if (feedback) feedback.textContent = "Copied to clipboard.";
-      } catch {
-        if (feedback) feedback.textContent = "Clipboard access unavailable. Select and copy the command manually.";
+    const jump=document.querySelector<HTMLSelectElement>("#jump")!;
+    jump.addEventListener("change",()=>{
+      if(!jump.value) return;
+      reset();
+      location.hash=jump.value;
+      reveal();
+      jump.value="";
+    });
+    // Keep temporary lab credentials local to this page load.
+    const passwordButton=document.getElementById("password")!;
+    const sshConfig=document.querySelector("#ssh pre code")!;
+    const template=sshConfig.textContent!;
+    const userExample=document.querySelector<HTMLButtonElement>('[data-copy^="username operator "]')!;
+    const userTemplate=userExample.dataset.copy!;
+    function generateSecret(){
+      const password="Lab!"+Array.from(crypto.getRandomValues(new Uint8Array(12)),byte=>byte.toString(16).padStart(2,"0")).join("");
+      sshConfig.textContent=template.replace("CHANGE-BEFORE-USE",password);
+      userExample.dataset.copy=userTemplate.replace("CHANGE-BEFORE-USE",password);
+      userExample.closest(".command-row")!.querySelector(".example")!.textContent=userExample.dataset.copy;
+    }
+    generateSecret();
+    passwordButton.addEventListener("click",generateSecret);
+    function filter(){
+      const query=normalize(search.value);
+      const terms=query.split(/\s+/);
+      for(const {node,text} of searchable) node.hidden=query.startsWith("show ") ? !text.includes(query) : !terms.every(word=>text.includes(word));
+      for(const group of groups){
+        const n=group.querySelectorAll(".command-row:not([hidden])").length;
+        group.hidden=!n;
+        const button=group.querySelector<HTMLButtonElement>('.copy-group');
+        if(button) button.hidden=!group.querySelector(".command-row:not([hidden]) [data-copy^='show ']");
+        group.open=!!query && n>0;
+        group.querySelector("small")!.textContent=String(n);
       }
-    };
-    document.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((button) => {
-      button.addEventListener("click", () => copy(button.dataset.copy || ""));
+      for(const section of all("[data-collection]")) section.hidden=!section.querySelector("[data-guide]:not([hidden])");
+      const guides=labs.filter(n=>!n.hidden).length;
+      const commands=rows.filter(n=>!n.hidden).length;
+      document.querySelector("#guide-total")!.textContent=String(guides);
+      document.querySelector("#command-total")!.textContent=String(commands);
+      document.querySelector("#result-count")!.textContent=guides+" guides, "+commands+" commands";
+      document.getElementById("guides")!.hidden=!guides;
+      document.getElementById("commands")!.hidden=!commands;
+      document.getElementById("reference-empty")!.hidden=!!(guides+commands);
+    }
+    function reset(){
+      search.value="";
+      filter();
+      for(const el of document.querySelectorAll<HTMLDetailsElement>("[data-guide],.syntax")) el.open=false;
+    }
+    search.addEventListener("input",()=>{
+      filter();
+      if(location.hash) history.replaceState(null,"",location.pathname+location.search);
+      if(document.querySelector(".reference-toolbar")!.getBoundingClientRect().top<=12)
+        document.querySelector(".reference-toolbar")!.scrollIntoView();
     });
-    document.querySelectorAll<HTMLButtonElement>("[data-copy-group]").forEach((button) => {
-      button.addEventListener("click", () => {
-        const category = button.closest<HTMLElement>(".reference-group");
-        const commands = [...(category?.querySelectorAll<HTMLElement>(".command-row:not([hidden]) code") || [])];
-        copy(commands.map((code) => code.textContent || "").join("\n"));
+    document.getElementById("reset")!.addEventListener("click",()=>{
+      reset();
+      history.replaceState(null,"",location.pathname+location.search);
+      search.focus();
+      document.querySelector(".reference-toolbar")!.scrollIntoView();
+    });
+    function reveal(){
+      const node=document.getElementById(location.hash.slice(1));
+      if(!node || !node.closest(".workspace-page")) return;
+      if(node.closest("[hidden]")) reset();
+      const details=node.closest("details");
+      if(details) details.open=true;
+      node.scrollIntoView();
+    }
+    window.addEventListener("hashchange",reveal);
+    reveal();
+    const feedback=document.getElementById("copy-feedback")!;
+    let timer:number;
+    document.querySelectorAll<HTMLButtonElement>("[data-copy],.copy-group").forEach(button=>{
+      button.addEventListener("click",async()=>{
+        const value=button.dataset.copy || button.closest(".snippet")?.querySelector("code")?.textContent ||
+          [...button.closest("details")!.querySelectorAll<HTMLElement>(".command-row:not([hidden]) [data-copy^='show ']")].map(el=>el.dataset.copy).join("\n");
+        try{
+          await navigator.clipboard.writeText(value);
+          feedback.textContent="Copied to clipboard.";
+        }catch{
+          feedback.textContent="Clipboard unavailable. Select the text and copy manually.";
+        }
+        clearTimeout(timer);
+        timer=window.setTimeout(()=>feedback.textContent="",3000);
       });
     });
   </script>
@@ -189,14 +215,9 @@ const commandCount = groups.reduce((total, group) => total + group.commands.leng
     .reference-search > span:first-child { font-size:19px; }
     .reference-search input { width:100%; min-width:0; border:0; outline:0; background:transparent; color:var(--text); font:15px ui-monospace,monospace; }
     .reference-search input::placeholder { color:var(--subtle); }
-    .reference-count { margin:9px 2px 0; color:var(--subtle); font:13px ui-monospace,monospace; }
-    .reference-groups { display:grid; gap:14px; margin-top:18px; }
+
     .reference-group { min-width:0; overflow:hidden; border:1px solid var(--line); border-radius:11px; background:var(--panel); }
     .reference-group[hidden], .command-row[hidden] { display:none; }
-    .reference-group-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:17px 18px 14px; border-bottom:1px solid var(--line); background:var(--panel-raised); }
-    .reference-group-heading h2 { margin:5px 0 4px; font-size:15px; letter-spacing:-.025em; }
-    .reference-group-heading p { margin:0; color:var(--muted); font-size:14px; line-height:1.6; }
-    .reference-group-heading > span { flex:0 0 auto; padding:5px 7px; border:1px solid var(--line); border-radius:5px; color:var(--subtle); font:12px ui-monospace,monospace; }
     .command-row { display:flex; align-items:center; justify-content:space-between; gap:15px; padding:12px 16px; border-bottom:1px solid var(--line); }
     .command-row:last-child { border-bottom:0; }
     .command-copy { min-width:0; }
@@ -206,7 +227,36 @@ const commandCount = groups.reduce((total, group) => total + group.commands.leng
     .copy-command:hover,.copy-group:hover { border-color:var(--teal); background:#183431; }
     .copy-group { margin:11px 15px 13px; }
     .reference-empty { margin:18px 0; padding:22px; border:1px dashed var(--line-strong); border-radius:9px; color:var(--muted); text-align:center; font-size:15px; }
-    .reference-feedback { min-height:18px; color:var(--teal); font-size:14px; }
-    @media(max-width:560px) { .reference-group-heading { flex-direction:column; gap:9px; } .command-row { align-items:flex-start; padding:11px 12px; } .reference-toolbar { top:6px; } }
+    [hidden]{display:none!important}
+    .workspace-hero{padding:36px 0 10px}
+    .workspace-page :is(section,details,.command-row){scroll-margin-top:132px}
+    .workspace-page a, .reference-warning summary,strong{color:var(--teal)}
+    .workspace-page a:hover{text-decoration:underline}
+    .reference-warning p{margin-top:8px}
+    summary{cursor:pointer;font-weight:600}
+    nav,.links,.snippet header{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px}
+    nav{margin:10px 3px 0;font:14px ui-monospace,monospace}
+    nav span,small{color:var(--muted);font:12px ui-monospace,monospace}
+    nav select{min-width:0;width:105px;border:1px solid var(--line);border-radius:5px;background:var(--panel);color:var(--text);padding:4px;font:inherit}
+    @media(max-width:460px){nav select{width:78px;font-size:12px}nav a{font-size:12px}nav button{padding:0}}
+    nav button{margin-left:auto;color:var(--muted);background:none;border:0;cursor:pointer}
+    h2{font-size:22px;margin:30px 0 14px}
+    h3{margin:20px 0 10px;font:14px ui-monospace,monospace;color:var(--muted)}
+    .reference-group{margin:6px 0}
+    .reference-group>summary,.syntax summary{padding:13px 16px;font-size:15px}
+    summary::marker{color:var(--teal)}
+    summary small{float:right;margin:2px 0 0 8px}
+    .reference-group[open]>summary, .reference-group>summary:hover,.command-row:target{background:var(--panel-raised);color:var(--teal)}
+    .guide-body{padding:0 16px 16px;color:var(--muted);font-size:15px;line-height:1.6}
+    .guide-body>p{margin:12px 0;max-width:85ch}
+    strong{margin-right:5px}
+    .snippet,.syntax{margin:12px 0;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+    .snippet header{justify-content:space-between;padding:10px 14px}
+    pre{overflow:auto;margin:0;padding:0 14px 14px;font:14px/1.5 ui-monospace,monospace;color:var(--text)}
+    .syntax .command-copy,.sources{padding:10px 16px;border-top:1px solid var(--line)}
+    .command-copy .example{margin-top:5px;color:var(--text)}
+    .links{font-size:13px;margin-top:8px;color:var(--muted)}
+    #copy-feedback:not(:empty){position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:9;background:var(--panel-raised);color:var(--teal);padding:12px;border:1px solid var(--line);border-radius:8px}
+    @media(max-width:560px){.command-row{align-items:flex-start;padding:10px}.guide-body{padding:0 10px 10px}summary small{display:none}nav{gap:8px;font-size:13px}.reference-toolbar{top:5px}}
   </style>
 </SiteLayout>

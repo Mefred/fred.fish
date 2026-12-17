@@ -5,14 +5,14 @@ import WorkGraphic from "../components/WorkGraphic.astro";
 
 const work = [
   { kind: "network", href: "/cisco/", category: "Study tool · v2", title: "CCNA Recall Lab", description: "Practice CCNA 2 Modules 1–9 with adaptive review and exam simulation.", icon: "network" },
-  { kind: "terminal", href: "/cisco/reference/", category: "Technical reference", title: "IOS XE command reference", description: "Search commands for configuration, verification, and troubleshooting.", icon: "terminal" },
+  { kind: "terminal", href: "/cisco/reference/", category: "Technical reference", title: "IOS & IOS XE command reference", description: "Search commands for configuration, verification, and troubleshooting.", icon: "terminal" },
 ] as const;
 ---
-<SiteLayout title="fred.fish — Software projects and networking" description="Software projects, interactive networking practice, and Cisco IOS XE commands." active="home">
+<SiteLayout title="fred.fish — Software projects and networking" description="Software projects, interactive networking practice, and Cisco IOS and IOS XE commands." active="home">
   <section class="home-hero container" aria-labelledby="home-heading">
     <div class="hero-copy">
       <h1 id="home-heading">Networking<br /><em>tools &amp; projects.</em></h1>
-      <p class="hero-lede">Practice CCNA topics and find IOS XE commands for configuration, verification, and troubleshooting.</p>
+      <p class="hero-lede">Practice CCNA topics and find IOS and IOS XE commands for configuration, verification, and troubleshooting.</p>
       <div class="hero-actions">
         <a class="button button-primary" href="/projects/"><Icon name="layers" size={18} /> Explore projects</a>
         <a class="button" href="/cisco/"><Icon name="network" size={18} /> CCNA Recall Lab</a>

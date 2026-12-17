@@ -1,6 +1,6 @@
 # fred.fish
 
-Networking study tools, software projects, and a Cisco IOS XE command reference.
+Networking study tools, software projects, and a Cisco IOS and IOS XE command reference.
 
 ## Stack
 
@@ -38,7 +38,7 @@ Useful commands:
 - `src/lib/recall-lab/` contains the study engine and question bank.
 - `public/` contains static assets and the redirect from the original lab URL.
 
-The CCNA Recall Lab v2 project page is at `/cisco/`. The lab at `/cisco/study/` has two quizzes for CCNA 2 Modules 1–4 and 5–6, with 132 questions total and browser-saved progress for each quiz. The IOS XE command reference is at `/cisco/reference/` with search and copy controls.
+The CCNA Recall Lab v2 project page is at `/cisco/`. The lab at `/cisco/study/` has two quizzes for CCNA 2 Modules 1–4 and 5–6, with 132 questions total and browser-saved progress for each quiz. The Cisco IOS and IOS XE reference at `/cisco/reference/` combines searchable command examples with configuration labs. Edit the catalog, guides and Cisco source links in `src/data/ios/`. After building, run `node scripts/test-reference.mjs` to check deep links, filtering, mobile navigation and clipboard behavior.
 
 ## Validation and deployment
 
