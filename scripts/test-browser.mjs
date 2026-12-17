@@ -12,6 +12,11 @@ const baseUrl = externalUrl || `http://127.0.0.1:${server.port}`;
 const page = await browser.newPage();
 
 const errors = [];
+const cdnRequests = [];
+page.on("request", request => {
+  if (new URL(request.url()).hostname === "esm.sh") cdnRequests.push(request.url());
+});
+await page.route("https://esm.sh/**", route => route.abort());
 page.on("pageerror", error => errors.push(error.message));
 await page.addInitScript(() => {
   localStorage.setItem("ccna-recall-lab-modules-5-6-preferences-v1", JSON.stringify({theme:"dark",colors:{accent:"#ff8800",page:"#23252a",paper:"#30343a"}}));
@@ -42,6 +47,8 @@ await page.locator("#ra-toggle-expanded").click();
 assert.equal(await page.locator("#ra-workspace").evaluate((study) => getComputedStyle(study).position), "fixed", "full quiz should fill the viewport");
 
 assert.deepEqual(errors, [], 'study page must not throw runtime errors');
+await page.waitForFunction(() => typeof globalThis.supabase?.createClient === "function");
+assert.deepEqual(cdnRequests, [], "Supabase must not request esm.sh");
 // Verify results
 await browser.close();
 await server?.stop();
