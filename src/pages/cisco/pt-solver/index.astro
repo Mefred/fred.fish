@@ -1,4 +1,6 @@
 ---
+import wasmUrl from "../../../../supabase/functions/pt-solver/pka_solver.wasm?url";
+import workerUrl from "../../../workers/pt-solver.js?worker&url";
 import SiteLayout from "../../../layouts/SiteLayout.astro";
 ---
 <SiteLayout title="PT solver — fred.fish" description="Review a Packet Tracer practice activity with the PT solver. Account required." active="projects">
@@ -8,13 +10,13 @@ import SiteLayout from "../../../layouts/SiteLayout.astro";
     <p class="hero-lede">Compare your work with a generated solution for a Packet Tracer activity (.pka). An account is required to run the solver.</p>
   </header>
   <section class="container subpage-section guide">
-    <h2 class="subpage-heading">Before you upload</h2>
+    <h2 class="subpage-heading">Before you start</h2>
     <p>Use only practice activities you have permission to solve. Follow your course rules and avoid graded assessments. This independent tool is unaffiliated with Cisco. Results may be incomplete or incorrect. Verify them in Packet Tracer.</p>
-    <p>The server processes your file in memory. Each run logs your account ID, filename and time for site administrators, including failed solves. File contents and results are not saved by the solver. Avoid sensitive files and personal details in filenames.</p>
+    <p>Your browser runs the solver locally. Your file, its name and the generated solution stay on your device.</p>
     <a id="signin" class="button button-primary" href="/account/?next=%2Fcisco%2Fpt-solver%2F">Sign in or create an account</a>
-    <form hidden>
+    <form hidden data-worker={workerUrl} data-wasm={wasmUrl}>
       <p><label>Practice activity (.pka, up to 8 MiB) <input type="file" accept=".pka" required /></label></p>
-      <p><label><input type="checkbox" required /> I have permission to solve this activity and understand what gets logged.</label></p>
+      <p><label><input type="checkbox" required /> I have permission to solve this activity.</label></p>
       <button class="button button-primary">Generate solution</button>
     </form>
     <p role="status" id="solver-status"></p>

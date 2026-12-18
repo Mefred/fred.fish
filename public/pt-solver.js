@@ -1,5 +1,4 @@
 import { initAuth, subscribe } from "/recall-auth.js";
-import { getSupabase } from "/recall-supabase.js";
 
 const signin = document.querySelector("#signin");
 const form = signin.nextElementSibling;
@@ -7,10 +6,11 @@ const status = document.querySelector("#solver-status");
 const result = status.nextElementSibling;
 const button = form.querySelector("button");
 let account;
-let generation = 0;
+let worker;
 
 function clearResult() {
-  generation++;
+  worker?.terminate();
+  worker = null;
   status.textContent = "";
   if (result.hasAttribute("href")) {
     URL.revokeObjectURL(result.href);
@@ -30,42 +30,39 @@ subscribe(({ user }) => {
 });
 initAuth();
 form.addEventListener("change", clearResult);
-form.addEventListener("submit", async event => {
+form.addEventListener("submit", event => {
   event.preventDefault();
   if (!account || button.disabled) return;
   clearResult();
-  const current = generation;
   const file = form.querySelector("input").files[0];
   if (!file?.size || file.size > 8388608 || !/\.pka$/i.test(file.name)) {
     status.textContent = "Select a nonempty .pka file up to 8 MiB.";
     return;
   }
   button.disabled = true;
-  status.textContent = "Processing activity…";
+  status.textContent = "Processing activity on this device…";
+  const finish = message => {
+    worker?.terminate();
+    worker = null;
+    button.disabled = false;
+    status.textContent = message;
+  };
   try {
-    const { data, error } = await getSupabase().functions.invoke("pt-solver", {
-      headers: { "x-filename": encodeURIComponent(file.name), "Content-Type": "application/octet-stream" },
-      body: file,
-    });
-    if (current !== generation) return;
-    if (error) {
-      const code = error.context?.status;
-      status.textContent = code === 401 || code === 403 ? "Please sign in again."
-        : [400, 413, 422].includes(code) ? "Check the filename, size and activity format. This file could not be solved."
-        : "Solver unavailable. Please try again later.";
-      return;
-    }
-    if (!(data instanceof Blob) || !data.size) {
-      status.textContent = "The solver did not return a downloadable file. Try again later.";
-      return;
-    }
-    result.download = file.name.replace(/\.pka$/i, "-solved.pka");
-    result.href = URL.createObjectURL(data);
-    result.hidden = false;
-    status.textContent = "Solution ready. Download it and open it in Packet Tracer.";
+    const current = new Worker(form.dataset.worker);
+    worker = current;
+    current.onerror = () => {
+      if (worker === current) finish("Could not start the local solver. Reload the page and try again.");
+    };
+    current.onmessage = ({ data }) => {
+      if (worker !== current) return;
+      if (data.error) return finish(data.error);
+      result.download = file.name.replace(/\.pka$/i, "-solved.pka");
+      result.href = URL.createObjectURL(new Blob([data.bytes], { type: "application/octet-stream" }));
+      result.hidden = false;
+      finish("Solution ready. Download it and open it in Packet Tracer.");
+    };
+    current.postMessage({ file, wasmUrl: form.dataset.wasm });
   } catch {
-    if (current === generation) status.textContent = "Unable to reach the solver.";
-  } finally {
-    if (current === generation) button.disabled = false;
+    finish("Could not start the local solver in this browser.");
   }
 });
