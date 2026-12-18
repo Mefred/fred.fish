@@ -47,8 +47,8 @@ try {
       memory: { buffer: new ArrayBuffer(1024) },
       prepare: () => 1,
       run: () => {
-        new Uint8Array(this.exports.memory.buffer, 600).set(binary);
-        return binary.length;
+        new Uint8Array(this.exports.memory.buffer, 600).set([...binary, 16, 0, 0, 0, 14, 0, 0, 0]);
+        return binary.length + 8;
       },
       output: () => 600,
     };
